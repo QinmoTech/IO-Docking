@@ -14,6 +14,11 @@
     iodock io pulse <ch> <high|low> <ms>
     iodock io event <ch> <off|rise|fall|both>
 
+    iodock wled cfg <1..200> | stat | show | off
+    iodock wled set <index> <R> <G> <B> [brightness]
+    iodock wled fill <R> <G> <B> [brightness]
+    iodock wled dim <index> <brightness>
+
     # PWM(PWM1..M,数量见 info)
     iodock pwm cfg <ch> <freq_hz> [duty_pct]  # 占空比 0..100,可小数(0.1% 精度)
     iodock pwm freq <ch> <freq_hz>
@@ -135,6 +140,21 @@ def main(argv):
         print(dock.send("BOOTLOADER"))
     elif c == "led":
         print(dock.send("LED " + ("ON" if onoff(a[1]) else "OFF")))
+
+    elif c == "wled":
+        sub = a[1].lower() if len(a) > 1 else ""
+        limits = {"cfg": (1, 1), "set": (4, 5), "fill": (3, 4), "dim": (2, 2),
+                  "show": (0, 0), "stat": (0, 0), "off": (0, 0)}
+        values = a[2:]
+        if sub not in limits or not limits[sub][0] <= len(values) <= limits[sub][1]:
+            sys.exit("wled cfg N | set i R G B [亮度] | fill R G B [亮度] | dim i 亮度 | show | stat | off")
+        for i, value in enumerate(values):
+            low = 1 if sub == "cfg" else 0
+            high = 200 if sub == "cfg" else 199 if i == 0 and sub in ("dim", "set") else 255
+            if not re.fullmatch(r"[0-9]{1,3}", value) or not low <= int(value) <= high:
+                sys.exit(f"参数 {i+1} 应为 {low}～{high} 的整数")
+        prefix = "IO CFG IO1 WLED" if sub == "cfg" else "WLED " + sub.upper()
+        print(dock.send(" ".join([prefix, *values])))
 
     elif c == "io":
         sub = a[1] if len(a) > 1 else ""

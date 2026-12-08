@@ -1,11 +1,27 @@
 ---
 name: iodock
-description: 控制 IO Dock 板卡(RP2040,USB 虚拟串口)。覆盖全部功能:数字 IO(读/写/翻转/脉冲/边沿事件)、PWM(频率/占空比/极性/渐变/同步/相位/TICK)、UART(配置/收发/透传)、I2C(速率/扫描/读写)、参数持久化(保存/恢复/清除)。当任务涉及操作这块硬件时使用。
+description: 控制 IO Dock 板卡(RP2040,USB 虚拟串口)。覆盖全部功能:数字 IO(读/写/翻转/脉冲/边沿事件)、PWM(频率/占空比/极性/渐变/同步/相位/TICK)、UART(配置/收发/透传)、I2C(速率/扫描/读写)、IO1 WLED 灯带、参数持久化(保存/恢复/清除)。当任务涉及操作这块硬件时使用。
 ---
 
 # IO Dock 板卡控制
 
 IO Dock 是一块通过 USB 虚拟串口(免驱动)控制的 RP2040 扩展板。用本 skill 的 `iodock.py` 命令行工具即可操作全部功能——不需要自己拼串口命令。
+
+## IO1 WLED 灯带（固件 0.2.1）
+
+IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电并与板卡共地。上电后 IO1 默认是普通 IO，模式和颜色仅保存在内存中。
+
+| CLI（接在 iodock 后） | 串口文本命令 | 用途 |
+| --- | --- | --- |
+| `wled cfg N` | `IO CFG IO1 WLED N` | 配置灯数并熄灯。修改长度前先退出模式。 |
+| `wled set i R G B [亮度]` | `WLED SET i R G B [亮度]` | 设置单颗颜色。索引为 0～N−1，RGB 和亮度为 0～255，省略亮度时取 255。 |
+| `wled dim i 亮度` | `WLED DIM i 亮度` | 保留颜色，只改该灯亮度。 |
+| `wled fill R G B [亮度]` | `WLED FILL R G B [亮度]` | 整条灯带设置同一颜色。 |
+| `wled show` | `WLED SHOW` | 将编辑结果一次刷新到灯带。遇到 E_BUSY 可稍后重试。 |
+| `wled stat` | `WLED STAT` | 查询灯数，0 表示普通 IO。 |
+| `wled off` | `WLED OFF` | 熄灯并释放 IO1。 |
+
+例：依次执行 `wled cfg 200`、`wled set 199 255 0 0 32`、`wled show`，最后一颗灯显示低亮度红色。启用前应结束 IO1 的脉冲、边沿监听和正在运行的序列。灯带占用 IO1 期间，普通 IO1 写操作以及 SAVE、LOAD 会返回 E_BUSY。
 
 ## 工具入口
 

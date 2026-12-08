@@ -201,6 +201,28 @@ details.card[open]>summary::before{content:"▾ "}
     <div class="section-title">数字 IO(6 路)</div>
     <div class="grid" id="ioGrid"></div>
     <div class="card" style="margin-top:14px">
+      <h3>IO1 · WS2812 灯带</h3>
+      <div class="desc">固件 0.2.1 · GPIO20 · 最多 200 颗。编辑颜色或亮度后，点击「刷新灯带」生效。</div>
+      <div class="row">
+        <label>灯数 <input id="wledCount" type="number" min="1" max="200" required value="1"></label>
+        <button class="btn" onclick="controlWled('cfg')">启用</button>
+        <button class="btn" onclick="controlWled('stat')">查询状态</button>
+        <button class="btn" onclick="controlWled('off')">熄灯并退出</button>
+      </div>
+      <div class="row">
+        <label>灯编号 <input id="wledIndex" type="number" min="0" max="199" required value="0"></label>
+        <label>颜色 <input id="wledColor" type="color" value="#ff0000"></label>
+        <label>亮度 <input id="wledLevel" type="number" min="0" max="255" required value="32"></label>
+      </div>
+      <div class="row">
+        <button class="btn" onclick="controlWled('set')">设置单颗</button>
+        <button class="btn" onclick="controlWled('dim')">仅调整单颗亮度</button>
+        <button class="btn" onclick="controlWled('fill')">填充整条</button>
+        <button class="btn mint" onclick="controlWled('show')">刷新灯带</button>
+      </div>
+      <output id="wledResult" aria-live="polite"></output>
+    </div>
+    <div class="card" style="margin-top:14px">
       <h3>📡 IO 事件(输入变化实时上报)</h3>
       <div class="log" id="ioEvtLog"><div class="dim">配置某路为输入并开启事件后,电平变化会显示在这里…</div></div>
     </div>
@@ -821,6 +843,27 @@ function hexToAscii(hex){
 }
 
 /* ==================== 连接后的握手 ==================== */
+async function controlWled(action){
+  function number(id){
+    const input=$(id);
+    if(!input.reportValidity()) throw new Error('请检查输入范围');
+    return input.valueAsNumber;
+  }
+  try{
+    const rgb=$('wledColor').value.slice(1).match(/../g).map(v=>parseInt(v,16)).join(' ');
+    let command;
+    switch(action){
+      case 'cfg': command=`IO CFG IO1 WLED ${number('wledCount')}`; break;
+      case 'set': command=`WLED SET ${number('wledIndex')} ${rgb} ${number('wledLevel')}`; break;
+      case 'fill': command=`WLED FILL ${rgb} ${number('wledLevel')}`; break;
+      case 'dim': command=`WLED DIM ${number('wledIndex')} ${number('wledLevel')}`; break;
+      default: command='WLED '+action.toUpperCase();
+    }
+    const [reply]=await sendCommand(command);
+    $('wledResult').textContent=reply;
+  }catch(error){ $('wledResult').textContent=error.message; }
+}
+
 async function ping(){ try{ const r=await sendCommand('PING'); showResult('adcAllResult',r[0],'ok'); }catch(e){} }
 async function info(){
   try{ const r=await sendCommand('INFO',{multiline:true}); toast('板卡已连接,固件 '+(r[0]||'')+'','success'); }catch(e){}

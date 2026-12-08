@@ -15,6 +15,9 @@
 pip install pyserial          # 一次性
 python skills/iodock/iodock.py ping
 python skills/iodock/iodock.py io write 1 high
+python skills/iodock/iodock.py wled cfg 200
+python skills/iodock/iodock.py wled set 199 255 0 0 32
+python skills/iodock/iodock.py wled show
 python skills/iodock/iodock.py pwm cfg 1 1000 50
 ```
 

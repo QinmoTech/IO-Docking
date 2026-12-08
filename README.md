@@ -18,7 +18,7 @@
   &nbsp; · &nbsp;
   <a href="https://qinmotech.github.io/IO-Docking/timing.html">FAST-LIVO任务页</a>
   &nbsp; · &nbsp;
-  <a href="firmware/io_dock-9-7.uf2">下载固件 io_dock-9-7.uf2 </a>
+  <a href="firmware/io_dock-12-8.uf2">下载固件 io_dock-12-8.uf2 </a>
   &nbsp; · &nbsp;
   <a href="Doc/Host_Protocol.md">协议文档</a>
   &nbsp; · &nbsp;
@@ -52,6 +52,8 @@ IO Dock 是一款**即插即用的电脑外设扩展坞**。它通过一根 USB 
 | ADC | 3 路,12 位,单次读取或连续采样流(最高约 500 kSPS) |
 | 温度 | 板载温度传感器 |
 | 事件 | IO 变化、UART 数据、ADC 阈值、序列完成等实时主动上报 |
+
+**IO1 WLED（固件 0.2.1）** 支持最多 200 颗 WS2812 灯珠，可逐颗设置颜色和亮度。在 [Web 控制台](web/index.html) 的 IO 页操作，或使用 [iodock 技能命令](skills/iodock/SKILL.md)。
 
 > 完整命令与参数范围见 [协议手册](#协议)。
 
@@ -120,7 +122,7 @@ OK SEQ RUN
 | [protocol/protocol_bin.html](protocol/protocol_bin.html) | 二进制协议交互式手册 |
 | [demo/demo_mpu6050_iic.html](demo/demo_mpu6050_iic.html) | 示例:通过 I2C 实时读取 MPU6050 六轴数据并绘制曲线 |
 | [demo/demo_lvi_handle.html](demo/demo_lvi_handle.html) | 示例:LIV 手持设备的定时同步(多路 PWM 相位对齐) |
-| [firmware/io_dock-v0.1.4.uf2](firmware/io_dock-v0.1.4.uf2) | 预编译固件 |
+| [firmware/io_dock-12-8.uf2](firmware/io_dock-12-8.uf2) | 预编译固件 |
 
 ## 烧录固件
 
@@ -132,7 +134,7 @@ OK SEQ RUN
 - **串口命令**:在串口发送 `BOOTLOADER` 命令。
 - **物理方式**:按住板载 BOOT 键上电。
 
-板卡进入烧写模式后会枚举为一个 U 盘。把 [firmware/io_dock-v0.1.4.uf2](firmware/io_dock-v0.1.4.uf2) 拖入该 U 盘,板卡自动重启,烧录完成。
+板卡进入烧写模式后会枚举为一个 U 盘。把 [firmware/io_dock-12-8.uf2](firmware/io_dock-12-8.uf2) 拖入该 U 盘,板卡自动重启,烧录完成。
 
 ## 典型场景
 

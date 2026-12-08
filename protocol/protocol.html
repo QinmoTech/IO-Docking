@@ -185,6 +185,13 @@ const CMDS=[
    build:v=>`IO EVENT ${v.p0} ${v.p1} ${v.p2}`},
 
  // ---------- PWM ----------
+ {cat:'WLED',name:'IO CFG IO1 WLED',syn:'IO CFG IO1 WLED N',desc:'启用 IO1 灯带，N 为 1～200。',params:[{label:'灯数',type:'number',def:'1'}],build:v=>`IO CFG IO1 WLED ${v.p0}`.trim()},
+ {cat:'WLED',name:'WLED SET',syn:'WLED SET i R G B [亮度]',desc:'编辑一颗灯，编号从 0 开始；RGB 和亮度均为 0～255。',params:[{label:'编号',type:'number',def:'0'},{label:'R',type:'number',def:'255'},{label:'G',type:'number',def:'0'},{label:'B',type:'number',def:'0'},{label:'亮度',type:'number',def:'32'}],build:v=>`WLED SET ${v.p0} ${v.p1} ${v.p2} ${v.p3} ${v.p4}`.trim()},
+ {cat:'WLED',name:'WLED FILL',syn:'WLED FILL R G B [亮度]',desc:'统一设置整条灯带，使用 SHOW 刷新。',params:[{label:'R',type:'number',def:'255'},{label:'G',type:'number',def:'0'},{label:'B',type:'number',def:'0'},{label:'亮度',type:'number',def:'32'}],build:v=>`WLED FILL ${v.p0} ${v.p1} ${v.p2} ${v.p3}`.trim()},
+ {cat:'WLED',name:'WLED DIM',syn:'WLED DIM i 亮度',desc:'只修改该灯亮度，使用 SHOW 刷新。',params:[{label:'编号',type:'number',def:'0'},{label:'亮度',type:'number',def:'32'}],build:v=>`WLED DIM ${v.p0} ${v.p1}`.trim()},
+ {cat:'WLED',name:'WLED SHOW',syn:'WLED SHOW ',desc:'刷新全部编辑结果。',params:[],build:v=>`WLED SHOW`.trim()},
+ {cat:'WLED',name:'WLED STAT',syn:'WLED STAT ',desc:'查询灯数。',params:[],build:v=>`WLED STAT`.trim()},
+ {cat:'WLED',name:'WLED OFF',syn:'WLED OFF ',desc:'熄灯并释放 IO1。',params:[],build:v=>`WLED OFF`.trim()},
  {cat:'PWM',name:'PWM CFG',syn:'PWM CFG <PWMx> <freq_Hz> <duty>',desc:'配置频率与占空比并停止。duty 0~100 为百分比,#N 为 16 位原始值',params:[
    {label:'通道',type:'ch',opts:CH_PWM},{label:'频率Hz',type:'number',def:'1000',min:1},
    {label:'占空比',type:'text',def:'50'}],

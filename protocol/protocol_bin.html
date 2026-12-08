@@ -163,6 +163,9 @@ const CMDS=[
    {label:'通道',type:'ch',ch:'io'},{label:'模式',type:'u8',opts:[['OFF','0'],['RISING','1'],['FALLING','2'],['CHANGE','3']],def:'0'}],resp:'[]'},
 
  // ---- PWM ----
+ {cat:'WLED',op:0x90,name:'WLED_CFG',syn:'[count:u8]',desc:'固件 0.2.1。IO1 灯带，1～200 颗。',fields:[{label:'灯数',type:'u8',def:'1'}],resp:'[]'},
+ {cat:'WLED',op:0x91,name:'WLED_FRAME',syn:'[RGB × N]',desc:'每颗 3 字节 RGB，直接刷新。200 颗需要 600 字节。',fields:[{label:'RGB 十六进制',type:'hex',def:'200000'}],resp:'[]'},
+ {cat:'WLED',op:0x92,name:'WLED_OFF',syn:'[]',desc:'熄灯并释放 IO1。',fields:[],resp:'[]'},
  {cat:'PWM',op:0x20,name:'PWM_CFG',syn:'[ch][freq:u32][duty:u16]',desc:'配置频率与占空比(占空比 0~65535 原始值)',fields:[
    {label:'通道',type:'ch',ch:'pwm'},{label:'freq',type:'u32',def:'1000',min:1},
    {label:'duty',type:'u16',def:'32768',min:0,max:65535,note:'原始值'}],resp:'[]'},
@@ -397,7 +400,7 @@ function renderParam(idx,i,f){
 function render(){
   const cats=[];const nav=[];
   CMDS.forEach(c=>{if(!cats.includes(c.cat))cats.push(c.cat);});
-  cats.forEach(c=>nav.push(`<a href="#cat-${c.cat}">${c.cat}</a>`));
+  cats.forEach(c=>nav.push(`<a href="#cat-${c}">${c}</a>`));
   $('nav').innerHTML=nav.join('');
   let html='';
   cats.forEach(cat=>{

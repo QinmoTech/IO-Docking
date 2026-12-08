@@ -680,3 +680,21 @@ class Dock:
 ```
 
 (以上为概念示例;正式上位机库规划为 `iodock` 包,同时提供文本与二进制两套后端。)
+
+## IO1 WLED 灯带（固件 0.2.1）
+
+IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电并与板卡共地。上电后 IO1 默认是普通 IO，模式和颜色仅保存在内存中。
+
+| CLI（接在 iodock 后） | 串口文本命令 | 用途 |
+| --- | --- | --- |
+| `wled cfg N` | `IO CFG IO1 WLED N` | 配置灯数并熄灯。修改长度前先退出模式。 |
+| `wled set i R G B [亮度]` | `WLED SET i R G B [亮度]` | 设置单颗颜色。索引为 0～N−1，RGB 和亮度为 0～255，省略亮度时取 255。 |
+| `wled dim i 亮度` | `WLED DIM i 亮度` | 保留颜色，只改该灯亮度。 |
+| `wled fill R G B [亮度]` | `WLED FILL R G B [亮度]` | 整条灯带设置同一颜色。 |
+| `wled show` | `WLED SHOW` | 将编辑结果一次刷新到灯带。遇到 E_BUSY 可稍后重试。 |
+| `wled stat` | `WLED STAT` | 查询灯数，0 表示普通 IO。 |
+| `wled off` | `WLED OFF` | 熄灯并释放 IO1。 |
+
+例：依次执行 `wled cfg 200`、`wled set 199 255 0 0 32`、`wled show`，最后一颗灯显示低亮度红色。启用前应结束 IO1 的脉冲、边沿监听和正在运行的序列。灯带占用 IO1 期间，普通 IO1 写操作以及 SAVE、LOAD 会返回 E_BUSY。
+
+二进制操作码 0x90 的负载为一个灯数字节。0x91 接收恰好 3 × N 字节的 RGB 数据并直接刷新，每颗亮度取 255。0x92 为空负载，熄灯并释放 IO1。三者的成功响应负载均为空。
