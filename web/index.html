@@ -6,73 +6,59 @@
 <title>IO Dock 控制台</title>
 <style>
 :root{
-  --bg:#f4f6fb; --card:#ffffff; --ink:#1e293b; --muted:#64748b; --line:#e6eaf2;
-  --primary:#5b6ee1; --primary-soft:#eef1fd; --mint:#10b981; --mint-soft:#e6f9f1;
-  --peach:#f59e0b; --peach-soft:#fdf3e0; --coral:#ef5b5b; --coral-soft:#fdeeee;
-  --sky:#3aa0ff; --sky-soft:#e9f4ff; --radius:14px; --shadow:0 4px 18px rgba(30,41,59,.06);
+  --bg:#f2f6f7; --card:#fff; --ink:#183747; --muted:#536c77; --line:#d9e4e8;
+  --primary:#00756e; --primary-soft:#e5f5f2; --mint:#00756e; --mint-soft:#e5f5f2;
+  --peach-soft:#fff5df; --coral:#ad3e37; --coral-soft:#fff1ef;
+  --sky:#226286; --sky-soft:#e9f4fa; --radius:14px; --shadow:0 2px 4px #18374705;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{font-family:'Segoe UI','PingFang SC','Microsoft YaHei',system-ui,sans-serif;background:
-  radial-gradient(1200px 500px at 10% -10%,#eef1fd 0%,transparent 50%),
-  radial-gradient(1000px 500px at 110% 0%,#e6f9f1 0%,transparent 45%),
-  var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
-.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
-/* ---------- header ---------- */
-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
-.brand{display:flex;align-items:center;gap:14px}
-.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#5b6ee1,#8b7cf6);
-  display:grid;place-items:center;color:#fff;font-size:22px;box-shadow:0 6px 16px rgba(91,110,225,.35)}
-.brand h1{font-size:20px;font-weight:700;letter-spacing:.3px}
-.brand p{color:var(--muted);font-size:12.5px;margin-top:2px}
-.conn{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+body{font:14px/1.5 'Segoe UI','PingFang SC','Microsoft YaHei',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1170px;margin:0 auto;padding:26px 22px 56px}
+header,.brand,.conn{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.logo{width:42px;height:42px;border-radius:12px;background:#103a47;color:#fff;display:grid;place-items:center;font:bold 21px Consolas,monospace;box-shadow:inset 0 -4px #30b9a2}
+.brand h1{font-size:20px;letter-spacing:.2px}
+.brand p{color:var(--muted);font-size:13px}
+.conn{margin-left:auto;gap:10px}
+a{color:var(--primary);text-underline-offset:3px}
 select,input[type=number],input[type=text],textarea{font:inherit;color:var(--ink);background:#fff;
   border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;outline:none;transition:.15s}
 select:focus,input:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
 textarea{resize:vertical;width:100%;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 /* ---------- buttons ---------- */
-.btn{font:inherit;border:none;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600;
-  transition:.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.btn:active{transform:translateY(1px)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.primary{background:var(--primary);color:#fff}
-.btn.primary:hover{background:#4a5bd0;box-shadow:0 4px 12px rgba(91,110,225,.3)}
-.btn.mint{background:var(--mint);color:#fff}
-.btn.mint:hover{background:#0ea371}
-.btn.coral{background:var(--coral);color:#fff}
-.btn.coral:hover{background:#e04b4b}
-.btn.peach{background:var(--peach);color:#fff}
-.btn.peach:hover{background:#e08d00}
-.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
-.btn.ghost:hover{border-color:var(--primary);color:var(--primary)}
-.btn.sky{background:var(--sky);color:#fff}
-.btn.sky:hover{background:#2f8fe0}
-.btn.sm{padding:5px 9px;font-size:12.5px;border-radius:8px}
-/* ---------- status ---------- */
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
-.dot.gray{background:#cbd5e1}.dot.green{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+.btn{font:inherit;font-weight:600;border:1px solid transparent;border-radius:8px;padding:8px 14px;
+  background:var(--primary-soft);color:var(--primary);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:enabled:hover,.chip:enabled:hover{filter:brightness(.95);border-color:currentColor}
+.btn:enabled:active{transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.btn.primary,.btn.mint{background:var(--primary);color:white}
+.btn.coral{background:var(--coral-soft);color:var(--coral)}
+.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.sm{padding:5px 10px;font-size:13px;min-height:32px}
 .status{font-weight:600;color:var(--muted)}
 .status.on{color:var(--mint)}
 /* ---------- tabs ---------- */
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
-.tab{padding:9px 16px;border:none;background:#fff;border-radius:999px;cursor:pointer;font-weight:600;
-  color:var(--muted);font-size:13.5px;border:1.5px solid var(--line);transition:.15s}
-.tab:hover{color:var(--primary);border-color:var(--primary)}
-.tab.active{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 4px 12px rgba(91,110,225,.28)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:22px 0 18px;border-bottom:1px solid #cfdee1}
+.tab{padding:10px 17px;border:none;background:none;cursor:pointer;font:inherit;font-weight:600;
+  text-decoration:none;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--primary);background:var(--primary-soft)}
+.tab.active{color:var(--primary);border-color:var(--primary);font-weight:700}
+a.tab{margin-left:auto}
 .tab-pane{display:none;animation:fade .25s ease}
 .tab-pane.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
 /* ---------- cards & grid ---------- */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:14px}
-.grid.three{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:14px}
+.grid>*{min-width:0}
+#pwmGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,445px),1fr))}
+#tab-i2c>.card{margin-top:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;
   box-shadow:var(--shadow);transition:.2s}
-.card:hover{box-shadow:0 8px 24px rgba(30,41,59,.1)}
-.card h3{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+.card h3{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h3 .tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--primary-soft);
   color:var(--primary)}
 .card .desc{color:var(--muted);font-size:12px;margin-bottom:12px}
-.section-title{font-size:15px;font-weight:700;margin:22px 0 4px;display:flex;align-items:center;gap:8px}
+.section-title{font-size:15px;font-weight:700;margin:18px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .section-title::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--primary)}
 /* ---------- controls ---------- */
 .ctl{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
@@ -84,12 +70,43 @@ textarea{resize:vertical;width:100%;font-family:ui-monospace,Consolas,monospace;
 input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;
   background:var(--line);outline:none}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
-  background:var(--primary);cursor:pointer;box-shadow:0 2px 6px rgba(91,110,225,.4)}
-/* ---------- IO level indicator ---------- */
-.led{display:inline-block;width:14px;height:14px;border-radius:50%;background:#e2e8f0;transition:.15s}
-.led.hi{background:#f97316;box-shadow:0 0 8px rgba(249,115,22,.7)}
-.led.lo{background:#38bdf8;box-shadow:0 0 8px rgba(56,189,248,.7)}
-.io-ind{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px;color:var(--muted)}
+  background:var(--primary);cursor:pointer;box-shadow:0 2px 6px #00756e33}
+.section-title small{color:var(--muted);font-size:12px;font-weight:400}
+.section-title button{margin-left:auto}
+#ioGrid .ctl label,#pwmGrid .ctl label,#adcChannels label{min-width:42px}
+#ioGrid .ctl select{flex:1;max-width:none;min-width:0;padding:6px 8px}
+#ioGrid h3,#pwmGrid h3{font-size:17px}
+#ioGrid .row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+#ioGrid .btn.sm{padding:5px 8px}
+#ioGrid .ctl:last-child{margin-bottom:0}
+#ioGrid input{flex:1;min-width:62px;padding:6px 8px}
+.io-ind{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font:600 13px Consolas,monospace;color:var(--muted)}
+.io-ind::before{content:'';width:9px;height:9px;border-radius:50%;background:#bdcdd2}
+.io-ind.hi{color:#00756e}.io-ind.hi::before{background:#00a788}
+.io-ind.lo{color:#285ea2}.io-ind.lo::before{background:#5182d2}
+#wledCard input[type=number]{width:86px}
+#wledCard label{display:flex;align-items:center;gap:8px}
+#wledCard.unsupported .row{display:none}
+#tab-io .log{height:144px}
+#i2cManualResult{margin-bottom:14px}
+#adcLoss:not(:empty){margin-top:8px;padding:8px 10px;border-radius:8px;color:var(--coral);background:var(--coral-soft)}
+#adcStreamState.loss{color:var(--coral);background:var(--coral-soft)}
+#tab-adc .stream .ctl label{min-width:auto}
+#tab-adc .stream .ctl{column-gap:10px}
+#tab-adc .stream .ctl label:not(:first-child){margin-left:6px}
+#wledCard output{display:block;font-size:13px;color:var(--muted)}
+#pwmGrid .p-state{margin-left:auto;font-size:13px;color:var(--muted);font-weight:500}
+#pwmGrid .p-state.on{color:var(--mint)}
+#pwmGrid .p-hint:not(:empty),#pwmTickInfo:not([hidden]){margin-top:10px;padding:8px 12px;border-radius:8px;font-size:13px}
+#pwmGrid .p-hint{background:var(--peach-soft);color:#895000}
+#pwmTickInfo{background:var(--primary-soft);color:var(--primary);font-variant-numeric:tabular-nums}
+#pwmGrid .p-low{font-size:13px;color:var(--muted)}
+#pwmGrid .p-low strong{color:var(--primary);font-weight:600}
+#pwmGrid input[type=number]{padding:7px 6px}
+#pwmGrid input[type=range]{min-width:72px}
+#adcChannels .ctl{padding:6px 0;border-bottom:1px solid var(--line)}
+#adcChannels .mono,.data-value{font-variant-numeric:tabular-nums}
+.data-value{font-weight:700;font-size:17px}.data-label{font-size:12px;color:var(--muted)}
 /* ---------- display / result ---------- */
 .result{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
   font-family:ui-monospace,Consolas,monospace;font-size:13px;min-height:38px;margin-top:10px;
@@ -99,13 +116,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .result.info{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
 /* ---------- logs ---------- */
 .log{background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:10px;height:220px;
-  overflow-y:auto;font-family:ui-monospace,Consolas,monospace;font-size:12px;margin-top:10px}
+  overflow:auto;overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:12px;margin-top:10px}
 .log div{padding:2px 4px;border-radius:6px}
 .log .tx{color:#4f46e5}
 .log .rx{color:#047857}
 .log .evt{color:#b45309}
 .log .err{color:#b91c1c}
-.log .dim{color:#94a3b8}
+.log .dim{color:#637983}
 /* ---------- device chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{padding:4px 10px;border-radius:999px;background:var(--mint-soft);color:#047857;font-weight:600;
@@ -113,9 +130,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .chip:hover{background:#d1fae5}
 .empty-hint{color:var(--muted);font-size:12.5px;padding:8px 0}
 /* ---------- toast ---------- */
-.toasts{position:fixed;top:18px;right:18px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toasts{position:fixed;bottom:18px;right:18px;pointer-events:none;z-index:999;display:flex;flex-direction:column;gap:8px}
 .toast{background:#fff;border-radius:12px;padding:11px 16px;box-shadow:0 8px 24px rgba(30,41,59,.16);
-  display:flex;align-items:center;gap:10px;animation:slide .25s ease;max-width:320px;border-left:4px solid var(--primary)}
+  display:flex;align-items:center;gap:10px;animation:slide .25s ease;max-width:min(320px,90vw);overflow-wrap:anywhere;border-left:4px solid var(--primary)}
 .toast.success{border-left-color:var(--mint)}
 .toast.error{border-left-color:var(--coral)}
 .toast.info{border-left-color:var(--sky)}
@@ -124,12 +141,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 /* ---------- chart ---------- */
 .chart-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 canvas{width:100%;height:160px;display:block;border-radius:8px;background:#fbfcfe}
-.chart-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:6px 4px 0}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;font-size:12px;color:var(--muted);padding:6px 4px 0}
 /* ---------- misc ---------- */
 .mono{font-family:ui-monospace,Consolas,monospace}
 .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sky-soft);color:var(--sky)}
-.led-row{display:flex;gap:6px;align-items:center}
-.slider-val{min-width:44px;text-align:right;font-weight:700;color:var(--primary)}
 .hr{height:1px;background:var(--line);margin:14px 0}
 .note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7}
 .note code{background:var(--primary-soft);color:var(--primary);padding:1px 5px;border-radius:5px;font-size:11.5px}
@@ -163,54 +178,74 @@ details.card>summary{list-style:none;cursor:pointer}
 details.card>summary::-webkit-details-marker{display:none}
 details.card>summary::before{content:"▸ ";color:var(--primary)}
 details.card[open]>summary::before{content:"▾ "}
+.card,.note,.desc{overflow-wrap:anywhere}
+.row{align-items:center}
+select,input{max-width:100%}
+[hidden]{display:none!important}
+@media(min-width:1062px){#tab-adc .stream{grid-column:span 2}}
+@media(max-width:1061px){#tab-adc .grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .wrap{padding:16px 12px 36px}.conn{margin:0;gap:7px}.conn .btn,.conn select{padding:7px 10px}
+  .tabs{gap:0;display:grid;grid-template-columns:repeat(5,1fr);margin:14px 0}
+  .tab{padding:9px 0;text-align:center;font-size:13px}a.tab{margin:0}
+  .card{padding:13px}.ctl label{min-width:46px}.section-title small{order:3;flex-basis:100%}
+  .wrow{grid-template-columns:minmax(0,1fr) minmax(80px,1fr) auto}.wtable th,.wtable td{padding:6px}
+  .grid.three{grid-template-columns:minmax(0,1fr)}.chart-box{padding:6px}
+  #tab-adc .sampling-inputs{display:grid;grid-template-columns:auto 1fr auto;column-gap:8px}
+  #tab-adc .sampling-inputs label:not(:first-child){margin-left:0}
+  #tab-adc .sampling-inputs input[type=number],#tab-adc .sampling-inputs select{width:100%!important;max-width:none}
+  #adcStreamCh{grid-column:2/4}#adcStart{grid-column:1/3}
+  #ioGrid .ctl{gap:6px}#ioGrid .row .btn{padding-inline:3px}
+}
 </style>
 </head>
 <body>
-<div class="toasts" id="toasts"></div>
+<div class="toasts" id="toasts" role="status"></div>
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="logo">🔌</div>
+      <div class="logo" aria-hidden="true">IO</div>
       <div>
         <h1>IO Dock 控制台</h1>
-        <p>IO Dock 扩展板 · 零依赖 Web 工具 · Chrome / Edge</p>
+        <p id="deviceSummary">使用 Chrome 或 Edge 连接 USB 串口</p>
       </div>
     </div>
     <div class="conn">
-      <select id="baud"><option>115200</option><option>921600</option></select>
-      <button class="btn primary" onclick="connect()">🔌 连接</button>
-      <button class="btn ghost" onclick="disconnect()" id="btn-disc" disabled>断开</button>
-      <span class="status" id="status"><span class="dot gray"></span>未连接</span>
+      <span class="status" id="status" role="status">未连接</span>
+      <select id="baud" aria-label="串口波特率"><option>115200</option><option>921600</option></select>
+      <button class="btn primary" id="btn-connect" onclick="connect()">连接板卡</button>
+      <button class="btn ghost" onclick="disconnect()" id="btn-disc" hidden>断开连接</button>
     </div>
   </header>
 
   <div class="tabs" id="tabs">
-    <button class="tab active" data-tab="io">📍 IO</button>
-    <button class="tab" data-tab="pwm">🎛️ PWM</button>
-    <button class="tab" data-tab="uart">🔀 UART</button>
-    <button class="tab" data-tab="i2c">🔧 I2C</button>
-    <button class="tab" data-tab="spi">⚡ SPI</button>
-    <button class="tab" data-tab="adc">📊 ADC</button>
-    <button class="tab" data-tab="seq">🎬 SEQ</button>
-    <button class="tab" data-tab="term">💬 终端</button>
-    <button class="tab" data-tab="sys">⚙️ 系统</button>
+    <button class="tab active" data-tab="io">IO</button>
+    <button class="tab" data-tab="pwm">PWM</button>
+    <button class="tab" data-tab="uart">UART</button>
+    <button class="tab" data-tab="i2c">I2C</button>
+    <button class="tab" data-tab="spi">SPI</button>
+    <button class="tab" data-tab="adc">ADC</button>
+    <button class="tab" data-tab="seq">SEQ</button>
+    <button class="tab" data-tab="term">终端</button>
+    <button class="tab" data-tab="sys">系统</button>
+    <a class="tab" href="timing.html" target="_blank" rel="noopener">时序 ↗</a>
   </div>
 
   <!-- ================= IO ================= -->
   <section class="tab-pane active" id="tab-io">
-    <div class="section-title">数字 IO(6 路)</div>
+    <div class="section-title">数字 IO <small>低电平时板载 LED 点亮。应用输出模式会将引脚设为 LOW。</small><button class="btn ghost sm" onclick="action(ioReadAll())">全部读取</button></div>
     <div class="grid" id="ioGrid"></div>
-    <div class="card" style="margin-top:14px">
-      <h3>IO1 · WS2812 灯带</h3>
-      <div class="desc">固件 0.2.1 · GPIO20 · 最多 200 颗。编辑颜色或亮度后，点击「刷新灯带」生效。</div>
+    <div class="card" id="wledCard" style="margin-top:14px">
+      <h3>IO1 · WS2812 灯带 <span class="tag" id="wledStatus"></span></h3>
+      <div class="desc" id="wledHelp">固件 0.2.1 起支持，最多 200 颗。设置后点击「刷新灯带」生效。</div>
       <div class="row">
         <label>灯数 <input id="wledCount" type="number" min="1" max="200" required value="1"></label>
-        <button class="btn" onclick="controlWled('cfg')">启用</button>
-        <button class="btn" onclick="controlWled('stat')">查询状态</button>
+        <button class="btn" data-setup id="wledEnable" onclick="controlWled('cfg')">启用</button>
+        <button class="btn" data-setup onclick="controlWled('stat')">查询状态</button>
         <button class="btn" onclick="controlWled('off')">熄灯并退出</button>
       </div>
       <div class="row">
-        <label>灯编号 <input id="wledIndex" type="number" min="0" max="199" required value="0"></label>
+        <label>灯编号 <input id="wledIndex" type="number" min="0" max="0" required value="0"></label>
         <label>颜色 <input id="wledColor" type="color" value="#ff0000"></label>
         <label>亮度 <input id="wledLevel" type="number" min="0" max="255" required value="32"></label>
       </div>
@@ -223,41 +258,42 @@ details.card[open]>summary::before{content:"▾ "}
       <output id="wledResult" aria-live="polite"></output>
     </div>
     <div class="card" style="margin-top:14px">
-      <h3>📡 IO 事件(输入变化实时上报)</h3>
+      <h3>IO 事件(输入变化实时上报)</h3>
       <div class="log" id="ioEvtLog"><div class="dim">配置某路为输入并开启事件后,电平变化会显示在这里…</div></div>
     </div>
   </section>
 
   <!-- ================= PWM ================= -->
   <section class="tab-pane" id="tab-pwm">
-    <div class="section-title">PWM 输出(4 路)</div>
+    <div class="section-title">PWM 输出 <small>最低 1 Hz。PWM2 与 PWM3 共用频率，右上角显示板卡状态。</small></div>
+    <div id="pwmTickInfo" hidden><span id="pwmTickLabel"></span><span id="pwmTickCount"></span></div>
     <div class="grid" id="pwmGrid"></div>
     <div class="grid" style="grid-template-columns:1fr">
       <div class="card">
-        <h3>🎯 跨片相位控制</h3>
-        <div class="desc">PWM1 / PWM4 可独立移相;PWM2 与 PWM3 同频同相,仅可反相(等效 180°)。</div>
+        <h3>跨片相位控制</h3>
+        <div class="desc">设置相位会启动两路同频、不同片的输出。同步启动需要四路频率一致。</div>
         <div class="row">
           <select id="phaseCh" style="max-width:110px"></select>
           <span style="color:var(--muted)">相对</span>
           <select id="phaseRef" style="max-width:110px"></select>
           <input type="number" id="phaseDeg" value="90" min="0" max="360" style="width:90px">
           <span style="color:var(--muted)">度</span>
-          <button class="btn mint sm" onclick="doPhase()">设置相位</button>
-          <button class="btn ghost sm" onclick="doSync()">↻ 同步启动</button>
+          <button class="btn mint sm" id="doPhaseBtn" onclick="pwmAction(()=>doPhase())">设置相位</button>
+          <button class="btn ghost sm" id="doSyncBtn" onclick="pwmAction(()=>doSync())">↻ 同步启动</button>
         </div>
         <div class="row">
           <select id="phadjCh" style="max-width:110px"></select>
-          <input type="number" id="phadjTicks" value="1" step="1" style="width:80px">
+          <input type="number" id="phadjTicks" value="1" step="1" min="-32768" max="32767" style="width:80px">
           <span style="color:var(--muted)">tick</span>
-          <button class="btn ghost sm" onclick="doPhadj()">微调相位</button>
+          <button class="btn ghost sm" id="doPhadjBtn" onclick="pwmAction(()=>doPhadj())">微调相位</button>
         </div>
       </div>
     </div>
 
     <!-- PWM 波形示意图 -->
     <div class="card" style="margin-top:14px">
-      <h3>📈 PWM 波形示意图</h3>
-      <div class="desc">按各通道当前频率/占空比/相位绘制的静态示意图(非实时)。可勾选多个通道叠加显示,时间轴按最慢通道的两个周期对齐。</div>
+      <h3>PWM 波形示意图</h3>
+      <div class="desc">根据输入参数预览波形，横轴显示最慢通道的三个周期。选择通道可显示或隐藏曲线。</div>
       <div class="chips" id="pwmWaveSel"></div>
       <div class="chart-box" style="margin-top:10px">
         <canvas id="pwmWave" width="1000" height="240" style="height:240px"></canvas>
@@ -268,10 +304,10 @@ details.card[open]>summary::before{content:"▾ "}
 
   <!-- ================= UART ================= -->
   <section class="tab-pane" id="tab-uart">
-    <div class="section-title">串口(2 路)</div>
+    <div class="section-title">串口 <small>USART1 · TX GPIO0 / RX GPIO1　 USART2 · TX GPIO4 / RX GPIO5</small></div>
     <div class="grid three">
       <div class="card">
-        <h3>⚙️ 配置 <span class="tag">USART1 · UART0</span></h3>
+        <h3>配置 <span class="tag">USART1 · UART0</span></h3>
         <div class="ctl"><label>波特率</label><input type="number" id="u1baud" value="115200" min="1200" max="7800000"></div>
         <div class="ctl"><label>数据位</label>
           <select id="u1db"><option>8</option><option>7</option><option>6</option><option>5</option></select></div>
@@ -279,34 +315,35 @@ details.card[open]>summary::before{content:"▾ "}
           <select id="u1par"><option value="N">无</option><option value="O">奇</option><option value="E">偶</option></select></div>
         <div class="ctl"><label>停止位</label>
           <select id="u1sb"><option>1</option><option>2</option></select></div>
-        <button class="btn primary sm" onclick="uartCfg(1)">应用配置</button>
+        <button class="btn primary sm" onclick="action(uartCfg(1))">应用配置</button>
         <div class="row">
-          <button class="btn mint sm" onclick="uartStream(1,1)">开启透传</button>
-          <button class="btn ghost sm" onclick="uartStream(1,0)">关闭透传</button>
-          <button class="btn ghost sm" onclick="uartStat(1)">状态</button>
+          <button class="btn mint sm" onclick="action(uartStream(1,1))">开启透传</button>
+          <button class="btn ghost sm" onclick="action(uartStream(1,0))">关闭透传</button>
+          <button class="btn ghost sm" onclick="action(uartStat(1))">状态</button>
+          <output id="u1stat" class="note"></output>
         </div>
       </div>
       <div class="card">
-        <h3>📤 发送</h3>
+        <h3>USART1 发送</h3>
         <textarea id="u1tx" rows="3" placeholder="要发送的文本…"></textarea>
         <div class="row">
-          <button class="btn mint sm" onclick="uartTx(1,'txt')">发送文本</button>
-          <button class="btn ghost sm" onclick="uartTx(1,'hex')">发送 HEX</button>
+          <button class="btn mint sm" onclick="action(uartTx(1,'txt'))">发送文本</button>
+          <button class="btn ghost sm" onclick="action(uartTx(1,'hex'))">发送 HEX</button>
         </div>
         <div class="hr"></div>
-        <h3>📥 接收</h3>
+        <h3>USART1 接收</h3>
         <div class="row">
-          <button class="btn sky sm" onclick="uartRx(1)">读取缓冲</button>
-          <button class="btn ghost sm" onclick="uartFlush(1)">清空</button>
+          <button class="btn sky sm" onclick="action(uartRx(1))">读取缓冲</button>
+          <button class="btn ghost sm" onclick="action(uartFlush(1))">清空</button>
         </div>
         <div class="result" id="u1rx">-</div>
       </div>
-      <div class="card" style="grid-row:span 2">
-        <h3>💬 USART1 日志</h3>
-        <div class="log" id="u1log" style="height:340px"><div class="dim">收发与事件记录…</div></div>
+      <div class="card">
+        <h3>USART1 日志</h3>
+        <div class="log" id="u1log" style="height:310px"><div class="dim">收发与事件记录…</div></div>
       </div>
       <div class="card">
-        <h3>⚙️ 配置 <span class="tag">USART2 · UART1</span></h3>
+        <h3>配置 <span class="tag">USART2 · UART1</span></h3>
         <div class="ctl"><label>波特率</label><input type="number" id="u2baud" value="115200" min="1200" max="7800000"></div>
         <div class="ctl"><label>数据位</label>
           <select id="u2db"><option>8</option><option>7</option><option>6</option><option>5</option></select></div>
@@ -314,27 +351,32 @@ details.card[open]>summary::before{content:"▾ "}
           <select id="u2par"><option value="N">无</option><option value="O">奇</option><option value="E">偶</option></select></div>
         <div class="ctl"><label>停止位</label>
           <select id="u2sb"><option>1</option><option>2</option></select></div>
-        <button class="btn primary sm" onclick="uartCfg(2)">应用配置</button>
+        <button class="btn primary sm" onclick="action(uartCfg(2))">应用配置</button>
         <div class="row">
-          <button class="btn mint sm" onclick="uartStream(2,1)">开启透传</button>
-          <button class="btn ghost sm" onclick="uartStream(2,0)">关闭透传</button>
-          <button class="btn ghost sm" onclick="uartStat(2)">状态</button>
+          <button class="btn mint sm" onclick="action(uartStream(2,1))">开启透传</button>
+          <button class="btn ghost sm" onclick="action(uartStream(2,0))">关闭透传</button>
+          <button class="btn ghost sm" onclick="action(uartStat(2))">状态</button>
+          <output id="u2stat" class="note"></output>
+        </div>
+      </div>
+      <div class="card">
+        <h3>USART2 发送</h3>
+        <textarea id="u2tx" rows="3" placeholder="要发送的文本…"></textarea>
+        <div class="row">
+          <button class="btn mint sm" onclick="action(uartTx(2,'txt'))">发送文本</button>
+          <button class="btn ghost sm" onclick="action(uartTx(2,'hex'))">发送 HEX</button>
         </div>
         <div class="hr"></div>
-        <textarea id="u2tx" rows="2" placeholder="发送文本…"></textarea>
+        <h3>USART2 接收</h3>
         <div class="row">
-          <button class="btn mint sm" onclick="uartTx(2,'txt')">发送文本</button>
-          <button class="btn ghost sm" onclick="uartTx(2,'hex')">发送 HEX</button>
-        </div>
-        <div class="row">
-          <button class="btn sky sm" onclick="uartRx(2)">读取缓冲</button>
-          <button class="btn ghost sm" onclick="uartFlush(2)">清空</button>
+          <button class="btn sky sm" onclick="action(uartRx(2))">读取缓冲</button>
+          <button class="btn ghost sm" onclick="action(uartFlush(2))">清空</button>
         </div>
         <div class="result" id="u2rx">-</div>
       </div>
       <div class="card">
-        <h3>💬 USART2 日志</h3>
-        <div class="log" id="u2log" style="height:200px"><div class="dim">收发与事件记录…</div></div>
+        <h3>USART2 日志</h3>
+        <div class="log" id="u2log" style="height:310px"><div class="dim">收发与事件记录…</div></div>
       </div>
     </div>
   </section>
@@ -344,40 +386,39 @@ details.card[open]>summary::before{content:"▾ "}
     <div class="section-title">I2C 总线(1 路 · 100k/400k/1M)</div>
 
     <div class="card">
-      <h3>🎯 目标设备</h3>
+      <h3>目标设备</h3>
       <div class="ctl">
         <label>速率</label>
         <select id="i2cRate"><option value="100">100 kHz</option><option value="400" selected>400 kHz</option>
           <option value="1000">1000 kHz</option></select>
-        <button class="btn ghost sm" onclick="i2cApply()">应用</button>
+        <button class="btn ghost sm" onclick="action(i2cApply())">应用</button>
         <label>目标地址</label>
         <input type="text" id="i2cAddr" value="68" style="width:70px">
         <span style="color:var(--muted);font-size:12px">HEX · 7bit</span>
-        <button class="btn primary sm" onclick="i2cScan()">🔍 扫描总线</button>
+        <button class="btn primary sm" onclick="action(i2cScan())">扫描总线</button>
       </div>
       <div class="chips" id="i2cDevices"><div class="empty-hint">点击扫描查看设备</div></div>
     </div>
 
     <div class="card">
-      <h3>🧩 设备定义 <span class="tag">AI 生成 · 可粘贴</span></h3>
-      <div class="desc">定义只说两件事:<b>读哪一块</b>(<code>read</code>)和<b>怎么解码</b>(<code>decode</code>)。
-        页面不猜寄存器含义,只负责轮询、换算和画图。改完点「解析并启用」。</div>
+      <h3>设备定义 <span class="tag">fields / read + decode</span></h3>
+      <div class="desc">在 <code>fields</code> 中定义寄存器、换算方式与单位。修改后点击「解析并启用」。</div>
       <div class="ctl">
         <label>已保存</label>
         <select id="i2cDefSel" style="flex:1;max-width:240px"></select>
-        <button class="btn ghost sm" onclick="i2cDefLoad()">载入</button>
-        <button class="btn ghost sm" onclick="i2cDefSave()">保存</button>
-        <button class="btn ghost sm" onclick="i2cDefDel()">删除</button>
+        <button class="btn ghost sm" data-local onclick="i2cDefLoad()">载入</button>
+        <button class="btn ghost sm" data-local onclick="i2cDefSave()">保存</button>
+        <button class="btn ghost sm" data-local onclick="i2cDefDel()">删除</button>
       </div>
       <textarea id="i2cDef" class="def-area" spellcheck="false"></textarea>
       <div class="row">
-        <button class="btn primary sm" onclick="i2cDefApply()">✓ 解析并启用</button>
-        <button class="btn peach sm" onclick="i2cCopyPrompt()">📋 复制给 AI 的提示词</button>
-        <button class="btn ghost sm" onclick="i2cDefReset()">恢复内置 MPU6050</button>
+        <button class="btn primary sm" data-local onclick="i2cDefApply()">解析并启用</button>
+        <button class="btn peach sm" data-local onclick="i2cCopyPrompt()">复制给 AI 的提示词</button>
+        <button class="btn ghost sm" data-local onclick="i2cDefReset()">恢复内置 MPU6050</button>
         <span class="badge" id="i2cDefState">未解析</span>
       </div>
       <div class="note">
-        <b>接一个新器件</b>:点「📋 复制给 AI 的提示词」,把提示词 + 数据手册的
+        <b>接一个新器件</b>:点「复制给 AI 的提示词」,把提示词 + 数据手册的
         <b>寄存器映射表 / 寄存器描述 / 典型应用初始化</b>章节一起发给 AI,
         再把它给的 JSON 粘回上面的框,点「解析并启用」。<br>
         <b>可用助手</b>(多字节默认大端,末参传 <code>'le'</code> 改小端):<br>
@@ -390,17 +431,17 @@ details.card[open]>summary::before{content:"▾ "}
     </div>
 
     <div class="card">
-      <h3>📈 实时监视</h3>
+      <h3>实时监视</h3>
       <div class="ctl">
-        <button class="btn mint sm" id="i2cPollBtn" onclick="i2cPollToggle()">▶ 开始轮询</button>
-        <button class="btn ghost sm" onclick="i2cReadOnce()">读一次</button>
+        <button class="btn mint sm" id="i2cPollBtn" onclick="i2cPollToggle()">开始轮询</button>
+        <button class="btn ghost sm" onclick="action(i2cReadOnce())">读一次</button>
         <label>周期</label>
         <input type="number" id="i2cInterval" value="20" min="5" max="5000" style="width:80px">
         <span style="color:var(--muted)">ms</span>
-        <button class="btn peach sm" onclick="i2cInitSeq()">⚡ 初始化设备</button>
-        <button class="btn sky sm" onclick="i2cReadAll()">📖 读全部量</button>
-        <button class="btn ghost sm" onclick="i2cCsv()">⬇ 导出 CSV</button>
-        <button class="btn ghost sm" onclick="i2cClearData()">清空数据</button>
+        <button class="btn peach sm" onclick="action(i2cInitSeq())">初始化设备</button>
+        <button class="btn sky sm" onclick="action(i2cReadAll())">读全部量</button>
+        <button class="btn ghost sm" data-local onclick="i2cCsv()">导出 CSV</button>
+        <button class="btn ghost sm" data-local onclick="i2cClearData()">清空数据</button>
       </div>
       <div class="note" id="i2cPlanHint">—</div>
       <div class="result" id="i2cRaw">原始: -</div>
@@ -410,46 +451,47 @@ details.card[open]>summary::before{content:"▾ "}
     </div>
 
     <div class="card">
-      <h3>✍️ 写入 <span class="tag" id="i2cWriteTag">-</span></h3>
+      <h3>写入 <span class="tag" id="i2cWriteTag">-</span></h3>
       <div class="desc">可写的量和命令都由定义声明。<b>位域/枚举走「读-改-写」</b>,
         只改目标 bit,不会破坏同寄存器其它 bit;写后自动读回校验。标 ⚠ 的命令会二次确认。</div>
       <div id="i2cWriteBox"><div class="empty-hint">该定义没有声明可写的量或命令</div></div>
     </div>
 
     <details class="card">
-      <summary>🛠️ 手动读写(查手册时的手电筒)</summary>
+      <summary>手动读写寄存器与原始数据</summary>
       <div class="grid" style="margin-top:12px">
         <div>
-          <h3>📖 读</h3>
+          <h3>读</h3>
           <div class="ctl"><label>寄存器(HEX)</label><input type="text" id="i2cReg" value="00" style="width:70px"></div>
           <div class="ctl"><label>长度</label><input type="number" id="i2cLen" value="4" min="1" max="255" style="width:80px"></div>
           <div class="row">
-            <button class="btn sky sm" onclick="i2cRead()">读寄存器</button>
-            <button class="btn ghost sm" onclick="i2cReadOnly()">直读</button>
+            <button class="btn sky sm" onclick="action(i2cRead())">读寄存器</button>
+            <button class="btn ghost sm" onclick="action(i2cRead(true))">直读</button>
           </div>
         </div>
         <div>
-          <h3>✍️ 写</h3>
+          <h3>写</h3>
           <div class="ctl"><label>寄存器(HEX)</label><input type="text" id="i2cWReg" value="00" style="width:70px"></div>
           <div class="ctl"><label>数据(HEX)</label><input type="text" id="i2cWData" placeholder="AA BB …"></div>
           <div class="row">
-            <button class="btn mint sm" onclick="i2cWrite()">写寄存器</button>
-            <button class="btn ghost sm" onclick="i2cWOnly()">直写</button>
+            <button class="btn mint sm" onclick="action(i2cWrite())">写寄存器</button>
+            <button class="btn ghost sm" onclick="action(i2cWrite(true))">直写</button>
           </div>
         </div>
       </div>
       <div class="hr"></div>
-      <h3>📋 日志</h3>
+      <div class="result" id="i2cManualResult" role="status">等待读写</div>
+      <h3>日志</h3>
       <div class="log" id="i2cLog"><div class="dim">操作记录…</div></div>
     </details>
   </section>
 
   <!-- ================= SPI ================= -->
   <section class="tab-pane" id="tab-spi">
-    <div class="section-title">SPI 总线(1 路 · 最高约 66MHz)</div>
+    <div class="section-title">SPI 总线 · SPI0</div>
     <div class="grid three">
       <div class="card">
-        <h3>⚙️ 配置</h3>
+        <h3>配置</h3>
         <div class="ctl"><label>模式</label>
           <select id="spiMode"><option value="0">模式 0</option><option value="1">模式 1</option>
           <option value="2">模式 2</option><option value="3">模式 3</option></select></div>
@@ -459,28 +501,28 @@ details.card[open]>summary::before{content:"▾ "}
         <div class="ctl"><label>位序</label>
           <select id="spiOrder"><option value="MSB">MSB</option><option value="LSB">LSB</option></select></div>
         <div class="ctl"><label>位宽</label><input type="number" id="spiBits" value="8" min="4" max="16" style="width:80px"></div>
-        <button class="btn primary sm" style="width:100%" onclick="spiApply()">应用配置</button>
+        <button class="btn primary sm" style="width:100%" onclick="action(spiApply())">应用配置</button>
         <div class="ctl" style="margin-top:10px"><label>CS</label>
-          <button class="btn ghost sm" onclick="spiCs(0)">自动</button>
-          <button class="btn ghost sm" onclick="spiCs(1)">拉低</button>
-          <button class="btn ghost sm" onclick="spiCs(2)">拉高</button></div>
+          <button class="btn ghost sm" onclick="action(spiCs(0))">自动</button>
+          <button class="btn ghost sm" onclick="action(spiCs(1))">拉低</button>
+          <button class="btn ghost sm" onclick="action(spiCs(2))">拉高</button></div>
       </div>
       <div class="card">
-        <h3>📡 全双工传输</h3>
+        <h3>全双工传输</h3>
         <div class="ctl"><label>发送(HEX)</label><input type="text" id="spiTx" value="9F 00 00 00" placeholder="9F 00 00 00"></div>
-        <button class="btn mint sm" style="width:100%" onclick="spiXfr()">开始传输</button>
+        <button class="btn mint sm" style="width:100%" onclick="action(spiTransfer('XFR'))">开始传输</button>
         <div class="result" id="spiRx">-</div>
         <div class="row" style="margin-top:10px">
-          <button class="btn ghost sm" onclick="spiWrite()">只写</button>
-          <button class="btn sky sm" onclick="spiRead()">只读</button>
+          <button class="btn ghost sm" onclick="action(spiTransfer('WRITE'))">只写</button>
+          <button class="btn sky sm" onclick="action(spiTransfer('READ'))">只读 4 字节</button>
         </div>
       </div>
       <div class="card" style="grid-row:span 2">
-        <h3>📋 日志</h3>
+        <h3>日志</h3>
         <div class="log" id="spiLog" style="height:340px"><div class="dim">操作记录…</div></div>
       </div>
       <div class="card">
-        <h3>🧩 常用命令模板</h3>
+        <h3>常用命令模板</h3>
         <div class="chips">
           <span class="chip" onclick="spiTemplate('9F 00 00 00')">Flash JEDEC ID</span>
           <span class="chip" onclick="spiTemplate('05 00')">Flash 状态</span>
@@ -493,42 +535,44 @@ details.card[open]>summary::before{content:"▾ "}
 
   <!-- ================= ADC ================= -->
   <section class="tab-pane" id="tab-adc">
-    <div class="section-title">ADC(3 路 + 温度 · 12bit · 最高 500kSPS)</div>
+    <div class="section-title">ADC <small>12 位 · 输入范围 0–3300 mV · 采样率 1–500 kSPS</small></div>
     <div class="grid three">
       <div class="card">
-        <h3>📊 通道读取</h3>
+        <h3>通道读取</h3>
         <div id="adcChannels"></div>
         <div class="row" style="margin-top:10px">
-          <button class="btn primary sm" onclick="adcReadAll()">读取全部</button>
-          <button class="btn sky sm" onclick="adcTemp()">温度</button>
+          <button class="btn primary sm" onclick="action(adcReadAll())">读取全部</button>
+          <button class="btn sky sm" onclick="action(adcTemp())">温度</button>
         </div>
         <div class="result" id="adcAllResult">-</div>
       </div>
-      <div class="card" style="grid-column:span 2">
-        <h3>📈 连续采样 <span class="badge" id="adcStreamState">未启动</span></h3>
-        <div class="ctl">
-          <label>通道</label>
+      <div class="card stream">
+        <h3>连续采样 <span class="badge" id="adcStreamState">未启动</span></h3>
+        <div class="ctl sampling-inputs">
+          <label for="adcStreamCh">通道</label>
           <select id="adcStreamCh"><option value="0">ADC0</option><option value="1">ADC1</option><option value="2">ADC2</option></select>
-          <label>速率</label><input type="number" id="adcStreamRate" value="200" min="1" max="500000" style="width:90px">
+          <label for="adcStreamRate">速率</label><input type="number" id="adcStreamRate" value="1000" min="1000" max="500000" style="width:90px">
           <span style="color:var(--muted)">Hz</span>
-          <label>时长</label><input type="number" id="adcStreamMs" value="3000" min="100" max="1000000" style="width:90px">
+          <label for="adcStreamMs">时长</label><input type="number" id="adcStreamMs" value="3000" min="1" max="1000000" style="width:90px">
           <span style="color:var(--muted)">ms</span>
-          <button class="btn mint sm" onclick="adcStreamStart()">开始</button>
-          <button class="btn coral sm" onclick="adcStreamStop()">停止</button>
+          <button class="btn mint sm" id="adcStart" onclick="action(adcStreamStart())">开始</button>
+          <button class="btn coral sm" id="adcStop" onclick="action(adcStreamStop())">停止</button>
         </div>
+        <p class="note" id="adcRateHint" hidden>高速连续采样可能超过 USB 文本传输能力。采样结束后请核对实收点数。</p>
         <div class="chart-box">
           <canvas id="adcChart" width="800" height="160"></canvas>
-          <div class="chart-legend"><span id="adcChartInfo">等待采样…</span><span>mV</span></div>
+          <div class="chart-legend"><span id="adcChartInfo">等待采样…</span><span>最近 300 点 · mV</span></div>
+          <div id="adcLoss" role="status"></div>
         </div>
       </div>
       <div class="card" style="grid-column:1/-1">
-        <h3>🔔 阈值事件</h3>
+        <h3>阈值事件</h3>
         <div class="ctl">
           <label>通道</label><select id="threshCh"><option value="0">ADC0</option><option value="1">ADC1</option><option value="2">ADC2</option></select>
-          <label>低(mV)</label><input type="number" id="threshLo" value="500" style="width:80px">
-          <label>高(mV)</label><input type="number" id="threshHi" value="2500" style="width:80px">
-          <button class="btn mint sm" onclick="adcThresh(1)">启用</button>
-          <button class="btn ghost sm" onclick="adcThresh(0)">关闭</button>
+          <label>低(mV)</label><input type="number" id="threshLo" min="0" max="3300" value="500" style="width:80px">
+          <label>高(mV)</label><input type="number" id="threshHi" min="0" max="3300" value="2500" style="width:80px">
+          <button class="btn mint sm" onclick="action(adcThresh(1))">启用</button>
+          <button class="btn ghost sm" onclick="action(adcThresh(0))">关闭</button>
         </div>
         <div class="log" id="threshLog" style="height:100px"><div class="dim">阈值越界事件…</div></div>
       </div>
@@ -537,36 +581,36 @@ details.card[open]>summary::before{content:"▾ "}
 
   <!-- ================= SEQ ================= -->
   <section class="tab-pane" id="tab-seq">
-    <div class="section-title">组合时序动作(序列脚本)</div>
+    <div class="section-title">序列脚本 <small>板卡只有一个序列槽，定义新脚本会替换已有序列。</small></div>
     <div class="grid three">
       <div class="card">
-        <h3>📝 定义序列</h3>
+        <h3>定义序列</h3>
         <div class="ctl"><label>名称</label><input type="text" id="seqName" value="demo"></div>
-        <label style="font-size:12.5px;color:var(--muted)">脚本(分号分隔,支持 @ms / +ms)</label>
+        <label style="font-size:12.5px;color:var(--muted)">脚本（分号或换行分隔，支持 @ms / +ms）</label>
         <textarea id="seqScript" rows="6">IO IO1 LOW@0; WAIT 200; IO IO1 HIGH@200; WAIT 200</textarea>
-        <button class="btn primary sm" style="width:100%" onclick="seqDef()">定义</button>
+        <button class="btn primary sm" style="width:100%" onclick="action(seqDef())">定义</button>
       </div>
       <div class="card">
-        <h3>▶️ 运行</h3>
+        <h3>运行</h3>
         <div class="ctl"><label>名称</label><input type="text" id="seqRunName" value="demo"></div>
         <div class="ctl"><label>次数(0=无限)</label><input type="number" id="seqRepeat" value="2" min="0" max="65535" style="width:80px"></div>
         <div class="row">
-          <button class="btn mint sm" onclick="seqRun()">运行</button>
-          <button class="btn coral sm" onclick="seqStop()">停止</button>
-          <button class="btn ghost sm" onclick="seqStat()">状态</button>
+          <button class="btn mint sm" onclick="action(seqRun())">运行</button>
+          <button class="btn coral sm" onclick="action(seqStop())">停止</button>
+          <button class="btn ghost sm" onclick="action(seqQuery('STAT'))">状态</button>
         </div>
         <div class="result" id="seqStatResult">-</div>
       </div>
       <div class="card">
-        <h3>🗂️ 管理</h3>
+        <h3>管理</h3>
         <div class="row">
-          <button class="btn ghost sm" onclick="seqList()">列出</button>
-          <button class="btn ghost sm" onclick="seqShow()">显示脚本</button>
-          <button class="btn ghost sm" onclick="seqDel()">删除</button>
+          <button class="btn ghost sm" onclick="action(seqQuery('LIST'))">列出</button>
+          <button class="btn ghost sm" onclick="action(seqQuery('SHOW'))">显示脚本</button>
+          <button class="btn ghost sm" onclick="action(seqDel())">删除</button>
         </div>
         <div class="result" id="seqListResult">-</div>
         <div class="hr"></div>
-        <h3>🎬 完成事件</h3>
+        <h3>完成事件</h3>
         <div class="log" id="seqDoneLog" style="height:100px"><div class="dim">SEQ_DONE 事件…</div></div>
       </div>
     </div>
@@ -576,8 +620,8 @@ details.card[open]>summary::before{content:"▾ "}
   <section class="tab-pane" id="tab-term">
     <div class="section-title">时间同步与调试终端</div>
     <div class="card" style="margin-bottom:14px">
-      <h3>⏱️ 时间同步(主机 → 从机)</h3>
-      <div class="desc">主机定时把自身时间发给从机,从机按通信延迟计算偏移并插值,使从机时间与主机对齐。单向发送,不受串口接收抖动影响。</div>
+      <h3>时间同步(主机 → 从机)</h3>
+      <div class="desc">使用浏览器单调时钟同步，串口延迟会影响偏移读数。UTC 校时请使用时序页。</div>
       <div class="ctl">
         <label>周期</label>
         <select id="syncInterval" style="max-width:120px">
@@ -585,20 +629,20 @@ details.card[open]>summary::before{content:"▾ "}
           <option value="500">0.5 秒</option>
           <option value="200">0.2 秒</option>
         </select>
-        <button class="btn mint sm" id="syncBtn" onclick="syncStart()">▶ 开始同步</button>
-        <button class="btn ghost sm" onclick="syncStop()">⏹ 停止</button>
+        <button class="btn mint sm" id="syncBtn" onclick="action(syncStart())">开始同步</button>
+        <button class="btn ghost sm" id="syncOff" onclick="syncStop()">停止</button>
       </div>
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:12px">
         <div class="card" style="box-shadow:none">
           <div class="data-display">
             <div class="data-value" id="syncOffset">-</div>
-            <div class="data-label">时钟偏移(从机-主机)</div>
+            <div class="data-label">时钟偏移（主机 − 板卡）</div>
           </div>
         </div>
         <div class="card" style="box-shadow:none">
           <div class="data-display">
             <div class="data-value" id="syncDrift">-</div>
-            <div class="data-label">漂移(从机晶振误差/秒)</div>
+            <div class="data-label">偏移变化率</div>
           </div>
         </div>
         <div class="card" style="box-shadow:none">
@@ -609,12 +653,12 @@ details.card[open]>summary::before{content:"▾ "}
         </div>
       </div>
     </div>
-    <div class="section-title">调试终端(任意命令)</div>
+    <div class="section-title">文本命令终端</div>
     <div class="card">
       <div class="ctl">
         <input type="text" id="termInput" placeholder="输入命令,如 PING / INFO / PWM READ PWM1…" style="flex:1">
         <button class="btn primary sm" onclick="termSend()">发送</button>
-        <button class="btn ghost sm" onclick="termClear()">清空</button>
+        <button class="btn ghost sm" data-local onclick="termClear()">清空</button>
       </div>
       <div class="log" id="termLog" style="height:360px"><div class="dim">输入命令试试…</div></div>
     </div>
@@ -625,31 +669,33 @@ details.card[open]>summary::before{content:"▾ "}
     <div class="section-title">系统与固件烧录</div>
     <div class="grid three">
       <div class="card">
-        <h3>ℹ️ 设备信息</h3>
+        <h3>设备信息</h3>
         <div class="row">
-          <button class="btn primary sm" onclick="sysPing()">PING</button>
+          <button class="btn primary sm" onclick="action(sysPing())">PING</button>
         </div>
-        <div class="result" id="sysResult">-</div>
+        <div class="result" id="sysResult">—</div>
+        <div class="note" id="deviceInfo"></div>
       </div>
       <div class="card">
-        <h3>♻️ 系统控制</h3>
+        <h3>系统控制</h3>
         <div class="desc">软复位会重启板卡,串口断开,需重新连接。</div>
-        <button class="btn ghost sm" style="width:100%" onclick="sysReset()">软复位</button>
+        <button class="btn ghost sm" style="width:100%" onclick="action(sysRestart(false))">软复位</button>
       </div>
       <div class="card">
-        <h3>🔥 烧录固件</h3>
+        <h3>烧录固件</h3>
         <div class="desc">① 点击「进入烧写模式」,板卡断开串口并枚举为一个 U 盘;</div>
-        <div class="desc">② 把固件文件 <b>io_dock-v0.1.uf2</b> 拖入该 U 盘,板卡自动重启完成烧录。</div>
-        <button class="btn coral sm" style="width:100%;margin-top:8px" onclick="sysBootloader()">进入烧写模式</button>
+        <div class="desc">② 下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>v0.2.1 固件（io_dock-12-8.uf2）</a>，拖入该 U 盘。烧录完成后板卡会自动重启。</div>
+        <button class="btn coral sm" style="width:100%;margin-top:8px" onclick="action(sysRestart(true))">进入烧写模式</button>
       </div>
       <div class="card">
-        <h3>💾 参数持久化</h3>
+        <h3>参数持久化</h3>
         <div class="desc">把当前参数(PWM/IO/UART/I2C/SPI/序列)保存到 flash,掉电重启自动恢复。</div>
         <div class="row">
-          <button class="btn mint sm" onclick="cfgSave()">SAVE 保存</button>
-          <button class="btn ghost sm" onclick="cfgLoad()">LOAD 恢复</button>
-          <button class="btn coral sm" onclick="cfgClear()">CFG CLEAR 清除</button>
+          <button class="btn mint sm" id="saveBtn" onclick="action(cfgSave())">SAVE 保存</button>
+          <button class="btn ghost sm" id="loadBtn" onclick="action(cfgLoad())">LOAD 恢复</button>
+          <button class="btn coral sm" onclick="action(cfgClear())">CFG CLEAR 清除</button>
         </div>
+        <div class="note" id="cfgHint"></div>
       </div>
     </div>
   </section>
@@ -663,120 +709,215 @@ const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>
 const now = () => new Date().toLocaleTimeString('zh-CN',{hour12:false});
 function toast(msg, type='info'){
   const t=document.createElement('div'); t.className='toast '+type;
-  const ic={success:'✅',error:'❌',info:'ℹ️'}[type]||'ℹ️';
-  t.innerHTML=`<span>${ic}</span><span>${esc(msg)}</span>`;
-  $('toasts').appendChild(t);
-  setTimeout(()=>{t.classList.add('hide');setTimeout(()=>t.remove(),350);},2800);
+  t.textContent=msg;
+  $('toasts').replaceChildren(t);
+  setTimeout(()=>{t.classList.add('hide');setTimeout(()=>t.remove(),350);},3200);
 }
 function requireConn(){ if(!conn) {toast('请先连接板卡','error'); return false;} return true; }
 if(!('serial' in navigator)){
   toast('当前环境不支持 Web Serial。请用 Chrome/Edge,并通过 http://localhost 或 HTTPS 打开本页(直接打开 file:// 可能被拒绝)','error');
 }
-window.addEventListener('unhandledrejection', e => {
-  toast('操作失败: ' + (e.reason && e.reason.message || e.reason), 'error');
-  e.preventDefault();
-});
+async function action(task){
+  try{await task;}catch(error){if(conn)toast(error.message,'error');}
+}
+function numberValue(input){
+  if(typeof input==='string')input=$(input);
+  input.required=true;
+  if(!input.reportValidity())throw new Error(input.validationMessage);
+  return input.valueAsNumber;
+}
+function readHex(reply,length){
+  const hex=reply.match(/ HEX:([A-Fa-f0-9]*)$/)?.[1];
+  if(hex===undefined||hex.length%2)throw new Error('返回字节格式错误');
+  if(length!==undefined&&hex.length!==length*2)throw new Error(`返回 ${hex.length/2} 字节，期望 ${length} 字节`);
+  return hex;
+}
+function hexBytes(value){
+  const hex=value.trim().replace(/^0x/i,'').replace(/\s/g,'').toUpperCase();
+  if(!/^(?:[A-F0-9]{2})+$/.test(hex))throw new Error('每个字节需要两位十六进制数，例如 0A FF');
+  return hex;
+}
 
 /* ==================== 串口与协议 ==================== */
 let port=null, reader=null, writer=null, conn=false, rxBuf='';
-let pending=null; // 当前正在等待响应的事务
-
-let requestQueue=[], closing=null, connecting=false;
+let pending=null, requestQueue=[], closing=null, connecting=false;
+let device=null, wledAvailable=false, wledCount=0;
+const encoder=new TextEncoder();
+const multilineCommands=new Set(['HELP','INFO','IO READALL','I2C SCAN','ADC READALL']);
+function connectionControls(){
+  const ready=conn&&!connecting;
+  $('btn-connect').hidden=ready;
+  $('btn-disc').hidden=!ready;
+  $('btn-connect').disabled=connecting||!!closing||!navigator.serial;
+  $('baud').disabled=ready||connecting||!!closing;
+  $('status').classList.toggle('on',ready);
+  $('status').textContent=ready?'已连接':closing?'断开中…':connecting?'连接中…':'未连接';
+  for(const button of document.querySelectorAll('.tab-pane button:not([data-local])'))button.disabled=!ready;
+  updateWled();updatePwmControls();
+  for(let i=0;i<6;i++)updateIoControls(i);
+  updateAdcControls();
+  syncControls();
+}
+function clearReadings(){
+  if(device?.uid&&pwmTick?.i!=null){
+    previousTick={...pwmTick,uid:device.uid,base:pwmReadings[pwmTick.i]?.hz};
+  }
+  clearTimeout(tickProbeTimer);
+  pwmTick=null;pwmReadings.fill(null);
+  device=null;wledAvailable=false;wledCount=0;
+  $('deviceSummary').textContent='使用 Chrome 或 Edge 连接 USB 串口';
+  for(const id of ['deviceInfo','wledResult','u1stat','u2stat'])$(id).textContent='';
+  for(const id of ['sysResult','seqStatResult','seqListResult','adcAllResult','spiRx','u1rx','u2rx','i2cManualResult'])showResult(id,'—','');
+  for(let i=0;i<6;i++){
+    clearTimeout(pulseTimers[i]);
+    setIoLevel(i,'');
+  }
+  pwmInverted.fill(false);pwmPhaseDeg.fill(0);
+  drawPwmWave();
+  for(let i=0;i<3;i++){
+    $('adcVal'+i).textContent='—';$('adcMv'+i).textContent='';
+  }
+  resetChart();
+  syncStop();
+  resetSyncValues();
+  i2cStopPoll();
+  if(i2c.rows.length)$('i2cRaw').textContent='上次连接的历史数据 · '+i2c.rows.length+' 行，可导出 CSV';
+  $('i2cDevices').replaceChildren();
+  $('i2cAllBox').style.display='none';
+  i2c.writeLast={};i2cRenderWrite();
+}
 function failAll(error){
   const requests=pending?[pending,...requestQueue]:requestQueue;
   pending=null;requestQueue=[];
   for(const p of requests){clearTimeout(p.timer);p.reject(error);}
 }
 function abortRequests(error){
+  const restart=pending?.written&&['RESET','BOOTLOADER'].includes(pending.line.toUpperCase());
   failAll(error);
   void disconnect();
+  $('deviceSummary').textContent=restart?'指令已发送，串口已断开，请检查板卡状态':error.message+'，请重新连接';
+  termLine('err',error.message);
 }
 async function connect(){
-  if(conn||connecting||closing)return;
+  if(conn||connecting||closing||!navigator.serial)return;
   connecting=true;
+  connectionControls();
   try{
-    if(!('serial' in navigator)){toast('浏览器不支持 Web Serial,请用 Chrome/Edge','error');return;}
-    port = await navigator.serial.requestPort();
-    await port.open({baudRate: parseInt($('baud').value) });
-    conn=true; writer=port.writable.getWriter(); reader=port.readable.getReader();
-    $('status').innerHTML='<span class="dot green"></span>已连接';
-    $('btn-disc').disabled=false; toast('连接成功','success');
-    readLoop(); ping(); info();
-  }catch(e){ toast('连接失败: '+e.message,'error'); }finally{if(!conn&&port)await disconnect();connecting=false;}
+    const selected=await navigator.serial.requestPort();
+    await selected.open({baudRate:Number($('baud').value)});
+    port=selected;
+    writer=port.writable.getWriter();reader=port.readable.getReader();
+    void readLoop(reader);
+    const ping=await checkedCommand('PING');
+    if(!ping.startsWith('OK PING PONG '))throw new Error('未收到 IO Dock 握手响应');
+    const lines=await sendCommand('INFO');
+    checkReply(lines);
+    const details=Object.fromEntries([...lines.join(' ').matchAll(/(\w+)=(\S+)/g)].map(m=>[m[1],m[2]]));
+    if(details.board!=='IO-Dock'||!details.fw||!details.mcu)throw new Error('设备信息与 IO Dock 不匹配');
+    device=details;
+    const clock=Number(device.clk);
+    if(clock>0){
+      for(const input of document.querySelectorAll('.p-freq')){
+        input.max=Math.floor(clock/2);
+      }
+    }
+    const version=device.fw.split('.').map(Number);
+    wledAvailable=version[0]>0||version[1]>2||(version[1]===2&&version[2]>=1);
+    if(wledAvailable){
+      const reply=await sendCommand('WLED STAT');
+      if(errCode(reply[0])==='E_BADCMD')wledAvailable=false;
+      else checkReply(reply);
+    }
+    await readOutputs();
+    if(port!==selected)return;
+    // PWM READ 只返回基频。重连后等一个最长周期，避免接管板上已有的 TICK。
+    if(pwmTick)observeTickCount(pwmTick.count);
+    else if(pwmReadings.some(r=>r?.running&&r.duty===50))probePwmTick();
+    else previousTick=null;
+    conn=true;
+    $('deviceSummary').textContent=`${device.board} · ${device.mcu} · 固件 ${device.fw}`;
+    $('deviceInfo').textContent=`${device.mcu} · ${Number(device.clk)/1e6} MHz · 固件 ${device.fw} · ${device.io} IO / ${device.pwm} PWM / ${device.uart} UART / ${device.i2c} I²C / ${device.spi} SPI / ${device.adc} ADC`;
+    showResult('sysResult',ping,'ok');
+    i2cPrepareHistory();i2cDraw();
+    termLine('info',`已连接 ${device.board} ${device.fw}`);
+  }catch(error){
+    if(port)await disconnect();
+    if(error.name!=='NotFoundError')$('deviceSummary').textContent='连接失败 · '+error.message;
+  }finally{connecting=false;connectionControls();}
 }
 async function disconnect(){
   if(closing)return closing;
   conn=false;
   failAll(new Error('已断开'));
-  i2cStopPoll();
   const oldReader=reader,oldWriter=writer,oldPort=port;
-  reader=null;writer=null;port=null;
-  rxBuf='';
-  $('status').innerHTML='<span class="dot gray"></span>未连接'; $('btn-disc').disabled=true;
-  toast('已断开','info');
+  reader=null;writer=null;port=null;rxBuf='';
   closing=(async()=>{
-    try{if(oldReader)await oldReader.cancel();}catch(e){}
-    try{if(oldReader)oldReader.releaseLock();}catch(e){}
-    try{if(oldWriter)oldWriter.releaseLock();}catch(e){}
-    try{if(oldPort)await oldPort.close();}catch(e){}
+    try{await oldReader?.cancel();}catch{}
+    try{oldReader?.releaseLock();}catch{}
+    try{oldWriter?.releaseLock();}catch{}
+    try{await oldPort?.close();}catch{}
   })();
-  try{await closing;}finally{closing=null;}
+  clearReadings();connectionControls();
+  try{await closing;}finally{closing=null;connectionControls();}
 }
-async function readLoop(){
-  const activeReader=reader;
-  const dec=new TextDecoder();
+async function readLoop(activeReader){
+  const decoder=new TextDecoder();
   try{
-    while(conn&&reader===activeReader){
+    while(reader===activeReader){
       const {value,done}=await activeReader.read();
-      if(done)break;
       if(reader!==activeReader)return;
-      rxBuf+=dec.decode(value,{stream:true});
-      let i;
-      while((i=rxBuf.indexOf('\n'))>=0){
-        const line=rxBuf.slice(0,i).replace(/\r$/,''); rxBuf=rxBuf.slice(i+1);
-        if(line.trim()) handleLine(line.trim());
+      if(done)throw new Error('串口已断开');
+      rxBuf+=decoder.decode(value,{stream:true});
+      let end;
+      while((end=rxBuf.indexOf('\n'))>=0){
+        const line=rxBuf.slice(0,end).trim();
+        rxBuf=rxBuf.slice(end+1);
+        if(line)handleLine(line);
       }
     }
-  }catch(e){if(reader===activeReader)abortRequests(e);}
-  finally{if(reader===activeReader)void disconnect();}
+  }catch(error){if(reader===activeReader)abortRequests(error);}
 }
-function sendRaw(s){
-  if(!requireConn())return false;
-  sendCommand(s).then(()=>disconnect()).catch(e=>toast('发送失败: '+e.message,'error'));
-  return true;
-}
-function sendCommand(line,{multiline=false,timeout=3500}={}){
+function sendCommand(line,{timeout=3500,stamp=false}={}){
   return new Promise((resolve,reject)=>{
-    if(!conn||!writer)return reject(new Error('未连接'));
-    requestQueue.push({line,multiline,timeout,lines:[],resolve,reject,started:false});
+    if(!writer)throw new Error('未连接');
+    if(/[\r\n\0]/.test(line)||!line.trim()||line.trimStart().startsWith('#'))throw new Error('请输入单行命令');
+    line=line.trim().replace(/^(\w+)[ \t]+/,'$1 ');
+    if(encoder.encode(line).length>511)throw new Error('命令超过 511 字节，请分段发送');
+    const words=line.toUpperCase().split(/\s+/,2);
+    if(words[0]==='BIN'&&words[1]==='ENTER')throw new Error('请在二进制协议页切换模式');
+    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|TIMING|BOOT|WLED)$/.test(words[0])?words.join(' '):words[0];
+    requestQueue.push({line,key,stamp,multiline:multilineCommands.has(key),timeout,lines:[],resolve,reject,started:false});
     pumpRequests();
   });
 }
 function pumpRequests(){
-  if(pending||!conn||!writer||!requestQueue.length)return;
+  if(pending||!writer||!requestQueue.length)return;
   const p=pending=requestQueue.shift();
+  if(p.stamp)p.line+=' '+Math.round(performance.now()*1000);
   // 文本没有事务编号：超时/写失败后关闭连接，禁止迟到响应匹配下一请求。
   p.timer=setTimeout(()=>{
-    if(pending===p)abortRequests(new Error('响应超时，请重新连接: '+p.line));
+    if(pending===p)abortRequests(new Error(p.key+' 响应超时'));
   },p.timeout);
   try{
-    Promise.resolve(writer.write(new TextEncoder().encode(p.line+'\n'))).catch(e=>{
+    writer.write(encoder.encode(p.line+'\n')).then(()=>{p.written=true;}).catch(e=>{
       if(pending===p)abortRequests(e);
     });
   }catch(e){if(pending===p)abortRequests(e);}
 }
 function finishPending(){
   const p=pending;if(!p)return;
-  clearTimeout(p.timer);pending=null;p.resolve(p.lines);
+  clearTimeout(p.timer);
+  // 同一批串口数据中，短采样的 DATA_END 可能紧随 OK，必须按到达顺序更新。
+  if(p.lines[0].startsWith('OK '))observeReply(p);
+  pending=null;p.resolve(p.lines);
   queueMicrotask(pumpRequests);
 }
 function acceptResponse(line){
   const p=pending;if(!p)return;
   if(/^(OK|ERR) /.test(line)){
-    const words=p.line.trim().toUpperCase().split(/\s+/);
-    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG)$/.test(words[0])?words.slice(0,2).join(' '):words[0];
     const body=line.replace(/^(OK|ERR) /,'');
-    if(body!==key&&!body.startsWith(key+' ')&&!line.startsWith('ERR LINE '))return;
+    const unknownGroup=line.startsWith(`ERR ${p.key.split(' ')[0]} E_BADCMD`);
+    if(body!==p.key&&!body.startsWith(p.key+' ')&&!line.startsWith('ERR LINE ')&&!unknownGroup)return;
     p.started=true;p.lines.push(line);
     if(line.startsWith('ERR ')||!p.multiline)finishPending();
   }else if(p.multiline&&p.started){
@@ -789,18 +930,19 @@ function handleLine(line){
   if(line.startsWith('EVT ')) return handleEvent(line);
   if(line.startsWith('DATA ')) return handleData(line);
   if(line.startsWith('DATA_END')) return handleDataEnd(line);
-  termLine('rx',line);
+  termLine(line.startsWith('ERR ')?'err':'rx',line);
   acceptResponse(line);
 }
-function termLine(kind,text){
-  const log=$('termLog');
-  log.innerHTML+=`<div class="${kind}"><span class="dim">[${now()}]</span> ${esc(text)}</div>`;
-  log.scrollTop=log.scrollHeight;
-}
+function termLine(kind,text){addLog('termLog',text,kind);}
 function addLog(id,text,kind='info'){
-  const log=$(id); if(!log)return;
-  log.innerHTML+=`<div class="${kind}"><span class="dim">[${now()}]</span> ${esc(text)}</div>`;
-  log.scrollTop=log.scrollHeight;
+  const log=$(id);if(!log)return;
+  const row=document.createElement('div'), stamp=document.createElement('span');
+  row.className=kind;stamp.className='dim';stamp.textContent=`[${now()}] `;
+  row.append(stamp,text);
+  if(log.firstElementChild?.classList.contains('dim'))log.replaceChildren();
+  log.append(row);
+  while(log.childElementCount>300)log.firstChild.remove();
+  if(log.offsetHeight)log.scrollTop=log.scrollHeight;
 }
 function showResult(id,text,kind='info'){
   const el=$(id); if(!el)return;
@@ -808,182 +950,250 @@ function showResult(id,text,kind='info'){
 }
 function errCode(line){ const m=String(line||'').match(/\b(E_[A-Z0-9_]+)\b/); return m?m[1]:''; }
 
+function checkReply(lines){
+  const reply=lines[0];
+  if(reply.startsWith('OK '))return reply;
+  const code=errCode(reply);
+  const message={E_BUSY:'设备忙或通道已被占用',E_CFG:'请检查通道配置',E_RANGE:'参数超出范围',
+    E_NACK:'设备无应答，请检查地址和接线',E_NOTFOUND:'未找到对应配置或序列',E_PARAM:'参数格式有误',
+    E_BADCMD:'当前固件不支持该命令',E_DENIED:'当前状态下无法执行',E_TIMEOUT:'设备响应超时'}[code];
+  throw new Error(message?`${message}（${code}）`:reply);
+}
+async function checkedCommand(line){return checkReply(await sendCommand(line));}
+function observeReply({key,line,lines}){
+  const reply=lines[0];
+  if(key==='IO READALL'||key==='IO READ'){
+    for(const m of lines.join(' ').matchAll(/\bIO([1-6]) (HIGH|LOW)\b/g))setIoLevel(Number(m[1])-1,m[2]);
+  }else if(key==='PWM READ')displayPwm(reply);
+  else if(key==='PWM TICK'||key==='PWM STOP')observePwmCommand(key,line);
+  else if(key==='ADC READALL'||key==='ADC READ'){
+    for(const m of lines.join(' ').matchAll(/\bADC([0-2]) (\d+) (\d+)mV/g)){
+      $('adcVal'+m[1]).textContent=m[2];$('adcMv'+m[1]).textContent=m[3]+' mV';
+    }
+  }else if(key==='SEQ RUN'){
+    showResult('seqStatResult',`${line.split(/\s+/)[2]} 运行中`,'ok');
+  }else if(key==='ADC SAMPLE'){
+    const [, ,channel,rate,duration]=line.toUpperCase().split(/\s+/);
+    if(rate==='STOP'){
+      if(chart.channel===channel)endStream('已停止');
+    }else startStream(channel,Math.floor(Number(rate)*Number(duration)/1000));
+  }else if(key==='WLED STAT'||key==='WLED OFF'||/^IO CFG IO1 WLED /i.test(line)){
+    if(key==='WLED STAT')wledCount=Number(reply.match(/count=(\d+)/)?.[1]||0);
+    else if(key==='WLED OFF')wledCount=0;
+    else wledCount=Number(line.split(/\s+/)[4]);
+    updateWled();updateIoControls(0);
+  }
+}
+
 /* ==================== 事件 / 数据流 ==================== */
 function handleEvent(line){
-  const p=line.split(' ');
+  const [,event,target,value,detail]=line.split(/\s+/);
   termLine('evt',line);
-  if(p[1]==='GPIO'){ // EVT GPIO IOx HIGH|LOW
-    const ch=parseInt(p[2].slice(2))-1, level=p[3];
-    const dot=document.querySelector(`.led[data-io="${ch}"]`);
-    if(dot){dot.className='led '+(level==='HIGH'?'hi':'lo');}
-    const el=$('ioEvtLog');
-    el.insertAdjacentHTML('afterbegin',`<div class="evt"><span class="dim">[${now()}]</span> IO${ch+1} → ${level}</div>`);
-    while(el.children.length>50)el.lastChild.remove();
+  if(event==='PWM_TICK')observeTickCount(Number(target));
+  else if(event==='GPIO'){
+    setIoLevel(Number(target.slice(2))-1,value);
+    addLog('ioEvtLog',`${target} → ${value}`,'evt');
+  }else if(event==='UART_RX'){
+    const n=target.slice(5), hex=value.slice(4);
+    addLog('u'+n+'log','收到 '+hexToAscii(hex),'evt');
+    showResult('u'+n+'rx',hex||'空','ok');
+  }else if(event==='UART_OVERRUN')addLog('u'+target.slice(5)+'log',`溢出，丢弃 ${value} 字节`,'err');
+  else if(event==='ADC_THRESH')addLog('threshLog',`${target} ${value==='ABOVE'?'高于上限':'低于下限'} · ${detail}`,'evt');
+  else if(event==='ADC_OVERRUN'){
+    if(target===chart.channel){
+      chart.lost=Number(value);
+      $('adcLoss').textContent=`${target} 采样溢出 · 至少丢失 ${value} 点`;
+    }
+  }else if(event==='SEQ_DONE'||event==='SEQ_ERROR'){
+    const failed=event==='SEQ_ERROR',text=failed?`${target} 运行失败 · ${value}`:`${target} 已完成`;
+    addLog('seqDoneLog',text,failed?'err':'evt');
+    showResult('seqStatResult',text,failed?'err':'ok');
   }
-  else if(p[1]==='UART_RX'){ // EVT UART_RX USARTx HEX:..
-    const u=p[2].slice(5), hex=(p[3]||'').slice(4);
-    addLog('u'+u+'log','收到: '+hexToAscii(hex),'evt');
-    $( 'u'+u+'rx').textContent=hex||'-';
-  }
-  else if(p[1]==='UART_OVERRUN'){ addLog('u'+p[2].slice(5)+'log','溢出,丢弃 '+p[3]+' 字节','err'); }
-  else if(p[1]==='ADC_THRESH'){ // EVT ADC_THRESH ADCx ABOVE|BELOW mv
-    addLog('threshLog',`ADC${p[2].slice(3)} ${p[3]} ${p[4]}mV`,'evt');
-  }
-  else if(p[1]==='SEQ_DONE'){ addLog('seqDoneLog','序列完成: '+p[2],'evt'); }
 }
-function handleData(line){ // DATA ADCx csv
-  const p=line.split(' '); const vals=(p[2]||'').split(',');
-  if(p[1].startsWith('ADC')) pushSamples(vals);
+function handleData(line){
+  const [,channel,csv]=line.split(' ');
+  if(!/^ADC[0-2]$/.test(channel)||!csv)return;
+  if(!chart.channel)startStream(channel);
+  if(chart.channel===channel)pushSamples(csv);
+}
+function handleDataEnd(line){
+  const channel=line.split(' ')[1];
+  if(chart.channel===channel)endStream('已完成');
   termLine('rx',line);
 }
-function handleDataEnd(line){ termLine('rx',line); }
 function hexToAscii(hex){
   let s=''; for(let i=0;i+1<hex.length;i+=2){const c=parseInt(hex.slice(i,i+2),16);s+=c>=32&&c<127?String.fromCharCode(c):'.';}
   return s||'(空)';
 }
 
-/* ==================== 连接后的握手 ==================== */
-async function controlWled(action){
-  function number(id){
-    const input=$(id);
-    if(!input.reportValidity()) throw new Error('请检查输入范围');
-    return input.valueAsNumber;
+/* ==================== IO1 灯带 ==================== */
+function updateWled(){
+  const ready=conn&&!connecting;
+  $('wledStatus').textContent=!ready?'等待连接':!wledAvailable?`固件 ${device.fw} 暂不支持`:wledCount?`已启用 · ${wledCount} 颗`:'未启用';
+  $('wledIndex').max=Math.max(0,wledCount-1);
+  if(Number($('wledIndex').value)>=wledCount)$('wledIndex').value=0;
+  $('wledCard').classList.toggle('unsupported',ready&&!wledAvailable);
+  $('wledHelp').textContent=ready&&!wledAvailable?'请在系统页下载支持灯带的 0.2.1 固件。':
+    wledCount?'编号从 0 开始。设置后点击「刷新灯带」生效，调整灯数前请先退出。':'固件 0.2.1 起支持，最多 200 颗。请先关闭 IO1 事件并等待脉冲结束。';
+  $('wledCount').disabled=!!wledCount;
+  if(wledCount)$('wledCount').value=wledCount;
+  for(const button of $('wledCard').querySelectorAll('button')){
+    button.disabled=!ready||!wledAvailable||(wledCount?button.id==='wledEnable':!button.hasAttribute('data-setup'));
   }
+  updateConfigControls();
+}
+function updateConfigControls(){
+  const hint=wledCount?'请先退出 IO1 灯带模式，再保存或恢复配置。':
+    pwmTick?.count===null?'正在确认板上的 TICK 回调…':
+    pwmTick?'Flash 只保存 PWM 基频。请先停止 TICK 输出，再保存或恢复配置。':'';
+  $('saveBtn').disabled=$('loadBtn').disabled=!conn||connecting||!!hint||pwmBusy;
+  $('cfgHint').textContent=hint;
+}
+async function controlWled(action){
   try{
     const rgb=$('wledColor').value.slice(1).match(/../g).map(v=>parseInt(v,16)).join(' ');
     let command;
     switch(action){
-      case 'cfg': command=`IO CFG IO1 WLED ${number('wledCount')}`; break;
-      case 'set': command=`WLED SET ${number('wledIndex')} ${rgb} ${number('wledLevel')}`; break;
-      case 'fill': command=`WLED FILL ${rgb} ${number('wledLevel')}`; break;
-      case 'dim': command=`WLED DIM ${number('wledIndex')} ${number('wledLevel')}`; break;
-      default: command='WLED '+action.toUpperCase();
+      case 'cfg':command=`IO CFG IO1 WLED ${numberValue('wledCount')}`;break;
+      case 'set':command=`WLED SET ${numberValue('wledIndex')} ${rgb} ${numberValue('wledLevel')}`;break;
+      case 'fill':command=`WLED FILL ${rgb} ${numberValue('wledLevel')}`;break;
+      case 'dim':command=`WLED DIM ${numberValue('wledIndex')} ${numberValue('wledLevel')}`;break;
+      default:command='WLED '+action.toUpperCase();
     }
-    const [reply]=await sendCommand(command);
-    $('wledResult').textContent=reply;
-  }catch(error){ $('wledResult').textContent=error.message; }
-}
-
-async function ping(){ try{ const r=await sendCommand('PING'); showResult('adcAllResult',r[0],'ok'); }catch(e){} }
-async function info(){
-  try{ const r=await sendCommand('INFO',{multiline:true}); toast('板卡已连接,固件 '+(r[0]||'')+'','success'); }catch(e){}
+    await checkedCommand(command);
+    $('wledResult').textContent={cfg:'灯带已启用',off:'已退出灯带模式',stat:'状态已更新',show:'灯带已刷新'}[action]||'已暂存，点击「刷新灯带」生效';
+    if(action==='off')await ioRead(0);
+  }catch(error){if(conn)$('wledResult').textContent=error.message;}
 }
 
 /* ==================== 标签页 ==================== */
 $('tabs').addEventListener('click',e=>{
-  const b=e.target.closest('.tab'); if(!b)return;
+  const b=e.target.closest('button.tab');if(!b)return;
+  $('toasts').replaceChildren();
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===b));
   document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+b.dataset.tab));
+  document.querySelectorAll('.tab-pane.active .log').forEach(log=>log.scrollTop=log.scrollHeight);
+  if(b.dataset.tab==='adc')drawChart();
+  if(b.dataset.tab==='pwm')drawPwmWave();
+  if(conn&&b.dataset.tab==='io')action(ioReadAll());
+  if(conn&&b.dataset.tab==='pwm')action(Promise.all(pwmNames.map((_,i)=>pwmRead(i))));
+  if(b.dataset.tab==='i2c')i2cDraw();
 });
 
 /* ==================== 初始化渲染 ==================== */
 function renderIO(){
-  const g=$('ioGrid'); g.innerHTML='';
   for(let i=0;i<6;i++){
-    const card=document.createElement('div'); card.className='card';
+    const card=document.createElement('div');
+    card.className='card';card.id='io'+i;
     card.innerHTML=`
-      <h3>💡 IO${i+1}</h3>
+      <h3>IO${i+1} <span class="tag">GPIO${20+i}</span><span class="io-ind" aria-live="polite">—</span></h3>
       <div class="ctl">
-        <label>模式</label>
-        <select data-io="${i}" class="io-mode">
+        <label for="dir${i}">设为</label>
+        <select id="dir${i}" class="io-mode" onchange="updateIoControls(${i})">
           <option value="OUT">输出</option><option value="IN">输入</option>
         </select>
-        <select data-io="${i}" class="io-pull" style="display:none">
-          <option value="0">浮空</option><option value="1">上拉</option><option value="2">下拉</option>
+        <select class="io-pull" aria-label="输入模式" hidden>
+          <option value="FLOAT">浮空</option><option value="PULLUP">上拉</option><option value="PULLDOWN">下拉</option>
         </select>
-        <button class="btn ghost sm" data-io="${i}" onclick="ioApply(${i})">应用</button>
+        <button class="btn ghost sm" onclick="action(ioApply(${i}))">应用</button>
       </div>
       <div class="row">
-        <button class="btn mint sm" onclick="ioWrite(${i},1)">HIGH</button>
-        <button class="btn coral sm" onclick="ioWrite(${i},0)">LOW</button>
-        <button class="btn ghost sm" onclick="ioToggle(${i})">翻转</button>
-        <button class="btn sky sm" onclick="ioRead(${i})">读取</button>
-        <span class="io-ind" data-io="${i}"><span class="led" data-io="${i}"></span><span data-io="${i}" class="io-txt">?</span></span>
+        <button class="btn sm" data-output onclick="action(ioOutput(${i},'WRITE','HIGH'))">HIGH</button>
+        <button class="btn sm" data-output onclick="action(ioOutput(${i},'WRITE','LOW'))">LOW</button>
+        <button class="btn ghost sm" data-output onclick="action(ioOutput(${i},'TOGGLE'))">翻转</button>
+        <button class="btn ghost sm" onclick="action(ioRead(${i}))">读取</button>
       </div>
       <div class="ctl">
-        <label>脉冲</label>
-        <input type="number" data-io="${i}" class="io-pulse-ms" value="200" min="1" style="width:70px">
-        <span style="color:var(--muted)">ms</span>
-        <button class="btn peach sm" onclick="ioPulse(${i})">脉冲 LOW</button>
+        <label for="pulse${i}">脉冲</label>
+        <input type="number" id="pulse${i}" class="io-pulse-ms" value="200" min="1" max="65535"> ms
+        <button class="btn ghost sm" data-output onclick="action(ioOutput(${i},'PULSE'))">低脉冲</button>
       </div>
       <div class="ctl">
-        <label>事件</label>
-        <select data-io="${i}" class="io-evt">
-          <option value="0">关闭</option><option value="1">上升沿</option><option value="2">下降沿</option><option value="3">边沿</option>
+        <label for="event${i}">事件</label>
+        <select id="event${i}" class="io-evt">
+          <option value="OFF">关闭</option><option value="ON RISING">上升沿</option>
+          <option value="ON FALLING">下降沿</option><option value="ON CHANGE">双边沿</option>
         </select>
-        <button class="btn ghost sm" onclick="ioEvent(${i})">应用</button>
+        <button class="btn ghost sm" onclick="action(ioEvent(${i}))">应用</button>
       </div>`;
-    g.appendChild(card);
+    $('ioGrid').append(card);
   }
-  g.querySelectorAll('.io-mode').forEach(sel=>{
-    sel.addEventListener('change',()=>{
-      const pull=sel.parentElement.querySelector('.io-pull');
-      pull.style.display = sel.value==='IN' ? '' : 'none';
-    });
-  });
 }
 function renderPWM(){
-  const names=['PWM1','PWM2','PWM3','PWM4'];
-  const g=$('pwmGrid'); g.innerHTML='';
+  const g=$('pwmGrid');g.replaceChildren();
   for(let i=0;i<4;i++){
     const card=document.createElement('div'); card.className='card';
     card.innerHTML=`
-      <h3>🎛️ ${names[i]}</h3>
-      <div class="ctl"><label>频率</label><input type="number" data-p="${i}" class="p-freq" value="1000" min="1"><span style="color:var(--muted)">Hz</span></div>
-      <div class="ctl"><label>占空比</label>
+      <h3>${pwmNames[i]} <span class="tag">GPIO${i+7}</span><output id="pwmState${i}" class="p-state">—</output></h3>
+      <div class="ctl"><label for="freq${i}">频率</label><input type="number" id="freq${i}" data-p="${i}" class="p-freq" value="1000" min="1" max="62500000" required><span style="color:var(--muted)">Hz</span></div>
+      <div class="p-low" hidden>
+        <div class="ctl"><label>占空比</label><strong>固定 50%</strong><span class="p-period"></span></div>
+        <div class="ctl"><label>模式</label>低频方波 · 全板同时支持一路 TICK</div>
+      </div>
+      <div class="ctl p-normal"><label for="dutyNum${i}">占空比</label>
         <input type="range" data-p="${i}" class="p-duty" min="0" max="100" step="0.1" value="50">
-        <input type="number" data-p="${i}" class="p-duty-num" min="0" max="100" step="0.1" value="50" style="width:64px">
-        <span class="slider-val" data-p="${i}">50.0%</span><span style="color:var(--muted);font-size:11px">0.1%</span></div>
-      <div class="ctl"><label>范围</label>
-        <input type="number" data-p="${i}" class="p-range-min" value="0" min="0" max="100" step="0.1" style="width:52px">
+        <input type="number" data-p="${i}" id="dutyNum${i}" class="p-duty-num" min="0" max="100" step="0.1" value="50" style="width:64px">
+        <span>%</span></div>
+      <div class="ctl p-normal"><label>范围</label>
+        <input type="number" data-p="${i}" class="p-range-min" value="0" min="0" max="100" step="0.1" style="width:68px">
         <span style="color:var(--muted)">~</span>
-        <input type="number" data-p="${i}" class="p-range-max" value="100" min="0" max="100" step="0.1" style="width:52px">
-        <button class="btn ghost sm" onclick="pwmRangePreset(${i},0,100)">全范围</button>
-        <button class="btn ghost sm" onclick="pwmRangePreset(${i},0,10)">0-10</button>
-        <button class="btn ghost sm" onclick="pwmRangePreset(${i},0,1)">0-1</button>
-        <button class="btn ghost sm" onclick="pwmRangePreset(${i},40,60)">40-60</button>
+        <input type="number" data-p="${i}" class="p-range-max" value="100" min="0" max="100" step="0.1" style="width:68px">
+        <button class="btn ghost sm" data-local onclick="pwmRangePreset(${i},0,100)">全范围</button>
+        <button class="btn ghost sm" data-local onclick="pwmRangePreset(${i},0,10)">0-10</button>
+        <button class="btn ghost sm" data-local onclick="pwmRangePreset(${i},0,1)">0-1</button>
+        <button class="btn ghost sm" data-local onclick="pwmRangePreset(${i},40,60)">40-60</button>
       </div>
       <div class="row">
-        <button class="btn mint sm" onclick="pwmApply(${i})">应用</button>
-        <button class="btn sky sm" onclick="pwmStart(${i})">启动</button>
-        <button class="btn coral sm" onclick="pwmStop(${i})">停止</button>
-        <button class="btn ghost sm" onclick="pwmRead(${i})">读取</button>
+        <button class="btn mint sm p-apply" onclick="pwmAction(()=>pwmApply(${i}))">应用</button>
+        <button class="btn sky sm p-start" onclick="pwmAction(()=>pwmStart(${i}))">启动</button>
+        <button class="btn coral sm p-stop" onclick="pwmAction(()=>pwmStop(${i}))">停止</button>
+        <button class="btn ghost sm p-read" onclick="action(pwmRead(${i}))">读取</button>
       </div>
+      <div class="p-hint"></div>
       <div class="hr"></div>
-      <div class="ctl"><label>极性</label>
-        <button class="btn ghost sm" onclick="pwmPol(${i},1)">反转</button>
-        <button class="btn ghost sm" onclick="pwmPol(${i},0)">正常</button>
+      <div class="p-low" hidden>切回普通 PWM 可调占空比、极性和渐变。保存到 Flash 前请先停止低频输出。</div>
+      <div class="ctl p-normal"><label>极性</label>
+        <button class="btn ghost sm" onclick="pwmAction(()=>pwmPol(${i},1))">反转</button>
+        <button class="btn ghost sm" onclick="pwmAction(()=>pwmPol(${i},0))">正常</button>
       </div>
-      <div class="ctl"><label>渐变</label>
+      <div class="ctl p-normal"><label>渐变</label>
         <input type="number" data-p="${i}" class="p-sw-from" value="0" min="0" max="100" style="width:60px">
         <span style="color:var(--muted)">→</span>
         <input type="number" data-p="${i}" class="p-sw-to" value="100" min="0" max="100" style="width:60px">
-        <input type="number" data-p="${i}" class="p-sw-step" value="10" min="1" style="width:60px">
-        <button class="btn peach sm" onclick="pwmSweep(${i})">渐变</button>
+        <input type="number" data-p="${i}" class="p-sw-step" value="10" min="1" max="65535" style="width:74px"> ms / 步
+        <button class="btn peach sm" onclick="pwmAction(()=>pwmSweep(${i}))">循环渐变</button>
       </div>`;
     g.appendChild(card);
     const duty=card.querySelector('.p-duty');
     const dutyNum=card.querySelector('.p-duty-num');
-    const sv=card.querySelector('.slider-val');
-    const syncDuty=()=>{ sv.textContent=(+dutyNum.value).toFixed(1)+'%'; };
-    duty.addEventListener('input',()=>{ dutyNum.value=duty.value; syncDuty(); drawPwmWave(); });
+    duty.addEventListener('input',()=>{dutyNum.value=duty.value;drawPwmWave();});
     dutyNum.addEventListener('input',()=>{
-      let v=parseFloat(dutyNum.value); if(isNaN(v))v=0; if(v<0)v=0; if(v>100)v=100;
-      dutyNum.value=v; duty.value=v; syncDuty(); drawPwmWave();
+      if(!dutyNum.value||!dutyNum.validity.valid)return;
+      if(+dutyNum.value<+duty.min||+dutyNum.value>+duty.max)pwmRangePreset(i,0,100);
+      duty.value=dutyNum.value;
+      drawPwmWave();
     });
-    card.querySelector('.p-range-min').addEventListener('input',()=>pwmRangeInputs(i));
-    card.querySelector('.p-range-max').addEventListener('input',()=>pwmRangeInputs(i));
-    card.querySelector('.p-freq').addEventListener('input', drawPwmWave);
+    for(const el of card.querySelectorAll('.p-range-min,.p-range-max')){
+      el.addEventListener('change',()=>pwmRangeInputs(i));
+    }
+    card.addEventListener('input',e=>{
+      if(!e.target.matches('.p-freq,.p-duty,.p-duty-num'))return;
+      pwmEdited[i]=true;
+      updatePwmControls();
+      if(e.target.matches('.p-freq'))drawPwmWave();
+    });
   }
   // 相位选择
   const ch=$('phaseCh'),ref=$('phaseRef'),pa=$('phadjCh');
-  ch.innerHTML=ref.innerHTML=pa.innerHTML=names.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+  ch.innerHTML=ref.innerHTML=pa.innerHTML=pwmNames.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+  ref.value='3';
+  for(const input of [ch,ref,pa])input.addEventListener('change',updatePwmControls);
   renderWaveSelector();
   drawPwmWave();
 }
 
 /* ---- PWM 波形示意图(静态) ---- */
-const pwmColors=['#5b6ee1','#10b981','#f59e0b','#3aa0ff'];
+const pwmColors=['#00756e','#386fba','#b0600a','#834c9e'];
 let pwmPhaseDeg=[0,0,0,0];   // 相位(度),由 PHASE/PHADJ/SYNC 维护
 let pwmInverted=[false,false,false,false]; // 极性反转,由 PWM POL 维护
 let waveSel=new Set([0,1,2,3]);
@@ -991,7 +1201,8 @@ let waveSel=new Set([0,1,2,3]);
 function renderWaveSelector(){
   const box=$('pwmWaveSel'); box.innerHTML='';
   for(let i=0;i<4;i++){
-    const chip=document.createElement('span');
+    const chip=document.createElement('button');
+    chip.dataset.local='';chip.setAttribute('aria-pressed',waveSel.has(i));
     chip.className='chip'+(waveSel.has(i)?'':' chip-off');
     chip.style.cssText='display:inline-flex;align-items:center;gap:6px;'+(waveSel.has(i)?'':'opacity:.4');
     chip.innerHTML=`<span style="color:${pwmColors[i]};font-size:14px">■</span>PWM${i+1}`;
@@ -999,21 +1210,24 @@ function renderWaveSelector(){
     box.appendChild(chip);
   }
 }
-function pwmFreq(i){ return parseFloat($('pwmGrid').querySelector(`.p-freq[data-p="${i}"]`).value)||1; }
-function pwmDuty(i){ return parseFloat($('pwmGrid').querySelector(`.p-duty-num[data-p="${i}"]`).value)||0; }
-// 范围缩放:把滑条 min/max 设为用户选的范围(仅影响拖动精细度,输入框始终是真实占空比)
+function pwmInput(i,name){return $('pwmGrid').querySelector(`.p-${name}[data-p="${i}"]`);}
+function pwmFreq(i){return Number(pwmInput(i,'freq').value);}
+function lowFrequency(i){
+  const hz=pwmFreq(i),clock=Number(device?.clk)||125000000;
+  return Number.isInteger(hz)&&hz>=1&&Math.floor(clock/hz)>255*65535;
+}
+function pwmDuty(i){return lowFrequency(i)?50:Number(pwmInput(i,'duty-num').value);}
 function pwmRangeInputs(i){
-  const g=$('pwmGrid');
-  const rmin=g.querySelector(`.p-range-min[data-p="${i}"]`), rmax=g.querySelector(`.p-range-max[data-p="${i}"]`);
-  let lo=parseFloat(rmin.value), hi=parseFloat(rmax.value);
-  if(isNaN(lo))lo=0; if(isNaN(hi))hi=100;
-  if(lo<0)lo=0; if(hi>100)hi=100; if(hi<lo)hi=lo;
-  rmin.value=lo; rmax.value=hi;
-  const duty=g.querySelector(`.p-duty[data-p="${i}"]`);
-  duty.min=lo; duty.max=hi;
-  let v=parseFloat(duty.value); if(isNaN(v))v=lo;
-  if(v>hi)v=hi; if(v<lo)v=lo;
-  duty.value=v;
+  const min=pwmInput(i,'range-min'),max=pwmInput(i,'range-max'),slider=pwmInput(i,'duty');
+  if(!min.value||!max.value||!min.validity.valid||!max.validity.valid||+min.value>=+max.value){
+    min.value=slider.min;max.value=slider.max;
+    toast('范围应在 0–100% 内，下限须小于上限','error');return;
+  }
+  pwmEdited[i]=true;
+  slider.min=min.value;slider.max=max.value;
+  slider.value=pwmInput(i,'duty-num').value;
+  pwmInput(i,'duty-num').value=slider.value;
+  updatePwmControls();drawPwmWave();
 }
 function pwmRangePreset(i,lo,hi){
   const g=$('pwmGrid');
@@ -1023,48 +1237,58 @@ function pwmRangePreset(i,lo,hi){
 }
 
 function drawPwmWave(){
-  const c=$('pwmWave'), ctx=c.getContext('2d'), W=c.width, H=c.height;
-  ctx.clearRect(0,0,W,H);
-  const sel=[...waveSel];
+  const {ctx,width:W,height:H}=chartCanvas($('pwmWave'),240);
+  const sel=[...waveSel].filter(i=>{
+    const freq=pwmInput(i,'freq'),duty=pwmInput(i,'duty-num');
+    return freq.value&&freq.validity.valid&&(lowFrequency(i)||(duty.value&&duty.validity.valid));
+  });
+  $('pwmWaveLegend').replaceChildren();
   if(!sel.length){
     ctx.fillStyle='#94a3b8'; ctx.font='13px sans-serif';
-    ctx.fillText('勾选上方通道以显示波形', W/2-80, H/2); return;
+    ctx.fillText('请选择通道并输入有效参数', W/2-80, H/2); return;
   }
   // 时间轴:以所选通道中最长的周期(最慢频率)为基准,显示约 3 个周期
   let maxP=0;
   sel.forEach(i=>{ maxP=Math.max(maxP,1000/pwmFreq(i)); });
-  const totalT=maxP*3, tpp=totalT/W, perPx=maxP/tpp;
-  const padL=64, padT=14, padB=14;
+  const padL=54, padT=14, padB=14;
+  const totalT=maxP*3,tpp=totalT/(W-padL),perPx=(W-padL)/3;
   const bandH=(H-padT-padB)/sel.length;
   // 网格(每个慢周期一根竖线)
   ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
   for(let x=padL+perPx; x<W; x+=perPx){ ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,H-padB); ctx.stroke(); }
   sel.forEach((i,idx)=>{
-    const f=pwmFreq(i), duty=pwmDuty(i), phase=(pwmPhaseDeg[i]||0), period=1000/f;
+    const f=pwmFreq(i), duty=pwmDuty(i), low=lowFrequency(i), phase=low?0:pwmPhaseDeg[i], period=1000/f;
     const yTop=padT+idx*bandH, mid=yTop+bandH/2, amp=bandH*0.34;
     // 基线
     ctx.strokeStyle='#e2e8f0'; ctx.setLineDash([3,3]); ctx.lineWidth=1;
     ctx.beginPath(); ctx.moveTo(padL,mid); ctx.lineTo(W,mid); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#334155';ctx.font='600 11px sans-serif';ctx.textAlign='right';
+    ctx.fillText(`PWM${i+1}`,padL-8,mid+4);
+    if(period/tpp<2&&duty>0&&duty<100){
+      ctx.textAlign='left';ctx.fillText('频率过高，请隐藏低频通道后查看',padL+4,mid-5);return;
+    }
     // 方波(极性反转时高低取反)
     ctx.strokeStyle=pwmColors[i%4]; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.lineCap='round';
     ctx.beginPath();
     let lastY=null;
     for(let x=padL; x<=W; x++){
       const t=(x-padL)*tpp;
-      let pos=((t/period) - phase/360) % 1; if(pos<0) pos+=1;
+      let pos=((t/period) + phase/360) % 1; if(pos<0) pos+=1;
       let high = pos < duty/100;
-      if(pwmInverted[i]) high = !high;
+      if(low||pwmInverted[i]) high = !high;
       const y=mid - (high ? amp : -amp);
-      if(lastY===null) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      if(lastY===null)ctx.moveTo(x,y);
+      else if(lastY!==y){ctx.lineTo(x,lastY);ctx.lineTo(x,y);}
+      else if(x===W)ctx.lineTo(x,y);
       lastY=y;
     }
     ctx.stroke();
-    // 标签
-    ctx.fillStyle='#334155'; ctx.font='600 11px sans-serif'; ctx.textAlign='right';
-    ctx.fillText(`PWM${i+1}`, padL-8, mid+4);
-    ctx.textAlign='left';
   });
-  $('pwmWaveLegend').innerHTML=sel.map(i=>`<span style="color:${pwmColors[i%4]}">■ PWM${i+1} · ${pwmFreq(i)}Hz · ${pwmDuty(i)}%`+(pwmInverted[i]?' · 反转':'')+(pwmPhaseDeg[i]?` · 相位${pwmPhaseDeg[i]}°`:'')+'</span>').join('　　');
+  $('pwmWaveLegend').innerHTML=sel.map(i=>{
+    const phase=pwmPhaseDeg[i]?` · 相位${+pwmPhaseDeg[i].toFixed(2)}°`:'';
+    const mode=lowFrequency(i)?' · TICK':(pwmInverted[i]?' · 反转':'')+phase;
+    return `<span style="color:${pwmColors[i]}">■ PWM${i+1} · ${pwmFreq(i)}Hz · ${pwmDuty(i)}%${mode}</span>`;
+  }).join('　　');
 }
 function renderADC(){
   const box=$('adcChannels'); box.innerHTML='';
@@ -1072,199 +1296,367 @@ function renderADC(){
     const d=document.createElement('div'); d.className='ctl';
     d.innerHTML=`
       <label>ADC${i}</label>
-      <button class="btn sky sm" onclick="adcRead(${i})">读取</button>
+      <button class="btn sky sm" onclick="action(adcRead(${i}))">读取</button>
       <span class="mono" style="flex:1;color:var(--muted)" id="adcVal${i}">—</span>
       <span class="mono" style="color:var(--primary)" id="adcMv${i}"></span>`;
     box.appendChild(d);
   }
 }
-renderIO(); renderPWM(); renderADC();
+
 
 /* ==================== IO ==================== */
-function ioDir(i){ return document.querySelector(`.io-mode[data-io="${i}"]`).value; }
+const pulseTimers=[], ioBusy=new Set();
+function updateIoControls(i){
+  const card=$('io'+i),input=$('dir'+i).value==='IN',reserved=i===0&&wledCount>0;
+  card.querySelector('.io-pull').hidden=!input;
+  for(const button of card.querySelectorAll('button')){
+    button.disabled=!conn||connecting||reserved||ioBusy.has(i)||(input&&button.hasAttribute('data-output'));
+  }
+  $('dir'+i).disabled=reserved||ioBusy.has(i);
+  if(reserved)setIoLevel(i,'灯带');
+}
+function setIoLevel(i,level){
+  const el=$('io'+i)?.querySelector('.io-ind');if(!el)return;
+  if(i===0&&wledCount)level='灯带';
+  el.className='io-ind '+(level==='HIGH'?'hi':level==='LOW'?'lo':'');
+  el.textContent=level||'—';
+}
 async function ioApply(i){
-  if(!requireConn())return;
-  const dir=ioDir(i), pull=document.querySelector(`.io-pull[data-io="${i}"]`).value;
-  let cmd=`IO CFG IO${i+1} ${dir}`;
-  if(dir==='IN'&&pull!=='0')cmd+=' '+(pull==='1'?'PULLUP':'PULLDOWN');
-  try{
-    const r=await sendCommand(cmd);
-    if(r[0]&&r[0].startsWith('OK')){toast(`IO${i+1} 配置为${dir==='OUT'?'输出':'输入'}`,'success');}
-    else toast('配置失败: '+errCode(r[0]),'error');
-  }catch(e){toast('配置失败: '+e.message,'error');}
+  const mode=$('dir'+i).value==='OUT'?'OUT':'IN '+$('io'+i).querySelector('.io-pull').value;
+  await checkedCommand(`IO CFG IO${i+1} ${mode}`);
+  clearTimeout(pulseTimers[i]);
+  await ioRead(i);
+  toast(`IO${i+1} 已配置为${mode==='OUT'?'输出':'输入'}`,'success');
 }
-async function ioWrite(i,v){
-  if(!requireConn())return;
+async function ioRead(i){await checkedCommand(`IO READ IO${i+1}`);}
+async function ioReadAll(){await checkedCommand('IO READALL');}
+async function ioOutput(i,op,level=''){
+  if($('dir'+i).value!=='OUT'||ioBusy.has(i))return;
+  const ms=op==='PULSE'?numberValue('pulse'+i):0;
+  const command=`IO ${op} IO${i+1} ${ms?'LOW '+ms:level}`.trim();
+  ioBusy.add(i);updateIoControls(i);
   try{
-    // 固件要求先配置为输出才能写电平(io_write 对未配置输出返回 E_CFG),
-    // 这里自动确保输出模式,避免"能读不能控"。
-    const c=await sendCommand(`IO CFG IO${i+1} OUT`);
-    if(!c[0]||!c[0].startsWith('OK')){toast('配置输出失败: '+errCode(c[0]),'error');return;}
-    const r=await sendCommand(`IO WRITE IO${i+1} ${v?'HIGH':'LOW'}`);
-    const dot=document.querySelector(`.led[data-io="${i}"]`);
-    if(r[0]&&r[0].startsWith('OK')){dot.className='led '+(v?'hi':'lo');document.querySelector(`.io-txt[data-io="${i}"]`).textContent=v?'HIGH':'LOW';}
-    else toast('写失败: '+errCode(r[0]),'error');
-  }catch(e){toast('写失败: '+e.message,'error');}
-}
-async function ioRead(i){
-  if(!requireConn())return;
-  try{
-    const r=await sendCommand(`IO READ IO${i+1}`);
-    if(r[0]&&r[0].startsWith('OK')){
-      const lv=r[0].split(' ')[4];
-      document.querySelector(`.led[data-io="${i}"]`).className='led '+(lv==='HIGH'?'hi':'lo');
-      document.querySelector(`.io-txt[data-io="${i}"]`).textContent=lv;
-      toast(`IO${i+1} = ${lv}`,'info');
-    } else toast('读失败: '+errCode(r[0]),'error');
-  }catch(e){toast('读失败: '+e.message,'error');}
-}
-async function ioToggle(i){
-  if(!requireConn())return;
-  try{
-    const c=await sendCommand(`IO CFG IO${i+1} OUT`);
-    if(!c[0]||!c[0].startsWith('OK')){toast('配置输出失败: '+errCode(c[0]),'error');return;}
-    const r=await sendCommand(`IO TOGGLE IO${i+1}`);
-    if(r[0]&&r[0].startsWith('OK'))ioRead(i); else toast('翻转失败','error');
-  }catch(e){toast('翻转失败: '+e.message,'error');}
-}
-async function ioPulse(i){
-  if(!requireConn())return;
-  const ms=document.querySelector(`.io-pulse-ms[data-io="${i}"]`).value;
-  try{
-    const r=await sendCommand(`IO PULSE IO${i+1} LOW ${ms}`);
-    if(r[0]&&r[0].startsWith('OK'))toast(`IO${i+1} 脉冲 ${ms}ms`,'success'); else toast('脉冲失败: '+errCode(r[0]),'error');
-  }catch(e){toast('脉冲失败: '+e.message,'error');}
+    const reply=await sendCommand(command);
+    // 重新配置输出会把引脚拉低。仅在固件明确报告尚未配置时重试一次。
+    if(errCode(reply[0])==='E_CFG'){
+      await checkedCommand(`IO CFG IO${i+1} OUT`);
+      await checkedCommand(command);
+    }else checkReply(reply);
+    clearTimeout(pulseTimers[i]);
+    if(ms)pulseTimers[i]=setTimeout(()=>action(ioRead(i)),ms+15);
+    await ioRead(i);
+  }finally{ioBusy.delete(i);updateIoControls(i);}
 }
 async function ioEvent(i){
-  if(!requireConn())return;
-  const mode=document.querySelector(`.io-evt[data-io="${i}"]`).value;
-  try{
-    const r=await sendCommand(`IO EVENT IO${i+1} ${mode==='0'?'OFF':'ON '+(mode==='1'?'RISING':mode==='2'?'FALLING':'CHANGE')}`);
-    if(r[0]&&r[0].startsWith('OK'))toast(`IO${i+1} 事件已${mode==='0'?'关闭':'开启'}`,'success'); else toast('事件配置失败','error');
-  }catch(e){toast('事件配置失败: '+e.message,'error');}
+  const event=$('event'+i);
+  await checkedCommand(`IO EVENT IO${i+1} ${event.value}`);
+  addLog('ioEvtLog',`IO${i+1} · ${event.selectedOptions[0].textContent}`);
+  toast(`IO${i+1} 事件配置已应用`,'success');
 }
 
 /* ==================== PWM ==================== */
 const pwmNames=['PWM1','PWM2','PWM3','PWM4'];
-async function pwmApply(i){
-  const f=$('pwmGrid').querySelector(`.p-freq[data-p="${i}"]`).value;
-  let d=parseFloat($('pwmGrid').querySelector(`.p-duty-num[data-p="${i}"]`).value);
-  if(isNaN(d))d=0;
-  d=Math.max(0,Math.min(100,d));
-  // 0.1% 分辨率 → 16 位原始值;固件 `#N` 表示原始计数
-  const raw=Math.max(0,Math.min(65535,Math.round(d*655.35)));
-  const r=await sendCommand(`PWM CFG ${pwmNames[i]} ${f} #${raw}`);
-  r[0].startsWith('OK')?toast(`${pwmNames[i]} ${f}Hz ${d.toFixed(1)}%`,'success'):toast('配置失败: '+errCode(r[0]),'error');
+const slices=[3,4,4,5];
+const pwmReadings=Array(4).fill(null),pwmEdited=Array(4).fill(false);
+let pwmBusy=false,pwmTick=null,previousTick=null,tickProbeTimer;
+
+// TICK 全板只有一个。EVT 仅带计数，PWM READ 仅带分频前的基频。
+function probePwmTick(){
+  clearTimeout(tickProbeTimer);
+  pwmTick={i:null,count:null};
+  tickProbeTimer=setTimeout(()=>{
+    if(pwmTick?.count===null){pwmTick=null;previousTick=null;updatePwmControls();}
+  },1250);
 }
-async function pwmStart(i){ const r=await sendCommand(`PWM START ${pwmNames[i]}`); r[0].startsWith('OK')?toast(`${pwmNames[i]} 启动`,'success'):toast('失败: '+errCode(r[0]),'error'); }
-async function pwmStop(i){ const r=await sendCommand(`PWM STOP ${pwmNames[i]}`); r[0].startsWith('OK')?toast(`${pwmNames[i]} 停止`,'info'):toast('失败: '+errCode(r[0]),'error'); }
-async function pwmRead(i){ const r=await sendCommand(`PWM READ ${pwmNames[i]}`); r[0].startsWith('OK')?toast(r[0].slice(3),'info'):toast('读取失败','error'); }
-async function pwmPol(i,v){
-  const r=await sendCommand(`PWM POL ${pwmNames[i]} ${v?'INVERT':'NORMAL'}`);
-  if(r[0].startsWith('OK')){ pwmInverted[i]=!!v; drawPwmWave(); toast(`${pwmNames[i]} 极性${v?'反转':'正常'}`,'success'); }
-  else toast('失败: '+errCode(r[0]),'error');
+function observeTickCount(count){
+  if(!pwmTick||pwmTick.count===null||(pwmTick.i===null&&previousTick)){
+    const last=previousTick,reading=last&&pwmReadings[last.i];
+    const same=last&&last.uid===device?.uid&&reading?.running&&reading.hz===last.base&&
+      reading.duty===50&&count>=last.count;
+    pwmTick=same?{i:last.i,hz:last.hz,count}:{i:null,count};
+    // 握手期间可能先收到事件，等 PWM READ 返回后再关联上次的通道。
+    if(!connecting||pwmReadings.every(Boolean))previousTick=null;
+    updatePwmControls();
+  }
+  pwmTick.count=count;
+  $('pwmTickCount').textContent=` · 已计 ${count} 个周期`;
+}
+function observePwmCommand(key,line){
+  const [, ,channel,hz]=line.toUpperCase().split(/\s+/),i=pwmNames.indexOf(channel);
+  if(key==='PWM TICK'){
+    previousTick=null;
+    if(pwmTick?.i!=null&&pwmFreq(pwmTick.i)===pwmTick.hz)pwmEdited[pwmTick.i]=false;
+    pwmTick=channel==='OFF'?null:{i,hz:Number(hz),count:0};
+    if(pwmTick){
+      pwmInput(i,'freq').value=pwmTick.hz;
+      pwmEdited[i]=true;
+      setSlicePhase(i,0);
+      pwmInverted[i]=false;
+    }
+  }else{
+    if(pwmReadings[i])pwmReadings[i].running=false;
+    // STOP 作用于整个片的 TICK，TICK OFF 则会让引脚继续输出基频。
+    if(pwmTick?.i!=null&&slices[pwmTick.i]===slices[i]){
+      pwmTick=null;previousTick=null;
+    }else if(pwmTick&&pwmTick.i===null)probePwmTick();
+  }
+  updatePwmControls();
+}
+function displayPwm(reply){
+  const match=reply.match(/PWM([1-4]) (\d+)Hz (\d+)% (running|stopped) pol=(invert|normal)/);
+  if(!match)return;
+  const [,channel,hz,duty,state,polarity]=match,i=Number(channel)-1;
+  pwmReadings[i]={hz:Number(hz),duty:Number(duty),running:state==='running'};
+  pwmInverted[i]=polarity==='invert';
+  if(pwmTick?.i===i&&state==='stopped')pwmTick=null;
+  // 同片改频、恢复配置和重新连接后同步读数，保留未应用的编辑及小数占空比。
+  if(!pwmEdited[i]&&Number(hz)&&pwmTick?.i!==i){
+    pwmInput(i,'freq').value=hz;
+    const input=pwmInput(i,'duty-num'),slider=pwmInput(i,'duty');
+    if(Math.abs(Number(input.value)-Number(duty))>0.5){
+      input.value=duty;
+      if(+duty<+slider.min||+duty>+slider.max){
+        slider.min=pwmInput(i,'range-min').value=0;
+        slider.max=pwmInput(i,'range-max').value=100;
+      }
+      slider.value=duty;
+    }
+  }
+  updatePwmControls();drawPwmWave();
+}
+function pwmStatus(i){
+  const reading=pwmReadings[i];
+  if(!reading)return '—';
+  if(!reading.hz)return '未配置';
+  if(pwmTick?.i===i)return `运行中 · ${pwmTick.hz} Hz · 50% · TICK`;
+  if(lowFrequency(i)&&!reading.running)return `已停止 · 基频 ${reading.hz} Hz`;
+  const mode=pwmTick&&pwmTick.i===null&&reading.running?'基频 ':'';
+  return `${reading.running?'运行中':'已停止'} · ${mode}${reading.hz} Hz · ${reading.duty}% · ${pwmInverted[i]?'反转':'正常'}`;
+}
+function tickOwnsSlice(i){return pwmTick?.i!=null&&slices[pwmTick.i]===slices[i];}
+function pwmConflict(i){
+  if(pwmTick&&pwmTick.i!==i){
+    if(pwmTick.i===null){
+      if(!lowFrequency(i))return '';
+      return pwmTick.count===null?'正在确认 TICK 状态…':'请先停止原有 TICK 输出。';
+    }
+    const owner=pwmNames[pwmTick.i];
+    if(tickOwnsSlice(i))return `与 ${owner} 共用计数器，请先停止 ${owner}。`;
+    if(lowFrequency(i))return `TICK 已被 ${owner} 占用，请先停止 ${owner}。`;
+  }
+  if(lowFrequency(i)&&slices[i]===4&&pwmReadings[3-i]?.running){
+    return `请先停止共用计数器的 ${pwmNames[3-i]}。`;
+  }
+  return '';
+}
+function updatePwmControls(){
+  const locked=!conn||connecting||pwmBusy;
+  $('pwmTickInfo').hidden=!pwmTick;
+  if(pwmTick){
+    $('pwmTickLabel').textContent=pwmTick.i!=null?`${pwmNames[pwmTick.i]} · ${pwmTick.hz} Hz 方波`:
+      pwmTick.count===null?'正在确认板上的 TICK 回调…':'检测到外部 TICK 回调，通道未知。卡片显示基频，请先停止原通道再设置低频。';
+    $('pwmTickCount').textContent=pwmTick.count===null?'':` · 已计 ${pwmTick.count} 个周期`;
+  }
+  for(let i=0;i<4;i++){
+    const card=$('pwmGrid').children[i],low=lowFrequency(i),conflict=pwmConflict(i);
+    const state=$('pwmState'+i),status=pwmStatus(i);
+    if(state.textContent!==status)state.textContent=status;
+    state.classList.toggle('on',!!pwmReadings[i]?.running);
+    for(const row of card.querySelectorAll('.p-normal'))row.hidden=low;
+    for(const row of card.querySelectorAll('.p-low'))row.hidden=!low;
+    if(low)card.querySelector('.p-period').textContent=`周期 ${+(1000/pwmFreq(i)).toFixed(2)} ms`;
+    card.querySelector('.p-hint').textContent=conflict;
+    const apply=card.querySelector('.p-apply'),start=card.querySelector('.p-start');
+    apply.textContent=low?'应用并启动':'应用';
+    start.textContent=pwmEdited[i]||!pwmReadings[i]?.hz?'应用并启动':'启动';
+    start.hidden=low;
+    apply.disabled=start.disabled=locked||!!conflict;
+    const siblingLocked=tickOwnsSlice(i)&&pwmTick.i!==i;
+    card.querySelector('.p-stop').disabled=locked||siblingLocked||(pwmTick?.i===null&&!pwmReadings[i]?.running);
+    for(const input of card.querySelectorAll('input,button[data-local]'))input.disabled=pwmBusy;
+    for(const button of card.querySelectorAll('.p-normal button:not([data-local])')){
+      button.disabled=locked||low||tickOwnsSlice(i);
+    }
+  }
+  const unavailable=i=>lowFrequency(i)||tickOwnsSlice(i);
+  $('doSyncBtn').disabled=locked||slices.some((_,i)=>unavailable(i));
+  $('doPhaseBtn').disabled=locked||unavailable(+$('phaseCh').value)||unavailable(+$('phaseRef').value);
+  $('doPhadjBtn').disabled=locked||unavailable(+$('phadjCh').value);
+  updateConfigControls();
+}
+async function pwmAction(task){
+  if(pwmBusy||!conn)return;
+  pwmBusy=true;
+  try{
+    const pendingTask=task();
+    updatePwmControls();
+    await action(pendingTask);
+  }finally{pwmBusy=false;updatePwmControls();}
+}
+async function pwmRead(i){
+  const reply=await checkedCommand(`PWM READ ${pwmNames[i]}`);
+  return Number(reply.match(/(\d+)Hz/)?.[1]);
+}
+async function readOutputs(){
+  await ioReadAll();
+  for(let i=0;i<pwmNames.length;i++)await pwmRead(i);
+}
+function setSlicePhase(i,degrees){
+  for(let j=0;j<slices.length;j++)if(slices[j]===slices[i])pwmPhaseDeg[j]=degrees;
+}
+async function pwmApply(i,start=false){
+  const hz=numberValue(pwmInput(i,'freq')),conflict=pwmConflict(i);
+  if(conflict)throw new Error(conflict);
+  if(lowFrequency(i)){
+    // TICK 自带启动并固定 50%，额外发送 START 会得到 E_BUSY。
+    await checkedCommand(`PWM TICK ${pwmNames[i]} ${hz}`);
+  }else{
+    const duty=numberValue(pwmInput(i,'duty-num'));
+    const switching=pwmTick?.i===i;
+    if(switching)await checkedCommand('PWM STOP '+pwmNames[i]);
+    await checkedCommand(`PWM CFG ${pwmNames[i]} ${hz} #${Math.round(duty*65535/100)}`);
+    setSlicePhase(i,0);
+    pwmEdited[i]=false;
+    if(start||switching){
+      try{await checkedCommand('PWM START '+pwmNames[i]);}
+      catch(error){if(conn)await pwmRead(i);throw error;}
+    }
+  }
+  await pwmRead(i);
+  if(slices[i]===4)await pwmRead(3-i);
+}
+async function pwmStart(i){
+  if(lowFrequency(i)||pwmEdited[i]||!pwmReadings[i]?.hz)return pwmApply(i,true);
+  await checkedCommand('PWM START '+pwmNames[i]);
+  await pwmRead(i);
+}
+async function pwmStop(i){await checkedCommand('PWM STOP '+pwmNames[i]);await pwmRead(i);}
+async function pwmPol(i,invert){
+  await checkedCommand(`PWM POL ${pwmNames[i]} ${invert?'INVERT':'NORMAL'}`);
+  await pwmRead(i);
 }
 async function pwmSweep(i){
-  const q=(c)=>$('pwmGrid').querySelector(`.${c}[data-p="${i}"]`).value;
-  const r=await sendCommand(`PWM SWEEP ${pwmNames[i]} ${q('p-sw-from')} ${q('p-sw-to')} ${q('p-sw-step')} 0`);
-  r[0].startsWith('OK')?toast(`${pwmNames[i]} 渐变开始`,'success'):toast('失败: '+errCode(r[0]),'error');
+  const [from,to,step]=['sw-from','sw-to','sw-step'].map(name=>numberValue(pwmInput(i,name)));
+  if(from===to)throw new Error('渐变起点和终点需要不同');
+  await checkedCommand(`PWM SWEEP ${pwmNames[i]} ${from} ${to} ${step} 0`);
+  await pwmRead(i);
+  toast(`${pwmNames[i]} 已设置循环渐变`,'success');
+}
+async function requireSameFrequency(channels){
+  const rates=await Promise.all(channels.map(pwmRead));
+  if(!rates[0]||!rates.every(f=>f===rates[0]))throw new Error('请先将所选通道配置为相同频率');
 }
 async function doPhase(){
-  const ch=+$('phaseCh').value, ref=+$('phaseRef').value, deg=$('phaseDeg').value;
-  const r=await sendCommand(`PWM PHASE ${pwmNames[ch]} ${pwmNames[ref]} ${deg}`);
-  if(r[0].startsWith('OK')){
-    pwmPhaseDeg[ch]=(+deg)%360; drawPwmWave();
-    toast(`${pwmNames[ch]} 相位 ${deg}°(相对 ${pwmNames[ref]})`,'success');
-  } else toast('失败: '+errCode(r[0]),'error');
+  const ch=+$('phaseCh').value,ref=+$('phaseRef').value,deg=numberValue('phaseDeg');
+  if(slices[ch]===slices[ref])throw new Error('请选择不同 PWM 片，PWM2 与 PWM3 共用片 4');
+  await requireSameFrequency([ch,ref]);
+  await checkedCommand(`PWM PHASE ${pwmNames[ch]} ${pwmNames[ref]} ${deg}`);
+  setSlicePhase(ref,0);setSlicePhase(ch,deg%360);
+  await Promise.all([pwmRead(ch),pwmRead(ref)]);
+  toast(`${pwmNames[ch]} 相对 ${pwmNames[ref]} 提前 ${deg}°`,'success');
 }
 async function doSync(){
-  const r=await sendCommand('PWM SYNC PWM1,PWM2,PWM3,PWM4');
-  if(r[0].startsWith('OK')){ pwmPhaseDeg=[0,0,0,0]; drawPwmWave(); toast('四路同步启动(相位锁定)','success'); }
-  else toast('失败: '+errCode(r[0]),'error');
+  await requireSameFrequency([0,1,2,3]);
+  await checkedCommand('PWM SYNC PWM1,PWM2,PWM3,PWM4');
+  pwmPhaseDeg.fill(0);
+  await Promise.all(pwmNames.map((_,i)=>pwmRead(i)));
+  toast('四路已同步启动','success');
 }
 async function doPhadj(){
-  const ch=+$('phadjCh').value, t=+$('phadjTicks').value;
-  const r=await sendCommand(`PWM PHADJ ${pwmNames[ch]} ${t}`);
-  if(r[0].startsWith('OK')){
-    // 粗略换算:tick -> 度(div≈1 时的 top≈125MHz/freq)
-    const f=pwmFreq(ch);
-    pwmPhaseDeg[ch]=(((pwmPhaseDeg[ch]+ t*360*f/125000000)%360)+360)%360;
-    drawPwmWave();
-    toast(`${pwmNames[ch]} 相位微调 ${t} tick`,'success');
-  } else toast('失败: '+errCode(r[0]),'error');
+  const ch=+$('phadjCh').value,ticks=numberValue('phadjTicks');
+  const hz=await pwmRead(ch);
+  if(!hz)throw new Error('请先配置并启动通道');
+  await checkedCommand(`PWM PHADJ ${pwmNames[ch]} ${ticks}`);
+  const period=Math.floor(Number(device.clk)/hz);
+  const counter=Math.floor(period/Math.ceil(period/65535));
+  setSlicePhase(ch,((pwmPhaseDeg[ch]+ticks*360/counter)%360+360)%360);
+  drawPwmWave();toast(`${pwmNames[ch]} 相位微调 ${ticks} tick`,'success');
 }
 
 /* ==================== UART ==================== */
 async function uartCfg(n){
-  const b=$('u'+n+'baud').value, db=$('u'+n+'db').value, pa=$('u'+n+'par').value, sb=$('u'+n+'sb').value;
-  const r=await sendCommand(`UART CFG USART${n} ${b} ${db} ${pa} ${sb}`);
-  r[0].startsWith('OK')?toast(`USART${n} 配置 ${b}bps`,'success'):toast('配置失败: '+errCode(r[0]),'error');
+  const baud=numberValue('u'+n+'baud'),db=$('u'+n+'db').value,pa=$('u'+n+'par').value,sb=$('u'+n+'sb').value;
+  await checkedCommand(`UART CFG USART${n} ${baud} ${db} ${pa} ${sb}`);
+  addLog('u'+n+'log',`已配置 ${baud} bps · ${db}${pa}${sb}`,'info');
 }
 async function uartTx(n,kind){
-  const v=$('u'+n+'tx').value;
-  if(!v){toast('请输入内容','error');return;}
-  const cmd=`UART TX USART${n} `+(kind==='hex'?'HEX:':'TXT:')+v;
-  const r=await sendCommand(cmd);
-  r[0].startsWith('OK')?(toast(`USART${n} 已发送 ${r[0].split(' ')[4]||''} 字节`,'success'),addLog('u'+n+'log','TX: '+v,'tx')):toast('发送失败: '+errCode(r[0]),'error');
+  const text=$('u'+n+'tx').value;
+  if(!text)throw new Error('请输入要发送的内容');
+  // 用 HEX 保留用户输入的换行、空格及 UTF-8 文本，避免串口数据被拆成板端命令。
+  const prefix=`UART TX USART${n} `;
+  const hex=kind==='hex'?hexBytes(text):Array.from(encoder.encode(text),i2cHex).join('');
+  let data='HEX:'+hex;
+  if(kind==='txt'&&prefix.length+data.length>511&&!/[\x00-\x1f\x7f]|\s$/.test(text))data='TXT:'+text;
+  const reply=checkReply(await sendCommand(prefix+data,{timeout:6500}));
+  addLog('u'+n+'log',`已发送 ${reply.split(' ')[4]} 字节 · ${text}`,'tx');
 }
 async function uartRx(n){
-  const r=await sendCommand(`UART RX USART${n} 1024`);
-  if(r[0].startsWith('OK')){
-    const hex=(r[0].split('HEX:')[1]||'');
-    $('u'+n+'rx').textContent=hex||'(空)';
-    addLog('u'+n+'log','RX: '+hexToAscii(hex),'rx');
-  }else toast('读取失败','error');
+  const reply=await checkedCommand(`UART RX USART${n} 1024`);
+  const hex=readHex(reply);
+  showResult('u'+n+'rx',hex||'缓冲为空','ok');
+  addLog('u'+n+'log','RX '+hexToAscii(hex),'rx');
 }
-async function uartFlush(n){ const r=await sendCommand(`UART FLUSH USART${n}`); toast('缓冲已清空','info'); }
-async function uartStat(n){ const r=await sendCommand(`UART STAT USART${n}`); if(r[0].startsWith('OK'))toast(r[0].slice(3),'info'); }
-async function uartStream(n,on){ const r=await sendCommand(`UART STREAM USART${n} ${on?'ON':'OFF'}`); r[0].startsWith('OK')?toast(`USART${n} 透传已${on?'开启':'关闭'}`,'success'):toast('失败','error'); }
+async function uartFlush(n){
+  await checkedCommand(`UART FLUSH USART${n}`);
+  showResult('u'+n+'rx','缓冲已清空','ok');
+}
+async function uartStat(n){
+  const reply=await checkedCommand(`UART STAT USART${n}`);
+  $('u'+n+'stat').textContent=reply.replace(/^OK UART STAT USART\d /,'');
+}
+async function uartStream(n,on){
+  await checkedCommand(`UART STREAM USART${n} ${on?'ON':'OFF'}`);
+  addLog('u'+n+'log',`透传已${on?'开启':'关闭'}`);
+}
 
 /* ==================== I2C ==================== */
-function i2cH(v){ return parseInt(v||'0',16); }
+function hexByte(value){
+  const text=String(value).trim();
+  if(!/^(?:0x)?[\da-f]{1,2}$/i.test(text))throw new Error('地址和寄存器须为 00–FF 的十六进制数');
+  return parseInt(text,16);
+}
 function i2cHex(v){ return (v & 0xFF).toString(16).toUpperCase().padStart(2,'0'); }
 function i2cSleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
 function lsGet(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
 
 async function i2cApply(){
-  const r=await sendCommand(`I2C CFG ${$('i2cRate').value}`);
-  r[0].startsWith('OK')?toast(`I2C 速率 ${$('i2cRate').value}kHz`,'success'):toast('失败','error');
+  const rate=$('i2cRate').value;
+  await checkedCommand(`I2C CFG ${rate}`);
+  toast(`I2C 速率 ${rate} kHz`,'success');
 }
 async function i2cScan(){
-  const r=await sendCommand('I2C SCAN',{multiline:true});
-  if(!r[0].startsWith('OK')){toast('扫描失败','error');return;}
-  const devs=r.slice(1).filter(l=>l.trim().startsWith('0x')).map(l=>l.trim().toUpperCase());
-  $('i2cDevices').innerHTML = devs.length
-    ? devs.map(d=>`<span class="chip" onclick="$('i2cAddr').value='${d.slice(2)}'">${d}</span>`).join('')
-    : '<div class="empty-hint">未找到设备 —— 检查 SDA=GPIO12 / SCL=GPIO13 接线、器件供电、上拉强度;'
-      +'长总线可外接 4.7k 上拉,或把速率降到 100kHz 再试</div>';
-  addLog('i2cLog',`扫描: ${devs.length?('找到 '+devs.join(', ')):'无设备'}`,devs.length?'rx':'err');
-  toast(devs.length?`找到 ${devs.length} 个设备`:'无设备','info');
+  const lines=await sendCommand('I2C SCAN');
+  checkReply(lines);
+  const devices=lines.join(' ').match(/0x[\da-f]{2}/gi)||[];
+  const box=$('i2cDevices');box.replaceChildren();
+  for(const address of devices){
+    const button=document.createElement('button');
+    button.className='chip';button.textContent=address;
+    button.onclick=()=>{$('i2cAddr').value=address.slice(2);};
+    box.append(button);
+  }
+  if(!devices.length)box.textContent='未找到设备，请检查供电、SDA（GPIO12）和 SCL（GPIO13）。';
+  addLog('i2cLog','扫描 · '+(devices.join('、')||'未找到设备'),'rx');
 }
-async function i2cRead(){
-  const addr=i2cH($('i2cAddr').value),reg=i2cH($('i2cReg').value),len=$('i2cLen').value;
-  const r=await sendCommand(`I2C READ 0x${addr.toString(16).toUpperCase()} 0x${reg.toString(16).toUpperCase()} ${len}`);
-  if(r[0].startsWith('OK')){
-    const hex=(r[0].split('HEX:')[1]||'');
-    addLog('i2cLog',`读 0x${addr.toString(16).toUpperCase()} reg=0x${reg.toString(16).toUpperCase()} → ${hex}`,'rx');
-    $('i2cRaw').textContent='原始: '+hex.replace(/(..)/g,'$1 ').trim();
-    toast('读取成功','success');
-  } else toast('读取失败: '+errCode(r[0]),'error');
+async function i2cManual(command,length){
+  try{
+    const reply=await checkedCommand('I2C '+command);
+    const hex=length?readHex(reply,length):'';
+    const result=hex?hex.match(/../g).join(' '):'写入成功';
+    showResult('i2cManualResult',result,'ok');
+    addLog('i2cLog',`${command} → ${result}`,hex?'rx':'tx');
+  }catch(error){if(conn)showResult('i2cManualResult',error.message,'err');}
 }
-async function i2cReadOnly(){
-  const addr=i2cH($('i2cAddr').value),len=$('i2cLen').value;
-  const r=await sendCommand(`I2C RONLY 0x${addr.toString(16).toUpperCase()} ${len}`);
-  r[0].startsWith('OK')?toast('直读成功','success'):toast('直读失败: '+errCode(r[0]),'error');
+async function i2cRead(direct=false){
+  const address='0x'+i2cHex(i2cTargetAddr()),length=numberValue('i2cLen');
+  const op=direct?`RONLY ${address}`:`READ ${address} 0x${i2cHex(hexByte($('i2cReg').value))}`;
+  await i2cManual(`${op} ${length}`,length);
 }
-async function i2cWrite(){
-  const addr=i2cH($('i2cAddr').value),reg=i2cH($('i2cWReg').value),data=$('i2cWData').value.trim();
-  const r=await sendCommand(`I2C WRITE 0x${addr.toString(16).toUpperCase()} 0x${reg.toString(16).toUpperCase()} ${data}`);
-  r[0].startsWith('OK')?(addLog('i2cLog',`写 0x${addr.toString(16).toUpperCase()} reg=0x${reg.toString(16).toUpperCase()} ${data}`,'tx'),toast('写入成功','success')):toast('写入失败: '+errCode(r[0]),'error');
-}
-async function i2cWOnly(){
-  const addr=i2cH($('i2cAddr').value),data=$('i2cWData').value.trim();
-  const r=await sendCommand(`I2C WRONLY 0x${addr.toString(16).toUpperCase()} ${data}`);
-  r[0].startsWith('OK')?toast('直写成功','success'):toast('直写失败: '+errCode(r[0]),'error');
+async function i2cWrite(direct=false){
+  const address='0x'+i2cHex(i2cTargetAddr()),data=hexBytes($('i2cWData').value);
+  const op=direct?`WRONLY ${address}`:`WRITE ${address} 0x${i2cHex(hexByte($('i2cWReg').value))}`;
+  await i2cManual(`${op} ${data}`);
 }
 
 /* ---------- 设备定义:取值助手 ---------- */
@@ -1275,7 +1667,7 @@ const I2C_HELPERS={
   s16:(b,o,e)=>{const v=I2C_HELPERS.u16(b,o,e);return v>=0x8000?v-0x10000:v;},
   u24:(b,o,e)=>e==='le'?(b[o]|(b[o+1]<<8)|(b[o+2]<<16)):((b[o]<<16)|(b[o+1]<<8)|b[o+2]),
   s24:(b,o,e)=>{const v=I2C_HELPERS.u24(b,o,e);return v>=0x800000?v-0x1000000:v;},
-  u32:(b,o,e)=>e==='le'?((b[o+3]<<24)|(b[o+2]<<16)|(b[o+1]<<8)|b[o])|0:((b[o]<<24)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3])|0,
+  u32:(b,o,e)=>new DataView(Uint8Array.from(b.slice(o,o+4)).buffer).getUint32(0,e==='le'),
   s32:(b,o,e)=>I2C_HELPERS.u32(b,o,e)|0,
   float32:(b,o,e)=>{const dv=new DataView(new ArrayBuffer(4));
     dv.setUint8(0,b[o]);dv.setUint8(1,b[o+1]);dv.setUint8(2,b[o+2]);dv.setUint8(3,b[o+3]);
@@ -1584,7 +1976,7 @@ async function i2cCopyPrompt(){
 }
 
 /* ---------- 设备定义:解析与状态 ---------- */
-const i2c={ def:null, running:false, interval:20, errors:0, maxPoints:250,
+const i2c={ def:null, running:false, generation:0, interval:20, errors:0, maxPoints:250,
             plotKeys:[], units:{}, keysAll:null, hist:{}, prev:{}, rows:[], t0:0,
             chartGroups:[], addrWarned:'',
             mode:'legacy', fieldsAll:null, legacyAllKeys:[], writeLast:{} };
@@ -1596,8 +1988,7 @@ function i2cDefEval(src){
 }
 function i2cTargetAddr(){
   const raw=String($('i2cAddr').value||'').trim();
-  let a=parseInt(raw,16);
-  if(!Number.isFinite(a))a=0;
+  let a=hexByte(raw);
   if(a>0x7F){                       // 8 位地址(如 D0)→ 折算 7 位
     a>>=1;
     if(i2c.addrWarned!==raw){ i2c.addrWarned=raw;
@@ -1666,8 +2057,8 @@ function i2cFieldValue(f,buf){
 
 /* ---------- 写入 ---------- */
 async function i2cWriteRegBytes(addr,reg,bytes){
-  const r=await sendCommand(`I2C WRITE 0x${i2cHex(addr)} 0x${i2cHex(reg)} ${bytes.map(i2cHex).join(' ')}`);
-  if(!r[0].startsWith('OK')) throw new Error(errCode(r[0])||'写失败');
+  if(![reg,...bytes].every(x=>Number.isInteger(x)&&x>=0&&x<=255))throw new Error('寄存器或数据超出字节范围');
+  await checkedCommand(`I2C WRITE 0x${i2cHex(addr)} 0x${i2cHex(reg)} ${bytes.map(i2cHex).join('')}`);
 }
 /* 物理值 → 原始整数(线性换算的反向) */
 function i2cRawFromValue(f,value){
@@ -1693,8 +2084,8 @@ async function i2cFieldWrite(key,value){
   if(!requireConn())return;
   const f=(i2c.fieldsAll||[]).find(x=>x.key===key);
   if(!f){ toast('找不到字段 '+key,'error'); return; }
-  const addr=i2cTargetAddr();
   try{
+    const addr=i2cTargetAddr();
     let reg,bytes,how;
     if(typeof f.calc==='function') throw new Error('calc 字段不支持写入');
     if(f.type==='bits'){
@@ -1716,6 +2107,8 @@ async function i2cFieldWrite(key,value){
     const back=await i2cReadRaw(addr,reg,bytes.length);
     const buf={}; Array.from(back).forEach((b,i)=>{ buf[reg+i]=b; });
     const v=i2cFieldValue(f,buf);
+    const mask=f.type==='bits'?((1<<f.bits)-1)<<f.bit:255;
+    if(bytes.some((byte,i)=>((byte^back[i])&mask)!==0))throw new Error('读回值与写入值不一致');
     i2c.writeLast[key]=v;
     addLog('i2cLog',`读回 ${i2cLabelOf(key)} = ${i2cFmt(v)}${i2c.units[key]||''}`,'rx');
     toast(`已写入 ${i2cLabelOf(key)} = ${i2cFmt(v)}${i2c.units[key]||''}`,'success');
@@ -1755,7 +2148,8 @@ function i2cWriteRow(f){
     for(const k of Object.keys(f.enum)){
       const o=document.createElement('option'); o.value=k; o.textContent=f.enum[k]; ctl.appendChild(o);
     }
-    if(cur!==undefined&&f.enum[cur]!==undefined) ctl.value=String(cur);
+    const selected=Object.keys(f.enum).find(key=>f.enum[key]===cur);
+    if(selected!==undefined)ctl.value=selected;
   }else{
     ctl=document.createElement('input');
     ctl.type='number'; ctl.step='any';
@@ -1767,11 +2161,15 @@ function i2cWriteRow(f){
   row.appendChild(ctl);
 
   const btn=document.createElement('button');
-  btn.className='btn mint sm'; btn.textContent='写';
-  btn.onclick=()=>{
+  btn.className='btn mint sm'; btn.textContent='写'; btn.disabled=!conn;
+  btn.onclick=async()=>{
     const el=$('i2cW_'+f.key);
     if(!el||el.value===''){ toast('请先填数值','error'); return; }
-    i2cFieldWrite(f.key, Number(el.value));
+    if(!el.reportValidity())return;
+    const buttons=Array.from($('i2cWriteBox').querySelectorAll('button'));
+    buttons.forEach(b=>b.disabled=true);
+    try{await action(i2cFieldWrite(f.key,Number(el.value)));}
+    finally{buttons.forEach(b=>b.disabled=!conn);}
   };
   row.appendChild(btn);
   return row;
@@ -1807,7 +2205,7 @@ function i2cRenderWrite(){
     sum.appendChild(cnt); det.appendChild(sum);
     const wrap=document.createElement('div'); wrap.className='pick';
     for(const c of cmds){
-      const el=document.createElement('span');
+      const el=document.createElement('button');el.disabled=!conn;
       el.className='chip'+(c.confirm?'':' sel');
       el.textContent=(c.confirm?'⚠ ':'▶ ')+(c.label||c.key);
       el.title=`0x${i2cHex(+c.reg)} ← ${(c.data||[]).map(i2cHex).join(' ')}`;
@@ -1819,6 +2217,10 @@ function i2cRenderWrite(){
   }
 }
 
+function validBlock(block){
+  return block&&Number.isInteger(+block.reg)&&+block.reg>=0&&+block.reg<=255&&
+    Number.isInteger(+block.len)&&+block.len>=1&&+block.len<=255;
+}
 function i2cDefApply(silent){
   const src=$('i2cDef').value;
   let def;
@@ -1831,21 +2233,33 @@ function i2cDefApply(silent){
   }
   if(!def||typeof def!=='object'){ toast('定义必须是一个对象 {…}','error'); return false; }
 
+  let address=def.addr;
+  if(address!==undefined){
+    try{
+      if(typeof address==='string')address=hexByte(address);
+      if(!Number.isInteger(address)||address<0||address>255)throw new Error('定义中的设备地址应在 00–FF 之间');
+    }catch(error){toast(error.message,'error');return false;}
+  }
   const hasFields=Array.isArray(def.fields)&&def.fields.length>0;
   if(hasFields){
-    const bad=[];
+    const bad=[],keys=new Set();
     def.fields.forEach((f,i)=>{
       if(!f||typeof f!=='object'){ bad.push(`第 ${i+1} 项不是对象`); return; }
       const at=f.key?`字段 ${f.key}`:`第 ${i+1} 项`;
-      if(!f.key) bad.push(`第 ${i+1} 项缺少 key`);
+      if(!f.key)bad.push(`第 ${i+1} 项缺少 key`);
+      if(keys.has(f.key))bad.push(`${at} 重复定义`);
+      keys.add(f.key);
       if(typeof f.calc==='function'){
-        if(!f.deps||!Object.keys(f.deps).length) bad.push(`${at}:用了 calc 就必须给 deps`);
+        if(!f.deps||!Object.keys(f.deps).length)bad.push(`${at} 缺少依赖寄存器`);
+        else if(Object.values(f.deps).some(b=>!validBlock(b)))bad.push(`${at} 依赖寄存器范围无效`);
         return;
       }
-      if(!Number.isFinite(+f.reg)){ bad.push(`${at}:缺少 reg(或改用 deps+calc)`); return; }
+      if(!validBlock({reg:f.reg,len:i2cFieldLen(f)})||i2cFieldLen(f)<I2C_TYPE_LEN[f.type]){
+        bad.push(`${at} 寄存器地址或长度无效`);return;
+      }
       if(f.type!=='bits'&&f.type!=='ascii'&&typeof I2C_HELPERS[f.type]!=='function')
         bad.push(`${at}:type "${f.type}" 不认识`);
-      if(f.type==='bits'&&(!Number.isFinite(+f.bit)||!Number.isFinite(+f.bits)))
+      if(f.type==='bits'&&(!Number.isInteger(+f.bit)||!Number.isInteger(+f.bits)||+f.bit<0||+f.bits<1||+f.bit+ +f.bits>8))
         bad.push(`${at}:type='bits' 需要 bit 和 bits`);
     });
     if(bad.length){
@@ -1856,22 +2270,20 @@ function i2cDefApply(silent){
   }else if(def.read&&typeof def.decode==='function'){
     const blocks=Array.isArray(def.read)?def.read:[def.read];
     for(const b of blocks){
-      if(!b||b.reg===undefined||!b.len){ toast('read 需要 {reg, len}','error'); return false; }
+      if(!validBlock(b)){ toast('read 需要 {reg, len}','error'); return false; }
     }
   }else{
     toast('定义需要 fields 目录(推荐),或旧格式的 read + decode','error');
     return false;
   }
 
+  i2cStopPoll();
   i2c.def=def;
   i2c.mode=hasFields?'fields':'legacy';
   i2c.legacyAllKeys=[]; i2c.writeLast={};
   i2c.fieldsAll=hasFields?def.fields.slice():null;
 
-  if(def.addr!==undefined){
-    const a=typeof def.addr==='string'?(parseInt(def.addr,16)||parseInt(def.addr,10)):def.addr;
-    if(Number.isFinite(a)&&a>0) $('i2cAddr').value=(a&0xFF).toString(16).toUpperCase().padStart(2,'0');
-  }
+  if(address!==undefined)$('i2cAddr').value=i2cHex(address);
   $('i2cDefState').textContent='已启用: '+(def.name||'未命名');
   const liveN=hasFields?i2cPollFields().length:0;
   addLog('i2cLog','设备定义已启用: '+(def.name||'未命名')+(hasFields
@@ -1934,7 +2346,8 @@ function i2cSyncPlot(){
     for(const f of (i2c.fieldsAll||[])) i2c.units[f.key]=f.unit||'';
     i2c.plotKeys=i2cPollFields().filter(f=>f.plot).map(f=>f.key);
   }else{
-    i2c.plotKeys=(i2c.def&&Array.isArray(i2c.def.plot))?i2c.def.plot:[];
+    i2c.units=i2c.def?.units||{};
+    i2c.plotKeys=Array.isArray(i2c.def?.plot)?i2c.def.plot:[];
   }
   i2cSyncCharts();
   i2cUpdatePlanHint();
@@ -1958,11 +2371,9 @@ function i2cUpdatePlanHint(){
 /* ---------- 读取与解码 ---------- */
 async function i2cReadRaw(addr,reg,len){
   const r=await sendCommand(`I2C READ 0x${i2cHex(addr)} 0x${i2cHex(reg)} ${len}`,{timeout:1200});
-  if(!r[0].startsWith('OK')) throw new Error(errCode(r[0])||'读失败');
-  const hex=(r[0].split('HEX:')[1]||'').replace(/[^0-9a-fA-F]/g,'');
+  const hex=readHex(checkReply(r),len);
   const out=new Uint8Array(len);
-  for(let i=0;i<len;i++) out[i]=parseInt(hex.substr(i*2,2),16)||0;
-  if(hex.length<len*2) addLog('i2cLog',`返回仅 ${hex.length>>1} 字节,期望 ${len}`,'err');
+  for(let i=0;i<len;i++)out[i]=parseInt(hex.slice(i*2,i*2+2),16);
   return out;
 }
 async function i2cDefSample(){
@@ -2022,10 +2433,12 @@ async function i2cReadAll(){
     for(const f of all){
       let v;
       try{ v=i2cFieldValue(f,buf); }catch(e){ v='(解码失败)'; }
+      if(f.write)i2c.writeLast[f.key]=v;
       const g=f.group||'未分组';
       if(!groups.has(g)) groups.set(g,[]);
       groups.get(g).push(`${f.label||f.key}=${i2cFmt(v)}${f.unit||''}`);
     }
+    i2cRenderWrite();
     const box=$('i2cAllBox');
     box.replaceChildren();
     box.style.display='';
@@ -2114,7 +2527,7 @@ function i2cOnSample(values,rawAll){
     a.push(typeof values[k]==='number'?values[k]:NaN);
     while(a.length>i2c.maxPoints) a.shift();
   }
-  // 把勾选到的可写量的当前值同步到写入面板(正在输入的控件不动)
+  // 轮询时保留正在编辑的值。
   if(i2c.mode==='fields'){
     for(const f of (i2c.fieldsAll||[])){
       if(!f.write||!(f.key in values))continue;
@@ -2161,11 +2574,10 @@ function i2cBuildCharts(){
 }
 function i2cDraw(){
   for(const g of i2c.chartGroups){
-    const ctx=g.cv.getContext('2d'), W=g.cv.width, H=g.cv.height;
-    ctx.clearRect(0,0,W,H);
+    const {ctx,width:W,height:H}=chartCanvas(g.cv,200);
     const padL=60,padR=14,padT=14,padB=20, plotW=W-padL-padR, plotH=H-padT-padB;
     const N=Math.max(0,...g.keys.map(k=>(i2c.hist[k]||[]).length));
-    if(N<2){
+    if(!N){
       ctx.fillStyle='#94a3b8'; ctx.font='13px sans-serif';
       ctx.textAlign='left'; ctx.textBaseline='middle';
       ctx.fillText('等待数据…',padL+20,H/2);
@@ -2194,7 +2606,7 @@ function i2cDraw(){
     ctx.font='600 11px sans-serif'; ctx.textAlign='right'; ctx.textBaseline='top';
     ctx.fillStyle='#94a3b8'; ctx.fillText(g.unit||'',W-padR,2);
     g.keys.forEach((k,idx)=>{
-      const a=i2c.hist[k]||[]; if(a.length<2)return;
+      const a=i2c.hist[k]||[]; if(!a.length)return;
       const col=I2C_COLORS[idx%I2C_COLORS.length];
       ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.lineCap='round';
       ctx.beginPath();
@@ -2226,29 +2638,30 @@ function i2cStartPoll(){
     toast('定义里没有可轮询的量(所有字段都标了 poll:false)','error'); return;
   }
   if(i2c.running)return;
+  if(!$('i2cInterval').reportValidity())return;
   i2c.running=true; i2c.errors=0;
   i2c.interval=Math.min(5000,Math.max(5,parseInt($('i2cInterval').value)||20));
   i2cPrepareHistory();
   const b=$('i2cPollBtn'); b.textContent='■ 停止轮询'; b.className='btn coral sm';
   addLog('i2cLog',`开始轮询:${i2c.def.name||'未命名'} @ ${i2c.interval}ms`,'tx');
-  i2cPollLoop();
+  i2cPollLoop(++i2c.generation);
 }
 function i2cStopPoll(){
   if(!i2c.running)return;
-  i2c.running=false;
+  i2c.running=false;i2c.generation++;
   const b=$('i2cPollBtn');
   if(b){ b.textContent='▶ 开始轮询'; b.className='btn mint sm'; }
 }
-async function i2cPollLoop(){
-  while(i2c.running){
+async function i2cPollLoop(generation){
+  while(generation===i2c.generation){
     const t0=performance.now();
     try{
       const {values,rawAll}=await i2cDefSample();
-      if(!i2c.running)break;
+      if(generation!==i2c.generation)break;
       i2c.errors=0;
       i2cOnSample(values,rawAll);
     }catch(e){
-      if(!i2c.running)break;
+      if(generation!==i2c.generation)break;
       if(++i2c.errors>=3){
         i2cStopPoll();
         addLog('i2cLog','轮询连续失败,已停止: '+e.message,'err');
@@ -2268,38 +2681,38 @@ async function i2cReadOnce(){
   if(!i2c.def){ toast('请先点「解析并启用」设备定义','error'); return; }
   try{
     const {values,rawAll}=await i2cDefSample();
-    if(!i2c.t0) i2c.t0=performance.now();
+    if(!i2c.t0)i2c.t0=performance.now();
     i2cOnSample(values,rawAll);
   }catch(e){
     addLog('i2cLog','读取失败: '+e.message,'err');
     toast('读取失败: '+e.message,'error');
   }
 }
-function i2cClearData(){ i2cPrepareHistory(); i2cDraw(); toast('数据已清空','info'); }
+function i2cClearData(){ $('i2cAllBox').style.display='none'; i2cPrepareHistory(); i2cDraw(); toast('数据已清空','info'); }
 
 /* ---------- 初始化序列 ---------- */
 async function i2cInitSeq(){
   if(!requireConn())return;
   if(!i2c.def){ toast('请先点「解析并启用」设备定义','error'); return; }
-  const steps=i2c.def.init||[];
+  const steps=i2c.def.init||[],activePort=port,definition=i2c.def;
   if(!steps.length){ toast('该定义没有 init 序列','info'); return; }
   const addr=i2cTargetAddr();
   for(let i=0;i<steps.length;i++){
+    if(port!==activePort||definition!==i2c.def)return;
     const s=steps[i];
     let reg,data,delay=0;
     if(Array.isArray(s)){ reg=s[0]; data=s.slice(1); }
     else if(s&&typeof s==='object'){ reg=s.reg; data=s.val!==undefined?[s.val]:(s.data||[]); delay=s.delay||0; }
     else { toast(`init 第 ${i+1} 项格式不对`,'error'); return; }
     if(reg===undefined||!Array.isArray(data)||!data.length){ toast(`init 第 ${i+1} 项格式不对`,'error'); return; }
-    const hex=data.map(i2cHex).join(' ');
-    const r=await sendCommand(`I2C WRITE 0x${i2cHex(addr)} 0x${i2cHex(reg)} ${hex}`);
-    if(!r[0].startsWith('OK')){
-      addLog('i2cLog',`初始化第 ${i+1}/${steps.length} 步失败: reg=0x${i2cHex(reg)} ${errCode(r[0])}`,'err');
-      toast(`初始化失败(第 ${i+1} 步): ${errCode(r[0])||'未知错误'}`,'error');
-      return;
+    const hex=data.map(i2cHex).join('');
+    try{await i2cWriteRegBytes(addr,reg,data);}
+    catch(error){
+      const message=`初始化第 ${i+1}/${steps.length} 步失败 · ${error.message}`;
+      addLog('i2cLog',message,'err');toast(message,'error');return;
     }
     addLog('i2cLog',`初始化 ${i+1}/${steps.length}: 0x${i2cHex(reg)} ← ${hex}`,'tx');
-    if(delay) await i2cSleep(delay);
+    if(delay&&i+1<steps.length)await i2cSleep(delay);
   }
   toast(`初始化完成(${steps.length} 步)`,'success');
 }
@@ -2308,10 +2721,14 @@ async function i2cInitSeq(){
 function i2cCsv(){
   if(!i2c.rows.length){ toast('还没有数据','error'); return; }
   const keys=i2c.keysAll||Object.keys(i2c.rows[0]).filter(k=>k!=='t');
-  const head=['t',...keys].join(',');
+  const csvCell=value=>{
+    const text=String(value??'');
+    return /[",\n\r]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;
+  };
+  const head=['t',...keys.map(csvCell)].join(',');
   const body=i2c.rows.map(r=>[r.t.toFixed(3),...keys.map(k=>{
     const v=r[k];
-    return typeof v==='number'?v:(v===undefined?'':String(v));
+    return csvCell(v);
   })].join(','));
   const name=(i2c.def&&i2c.def.name)?i2c.def.name:'i2c';
   const blob=new Blob([head+'\n'+body.join('\n')],{type:'text/csv;charset=utf-8'});
@@ -2332,179 +2749,256 @@ function i2cInit(){
 
 /* ==================== SPI ==================== */
 async function spiApply(){
-  const r=await sendCommand(`SPI CFG ${$('spiSpeed').value} ${$('spiMode').value} ${$('spiOrder').value} ${$('spiBits').value}`);
-  r[0].startsWith('OK')?toast('SPI 配置已应用','success'):toast('失败: '+errCode(r[0]),'error');
+  const speed=$('spiSpeed').value,mode=$('spiMode').value,order=$('spiOrder').value,bits=numberValue('spiBits');
+  await checkedCommand(`SPI CFG ${speed} ${mode} ${order} ${bits}`);
+  addLog('spiLog',`已配置 ${speed} Hz · 模式 ${mode} · ${order} · ${bits} 位`);
 }
-async function spiXfr(){
-  const hex=$('spiTx').value.replace(/\s+/g,'').toUpperCase();
-  if(!hex){toast('请输入 HEX 数据','error');return;}
-  const r=await sendCommand(`SPI XFR HEX:${hex}`);
-  if(r[0].startsWith('OK')){
-    const rx=(r[0].split('HEX:')[1]||'');
-    $('spiRx').textContent=rx; $('spiRx').className='result ok';
-    addLog('spiLog',`TX ${hex} → RX ${rx}`,'rx'); toast('传输完成','success');
-  } else { $('spiRx').className='result err'; $('spiRx').textContent=r[0]; toast('传输失败: '+errCode(r[0]),'error'); }
+async function spiTransfer(op){
+  try{
+    const hex=op==='READ'?'':hexBytes($('spiTx').value);
+    const length=op==='READ'?4:hex.length/2;
+    const data=op==='READ'?length:'HEX:'+hex;
+    const reply=await checkedCommand(`SPI ${op} ${data}`);
+    const rx=op==='WRITE'?'':readHex(reply,length);
+    const text=rx?'RX '+rx.match(/../g).join(' '):'写入成功';
+    showResult('spiRx',text,'ok');
+    addLog('spiLog',`${op} ${data} → ${text}`,'rx');
+  }catch(error){if(conn)showResult('spiRx',error.message,'err');}
 }
-async function spiWrite(){ const hex=$('spiTx').value.replace(/\s+/g,'').toUpperCase(); const r=await sendCommand(`SPI WRITE HEX:${hex}`); r[0].startsWith('OK')?toast('写入完成','success'):toast('失败','error'); }
-async function spiRead(){ const r=await sendCommand('SPI READ 4'); r[0].startsWith('OK')?(addLog('spiLog','读:'+r[0].split('HEX:')[1],'rx'),toast('读取完成','success')):toast('失败','error'); }
-async function spiCs(m){ const r=await sendCommand(`SPI CS ${['AUTO','LOW','HIGH'][m]}`); r[0].startsWith('OK')?toast('CS '+(['自动','拉低','拉高'][m]),'info'):toast('失败','error'); }
-function spiTemplate(v){ $('spiTx').value=v; toast('已加载模板','info'); }
+async function spiCs(m){
+  await checkedCommand(`SPI CS ${['AUTO','LOW','HIGH'][m]}`);
+  addLog('spiLog','CS '+['自动','拉低','拉高'][m]);
+}
+function spiTemplate(v){$('spiTx').value=v;}
 
 /* ==================== ADC ==================== */
-async function adcRead(i){
-  const r=await sendCommand(`ADC READ ADC${i}`);
-  if(r[0].startsWith('OK')){
-    const p=r[0].split(' ');
-    $('adcVal'+i).textContent=p[4]; $('adcMv'+i).textContent=p[5].replace('mV','')+' mV';
-  } else toast('读取失败','error');
-}
+async function adcRead(i){await checkedCommand(`ADC READ ADC${i}`);}
 async function adcReadAll(){
-  const r=await sendCommand('ADC READALL',{multiline:true});
-  if(r[0].startsWith('OK')){
-    const lines=r.slice(1,r.length-1).map(l=>l.trim()).join('  ');
-    showResult('adcAllResult',lines,'ok');
-  } else showResult('adcAllResult',r[0],'err');
+  await checkedCommand('ADC READALL');
+  showResult('adcAllResult','三路读数已更新 · '+now(),'ok');
 }
 async function adcTemp(){
-  const r=await sendCommand('ADC TEMP');
-  if(r[0].startsWith('OK')){showResult('adcAllResult',r[0].slice(8),'ok');toast('温度: '+r[0].split('C')[0].split(' ').pop()+'°C','success');}
-  else showResult('adcAllResult',r[0],'err');
+  const reply=await checkedCommand('ADC TEMP');
+  showResult('adcAllResult','芯片温度 '+reply.slice('OK ADC TEMP '.length).replace(/C$/,' °C'),'ok');
 }
-// ---- 采样流 + 图表 ----
-const chart={buf:[],running:false};
-function drawChart(){
-  const c=$('adcChart'), ctx=c.getContext('2d'), W=c.width, H=c.height;
-  ctx.clearRect(0,0,W,H);
-  const N=chart.buf.length; if(!N){return;}
-  const max=Math.max(...chart.buf,1), min=Math.min(...chart.buf,0);
-  const span=Math.max(max-min,1);
-  ctx.beginPath();
-  for(let i=0;i<N;i++){
-    const x=i/(N-1)*W, y=H-(chart.buf[i]-min)/span*(H-8)-4;
-    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
-  }
-  ctx.strokeStyle='#5b6ee1'; ctx.lineWidth=2; ctx.stroke();
-  ctx.fillStyle='#94a3b8'; ctx.font='12px sans-serif';
-  ctx.fillText('max '+max,8,14); ctx.fillText('min '+min,8,H-6);
-  $('adcChartInfo').textContent=`样本 ${N} · 当前 ${chart.buf[N-1]||0}`;
+const chart={buf:[],total:0,expected:0,lost:0,channel:null,busy:false,frame:0};
+$('adcStreamRate').addEventListener('input',()=>{
+  $('adcRateHint').hidden=!($('adcStreamRate').valueAsNumber>100000);
+});
+function updateAdcControls(){
+  const locked=!conn||connecting||chart.busy;
+  const active=!!chart.channel;
+  $('adcStart').disabled=locked||active;
+  $('adcStop').disabled=locked||!active;
+  for(const input of document.querySelectorAll('.stream input,.stream select'))input.disabled=chart.busy||active;
+  for(const button of document.querySelectorAll('#tab-adc .card:first-child button'))button.disabled=locked||active;
 }
-function pushSamples(vals){
-  for(const v of vals){ const n=parseInt(v); if(!isNaN(n)){ chart.buf.push(n); if(chart.buf.length>300)chart.buf.shift(); } }
+function resetChart(){
+  chart.buf=[];chart.total=0;chart.expected=0;chart.lost=0;chart.channel=null;chart.busy=false;
+  $('adcStreamState').classList.remove('loss');
+  $('adcStreamState').textContent='未启动';$('adcLoss').textContent='';
   drawChart();
 }
-async function adcStreamStart(){
-  if(!requireConn())return;
-  const ch=$('adcStreamCh').value, rate=$('adcStreamRate').value, ms=$('adcStreamMs').value;
-  chart.buf=[]; drawChart();
-  const r=await sendCommand(`ADC SAMPLE ADC${ch} ${rate} ${ms}`);
-  if(r[0].startsWith('OK')){
-    chart.running=true; $('adcStreamState').textContent='采样中'; $('adcStreamState').className='badge';
-    toast(`采样开始 ADC${ch} ${rate}Hz`,'success');
-    setTimeout(()=>{ if(chart.running){chart.running=false;$('adcStreamState').textContent='已结束';$('adcStreamState').className='badge';} }, +ms+400);
-  } else toast('启动失败: '+errCode(r[0]),'error');
+function startStream(channel,expected=0){
+  resetChart();chart.channel=channel;chart.expected=expected;
+  $('adcStreamCh').value=channel.slice(3);
+  $('adcStreamState').textContent=channel+' 采样中';
+  updateAdcControls();
 }
-async function adcStreamStop(){ const r=await sendCommand('ADC SAMPLE ADC0 STOP'); chart.running=false; $('adcStreamState').textContent='未启动'; $('adcStreamState').className='badge'; }
+function endStream(state){
+  const missing=state==='已完成'?Math.max(0,chart.expected-chart.total):0;
+  if(chart.lost||missing){
+    const lost=Math.max(missing,chart.lost);
+    const expected=missing?`计划 ${chart.expected.toLocaleString()} 点，`:'';
+    const lossLabel=missing>=chart.lost?'缺失':'至少缺失';
+    state='数据不完整';
+    $('adcStreamState').classList.add('loss');
+    $('adcLoss').textContent=`${expected}实收 ${chart.total.toLocaleString()} 点，${lossLabel} ${lost.toLocaleString()} 点。请降低采样率后重试。`;
+    termLine('err',$('adcLoss').textContent);
+  }
+  $('adcStreamState').textContent=chart.channel+' '+state;
+  termLine('info',`${chart.channel} 收到 ${chart.total} 个样本`);
+  chart.channel=null;
+  updateAdcControls();drawChart();
+}
+function chartCanvas(canvas,height){
+  const width=canvas.clientWidth||640,scale=window.devicePixelRatio||1;
+  const w=Math.round(width*scale),h=Math.round(height*scale);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,width,height);
+  return {ctx,width,height};
+}
+function drawChart(){
+  if(chart.frame)cancelAnimationFrame(chart.frame);
+  chart.frame=0;
+  const {ctx,width,height}=chartCanvas($('adcChart'),160);
+  const points=chart.buf,count=points.length;
+  ctx.font='12px Segoe UI, sans-serif';ctx.fillStyle='#536c77';
+  if(!count){
+    ctx.textAlign='center';ctx.fillText('等待采样数据',width/2,height/2);
+    $('adcChartInfo').textContent='样本 0';return;
+  }
+  const min=Math.min(...points),max=Math.max(...points),padding=Math.max(4,(max-min)*0.12);
+  const lo=Math.max(0,Math.floor(min-padding)),hi=Math.min(3300,Math.ceil(max+padding));
+  const left=42,right=width-10,top=12,bottom=height-12;
+  const y=value=>bottom-(value-lo)/(hi-lo)*(bottom-top);
+  ctx.textAlign='right';ctx.textBaseline='middle';ctx.strokeStyle='#d9e4e8';
+  for(let i=0;i<=4;i++){
+    const value=Math.round(lo+(hi-lo)*i/4);
+    ctx.fillText(value,left-6,y(value));
+    ctx.beginPath();ctx.moveTo(left,y(value));ctx.lineTo(right,y(value));ctx.stroke();
+  }
+  ctx.strokeStyle='#00756e';ctx.lineWidth=1.6;ctx.lineJoin='round';ctx.beginPath();
+  for(let i=0;i<count;i++){
+    const x=count===1?right:left+i/(count-1)*(right-left);
+    if(i)ctx.lineTo(x,y(points[i]));else ctx.moveTo(x,y(points[i]));
+  }
+  ctx.stroke();ctx.fillStyle='#00756e';
+  ctx.beginPath();ctx.arc(right,y(points[count-1]),3,0,2*Math.PI);ctx.fill();
+  $('adcChartInfo').textContent=`共 ${chart.total.toLocaleString()} 点 · 当前 ${points[count-1]} mV · 窗口 ${min}–${max} mV`;
+}
+function pushSamples(csv){
+  for(const token of csv.split(',')){
+    const raw=Number(token);
+    if(!token||!Number.isInteger(raw)||raw<0||raw>4095)continue;
+    chart.buf.push(Math.floor(raw*3300/4095));chart.total++;
+  }
+  if(chart.buf.length>300)chart.buf.splice(0,chart.buf.length-300);
+  if(!chart.frame)chart.frame=requestAnimationFrame(drawChart);
+}
+async function adcStreamStart(){
+  if(chart.channel||chart.busy)return;
+  const channel='ADC'+$('adcStreamCh').value,rate=numberValue('adcStreamRate'),ms=numberValue('adcStreamMs');
+  chart.busy=true;updateAdcControls();
+  try{await checkedCommand(`ADC SAMPLE ${channel} ${rate} ${ms}`);}
+  finally{chart.busy=false;updateAdcControls();}
+}
+async function adcStreamStop(){
+  if(!chart.channel||chart.busy)return;
+  chart.busy=true;updateAdcControls();
+  try{await checkedCommand(`ADC SAMPLE ${chart.channel} STOP`);}
+  finally{chart.busy=false;updateAdcControls();}
+}
 async function adcThresh(on){
-  const ch=$('threshCh').value;
-  const r=on?await sendCommand(`ADC THRESH ADC${ch} ${$('threshLo').value} ${$('threshHi').value} ON`)
-            :await sendCommand(`ADC THRESH ADC${ch} 0 0 OFF`);
-  r[0].startsWith('OK')?toast(`阈值已${on?'启用':'关闭'}`,'success'):toast('失败: '+errCode(r[0]),'error');
+  const ch='ADC'+$('threshCh').value,lo=on?numberValue('threshLo'):0,hi=on?numberValue('threshHi'):0;
+  if(hi&&lo>=hi)throw new Error('低阈值应小于高阈值');
+  await checkedCommand(`ADC THRESH ${ch} ${lo} ${hi} ${on?'ON':'OFF'}`);
+  addLog('threshLog',on?`${ch} 阈值已启用 · ${lo}–${hi} mV`:'阈值已关闭');
 }
 
 /* ==================== SEQ ==================== */
+function sequenceName(id='seqName'){
+  const name=$(id).value.trim();
+  if(!name||/\s/.test(name)||encoder.encode(name).length>15)throw new Error('序列名须为 1–15 字节且不含空格');
+  return name;
+}
 async function seqDef(){
-  const r=await sendCommand(`SEQ DEF ${$('seqName').value} "${$('seqScript').value}"`);
-  r[0].startsWith('OK')?toast('序列已定义','success'):toast('定义失败: '+errCode(r[0]),'error');
+  const name=sequenceName();
+  const script=$('seqScript').value.split(/[;\r\n]+/).map(s=>s.trim()).filter(Boolean).join('; ');
+  if(!script||encoder.encode(script).length>255)throw new Error('序列脚本长度须为 1–255 字节');
+  await checkedCommand(`SEQ DEF ${name} "${script}"`);
+  $('seqRunName').value=name;
+  showResult('seqListResult',`已定义 ${name}`,'ok');
 }
-async function seqRun(){
-  const r=await sendCommand(`SEQ RUN ${$('seqRunName').value} ${$('seqRepeat').value}`);
-  r[0].startsWith('OK')?toast('序列已运行','success'):toast('运行失败: '+errCode(r[0]),'error');
+async function seqRun(){await checkedCommand(`SEQ RUN ${sequenceName('seqRunName')} ${numberValue('seqRepeat')}`);}
+async function seqStop(){
+  await checkedCommand('SEQ STOP');
+  showResult('seqStatResult','已停止','ok');
 }
-async function seqStop(){ const r=await sendCommand('SEQ STOP'); r[0].startsWith('OK')?toast('已停止','info'):toast('未在运行','info'); }
-async function seqStat(){ const r=await sendCommand('SEQ STAT'); showResult('seqStatResult',r[0].slice(3),r[0].startsWith('OK')?'ok':'err'); }
-async function seqList(){ const r=await sendCommand('SEQ LIST'); showResult('seqListResult',r[0].slice(3),'ok'); }
-async function seqShow(){
-  const r=await sendCommand(`SEQ SHOW ${$('seqName').value}`);
-  showResult('seqListResult',r[0].slice(3),r[0].startsWith('OK')?'ok':'err');
+async function seqQuery(op){
+  const key='SEQ '+op,result=op==='STAT'?'seqStatResult':'seqListResult';
+  try{
+    const reply=await checkedCommand(op==='SHOW'?key+' '+sequenceName():key);
+    showResult(result,reply.slice(key.length+3).trim()||'暂无序列','ok');
+  }catch(error){if(conn)showResult(result,error.message,'err');}
 }
-async function seqDel(){ const r=await sendCommand(`SEQ DEL ${$('seqName').value}`); r[0].startsWith('OK')?toast('已删除','info'):toast('删除失败','error'); }
+async function seqDel(){
+  const name=sequenceName();
+  await checkedCommand(`SEQ DEL ${name}`);
+  showResult('seqListResult',`已删除 ${name}`,'ok');
+  showResult('seqStatResult','—','');
+}
 
 /* ==================== 终端 ==================== */
-/* ---- 时间同步(主机 → 从机,单向) ---- */
-let syncTimer=null, syncCnt=0, syncOffset=0, prevOffset=0, syncIv=1000, syncDrift=0;
-async function syncOnce(){
-  const T1=Math.round(performance.now()*1000); // 主机单调时钟,µs
-  const r=await sendCommand(`SYNC ${T1}`);
-  if(!r[0].startsWith('OK')) return;
-  const m=r[0].match(/offset=(-?\d+)/);
-  if(!m) return;
-  if(syncCnt){ syncDrift=(parseInt(m[1])-prevOffset)/(syncIv/1000); } // µs/s
-  prevOffset=syncOffset=parseInt(m[1]);
-  syncCnt++;
-  $('syncOffset').textContent=(syncOffset/1000).toFixed(3)+' ms';
-  $('syncDrift').textContent=(syncDrift/1000).toFixed(3)+' ms/s';
-  $('syncCount').textContent=syncCnt;
+let syncTask=null;
+function syncControls(){
+  $('syncBtn').disabled=!conn||connecting||!!syncTask;
+  $('syncOff').disabled=!conn||connecting||!syncTask;
 }
-function syncStart(){
-  if(syncTimer) return;
-  if(!requireConn()) return;
-  syncIv=parseInt($('syncInterval').value);
-  syncOnce();
-  syncTimer=setInterval(syncOnce, syncIv);
-  $('syncBtn').disabled=true;
-  toast('时间同步已开始','success');
+function resetSyncValues(){
+  $('syncCount').textContent='0';$('syncOffset').textContent='—';$('syncDrift').textContent='—';
+}
+async function syncStart(){
+  if(syncTask||!requireConn())return;
+  const task=syncTask={timer:null};
+  syncControls();resetSyncValues();
+  let count=0,lastTime=0,lastOffset=0;
+  async function next(){
+    if(task!==syncTask)return;
+    try{
+      const reply=checkReply(await sendCommand('SYNC',{stamp:true}));
+      if(task!==syncTask)return;
+      const offset=Number(reply.match(/offset=(-?\d+)/)?.[1]);
+      const local=Number(reply.match(/local=(\d+)/)?.[1]);
+      if(!Number.isFinite(offset)||!Number.isFinite(local))throw new Error('同步响应缺少时钟信息');
+      if(count&&local>lastTime)$('syncDrift').textContent=((offset-lastOffset)*1000/(local-lastTime)).toFixed(3)+' ms/s';
+      lastTime=local;lastOffset=offset;
+      $('syncOffset').textContent=(offset/1000).toFixed(3)+' ms';
+      $('syncCount').textContent=++count;
+      task.timer=setTimeout(next,Number($('syncInterval').value));
+    }catch(error){if(task===syncTask){syncStop();toast(error.message,'error');}}
+  }
+  await next();
 }
 function syncStop(){
-  if(syncTimer){ clearInterval(syncTimer); syncTimer=null; }
-  $('syncBtn').disabled=false;
-  toast('时间同步已停止','info');
+  if(syncTask)clearTimeout(syncTask.timer);
+  syncTask=null;syncControls();
 }
 async function termSend(){
-  const v=$('termInput').value.trim(); if(!v)return;
-  termLine('tx',v);
+  const input=$('termInput'),line=input.value.trim();
+  if(!line||!requireConn())return;
+  input.value='';termLine('tx',line);
   try{
-    const multiline=['INFO','IO READALL','I2C SCAN','ADC READALL','HELP'].includes(v.split(' ')[0]);
-    const r=await sendCommand(v,{multiline});
-    r.forEach(l=>termLine('rx',l));
-  }catch(e){ termLine('err','超时或失败: '+e.message); }
-  $('termInput').value='';
+    const [reply]=await sendCommand(line);
+    if(/^OK (RESET|BOOTLOADER)$/.test(reply))await disconnect();
+    else if(reply.startsWith('OK LOAD'))await readOutputs();
+    else if(/^OK PWM (?!READ)/.test(reply))await Promise.all(pwmNames.map((_,i)=>pwmRead(i)));
+  }catch(error){termLine('err',error.message);}
 }
-$('termInput').addEventListener('keydown',e=>{ if(e.key==='Enter')termSend(); });
-function termClear(){ $('termLog').innerHTML='<div class="dim">已清空</div>'; }
+$('termInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)termSend();});
+function termClear(){$('termLog').replaceChildren();}
 
 /* ==================== 系统 / 固件烧录 ==================== */
 async function sysPing(){
-  if(!requireConn())return;
-  try{ const r=await sendCommand('PING'); showResult('sysResult', r[0],'ok'); }
-  catch(e){ showResult('sysResult','PING 失败','err'); }
+  try{showResult('sysResult',await checkedCommand('PING'),'ok');}
+  catch(error){if(conn)showResult('sysResult',error.message,'err');}
 }
-function sysReset(){
-  if(!requireConn())return;
-  if(!confirm('确定软复位板卡?复位后串口会断开,需重新连接。'))return;
-  sendRaw('RESET');
-  toast('已发送复位命令,板卡即将重启','info');
+async function sysRestart(bootloader){
+  const question=bootloader?'进入烧写模式会断开串口并挂载 U 盘，确定继续？':'确定软复位板卡？复位后需要重新连接。';
+  if(!confirm(question))return;
+  await checkedCommand(bootloader?'BOOTLOADER':'RESET');
+  await disconnect();
+  toast(bootloader?'已请求烧写模式，请等待 U 盘出现':'板卡正在重启，请重新连接','info');
 }
-function sysBootloader(){
-  if(!requireConn())return;
-  if(!confirm('进入烧写模式后串口会断开,板卡会变成一个 U 盘。确定继续?'))return;
-  sendRaw('BOOTLOADER');
-  toast('已进入烧写模式,请等待板卡枚举为 U 盘后拖入固件文件','success');
-}
-async function cfgSave(){
-  if(!requireConn())return;
-  try{const r=await sendCommand('SAVE');r[0]&&r[0].startsWith('OK')?toast('配置已保存到 flash','success'):toast('保存失败: '+errCode(r[0]),'error');}catch(e){toast('保存失败: '+e.message,'error');}
-}
+async function cfgSave(){await checkedCommand('SAVE');toast('配置已保存到 Flash','success');}
 async function cfgLoad(){
-  if(!requireConn())return;
-  try{const r=await sendCommand('LOAD');r[0]&&r[0].startsWith('OK')?toast('配置已恢复','success'):toast('恢复失败: '+errCode(r[0]),'error');}catch(e){toast('恢复失败: '+e.message,'error');}
+  await checkedCommand('LOAD');
+  await readOutputs();
+  toast('配置已恢复','success');
 }
 async function cfgClear(){
-  if(!requireConn())return;
-  try{const r=await sendCommand('CFG CLEAR');r[0]&&r[0].startsWith('OK')?toast('已清除保存的配置','info'):toast('清除失败','error');}catch(e){toast('清除失败','error');}
+  if(!confirm('确定清除板卡 Flash 中的已保存配置？'))return;
+  await checkedCommand('CFG CLEAR');toast('已清除保存的配置','info');
 }
 
-i2cInit();
-console.log('✅ IO Dock 控制台已加载');
+renderIO();renderPWM();renderADC();i2cInit();
+connectionControls();drawChart();
+window.addEventListener('resize',()=>{
+  if($('tab-adc').classList.contains('active'))drawChart();
+  if($('tab-pwm').classList.contains('active'))drawPwmWave();
+  if($('tab-i2c').classList.contains('active'))i2cDraw();
+});
 </script>
 </body>
 </html>

@@ -121,6 +121,14 @@ int main() {
             reply("LED ON", "OK LED\n"); auto r = d.sendCommand("LED ON");
             check(r.success && r.payload.empty() && r.command == "LED ON" && r.errorCode == 0);
         });
+        test("PWM low frequency and global tick off", [](IODock& d) {
+            reply("PWM TICK PWM3 1", "OK PWM TICK\n");
+            d.pwmTick(PWMChannel::PWM3, 1);
+            reply("PWM TICK OFF", "OK PWM TICK\n");
+            d.pwmTickOff(PWMChannel::PWM3);
+            reply("PWM STOP PWM3", "OK PWM STOP\n");
+            d.pwmStop(PWMChannel::PWM3);
+        });
         test("PWM and negative temperature parsing", [](IODock& d) {
             reply("PWM READ PWM1", "OK PWM READ PWM1 1000Hz 50% stopped pol=invert\n");
             auto c = d.pwmRead(PWMChannel::PWM1); check(c.frequency == 1000 && c.duty == 32768 && !c.running && c.inverted);
@@ -137,6 +145,18 @@ int main() {
             for (auto bad : {"0G", "123"}) {
                 reply("SPI READ 1", std::string("OK SPI READ HEX:") + bad + "\n");
                 bool threw = false; try { d.spiRead(1); } catch (const std::runtime_error&) { threw = true; } check(threw);
+            }
+        });
+        test("ADC duration and sample rate limits", [](IODock& d) {
+            reply("ADC SAMPLE ADC2 1000 1000", "OK ADC SAMPLE\n");
+            d.adcStartSample(ADCChannel::ADC2, 1000);
+            reply("ADC SAMPLE ADC2 STOP", "OK ADC SAMPLE\n");
+            d.adcStopSample(ADCChannel::ADC2);
+            for (auto args : {std::pair{999u, 10u}, {500001u, 10u}, {1000u, 0u}, {1000u, 1000001u}}) {
+                bool rejected = false;
+                try { d.adcStartSample(ADCChannel::ADC0, args.first, args.second); }
+                catch (const std::invalid_argument&) { rejected = true; }
+                check(rejected);
             }
         });
         test("malformed ADC rejected", [](IODock& d) {

@@ -170,18 +170,20 @@ EVT GPIO IO3 HIGH
 
 | 命令 | 说明 |
 | --- | --- |
-| `PWM CFG <PWMx> <freq_Hz> <duty>` | 配置频率与占空比并停止。`duty`:0~100 为百分比;`#N`(0~65535)为 16 位原始值 |
+| `PWM CFG <PWMx> <freq_Hz> <duty>` | 按当前启停状态更新频率与占空比。`duty` 取 0–100 表示百分比，`#N` 表示 16 位原始值。125 MHz 时钟下，1–7 Hz 请用 `PWM TICK` |
 | `PWM FREQ <PWMx> <freq_Hz>` | 修改频率(运行中生效) |
 | `PWM DUTY <PWMx> <duty>` | 修改占空比(运行中生效) |
 | `PWM START <PWMx>` | 启动输出 |
-| `PWM STOP <PWMx>` | 停止(输出保持最后电平或归零,由配置决定) |
+| `PWM STOP <PWMx>` | 停止该路输出并拉低引脚，同时取消同片 TICK |
 | `PWM SWEEP <PWMx> <from_duty> <to_duty> <step_ms> [repeat]` | 渐变:从起始占空比按步进间隔扫到目标,`repeat` 为重复次数(0=无限) |
-| `PWM READ <PWMx>` | 查询当前频率/占空比/极性/运行状态 |
+| `PWM READ <PWMx>` | 查询频率、占空比、极性和运行状态。低频 TICK 运行时，频率字段返回分频前的硬件基频 |
 | `PWM SYNC <PWMx>,<PWMx>,...` | 同步重启列出的通道:停止 → 对齐计数器初值 → 经全局使能 `PWM_EN` 同时启动,此后相位锁定。各通道须同频,否则 `E_CFG` |
 | `PWM PHASE <PWMx> <ref> <deg>` | 设置 `PWMx` 相对 `ref` 的相位偏移(0~360°),自动按当前频率换算为计数器 ticks、写入初值并重新同步两者。要求同频;同片 A/B(本板 PWM2/PWM3)不支持任意相位,仅 0°/180° |
 | `PWM PHADJ <PWMx> <delta>` | 运行中在线微调相位,`delta` 为计数器 ticks(可负),1 tick = 360/(TOP+1) 度。要求该片分频器 > 1,否则 `E_DENIED` |
 | `PWM POL <PWMx> <NORMAL\|INVERT>` | 输出极性;`INVERT` 等效把该通道相位翻转 180° |
-| `PWM TICK <PWMx> <freq> \| OFF` | **1Hz 回调 + 真实输出**:把该路 PWM 配为基频并开启计数器翻转中断,每周期上报 `EVT PWM_TICK <计数>`。freq 低于硬件 ~7.45Hz 下限时,选中通道的引脚改由 ISR 软件翻转,输出**真实 `freq`-Hz 方波**(50% 占空比;如 `PWM TICK PWM3 1` 让 GPIO9 真正输出 1Hz)。`OFF` 关闭并恢复引脚为 PWM 功能 |
+| `PWM TICK <PWMx> <freq> \| OFF` | 启动方波并按周期上报 `EVT PWM_TICK <计数>`。`freq` 为 1–1000 Hz，固定 50% 占空比。全板共用一路 TICK，`PWM TICK OFF` 关闭回调并恢复基频输出 |
+
+例如，在 PWM3（GPIO9）输出 1 Hz 方波，先停止共用计数器的 PWM2，再发 `PWM TICK PWM3 1`。固件以 10 Hz 基频分频，每秒回调一次。要停止方波，发送 `PWM STOP PWM3`。切换通道前先停止原通道，避免原引脚继续输出基频。
 
 示例:
 
@@ -189,11 +191,13 @@ EVT GPIO IO3 HIGH
 > PWM CFG PWM1 1000 50
 OK PWM CFG PWM1 1000Hz 50%
 > PWM START PWM1
-OK PWM START PWM1
-> PWM SWEEP PWM1 0 100 10 0      # 呼吸灯,无限循环
-OK PWM SWEEP PWM1
-> PWM PHASE PWM2 PWM1 90        # PWM2 相对 PWM1 相位滞后 90°
-OK PWM PHASE PWM2 90° (ref PWM1)
+OK PWM START
+> PWM SWEEP PWM1 0 100 10 0
+OK PWM SWEEP
+> PWM CFG PWM2 1000 50
+OK PWM CFG PWM2 1000Hz 50%
+> PWM PHASE PWM2 PWM1 90
+OK PWM PHASE PWM2 90deg (ref PWM1)
 ```
 
 实现备注:RP2040 PWM 为 8 片 × 2 通道,16 位计数器 + 8.4 分频。本板 4 路:PWM1=GPIO7(片3B)、PWM2=GPIO8(片4A)、PWM3=GPIO9(片4B)、PWM4=GPIO10(片5A)。**注意 PWM2 与 PWM3 同属片 4**:共享计数器,频率必须相同、相位天然对齐(不可任意移相,仅可经极性反转取 180°);PWM1/PWM4 各自独立片。频率范围约 7.5Hz~62.5MHz(clk_sys=125MHz),占空比 16 位精度。`PWM SWEEP` 由定时器逐步写 CC 寄存器实现,步进期间 CPU 开销低。
@@ -294,7 +298,8 @@ OK SPI CS LOW
 | --- | --- |
 | `ADC READ <ADCx>` | 单次读取,返回原始 12 位值 + 电压(mV) |
 | `ADC READALL` | 读取全部 3 路 |
-| `ADC SAMPLE <ADCx> <rate_Hz> <ms> [ON]` | 连续采样指定时长,实时以 `DATA ADCx` 流上报。省略 `ms` 可先开始、后用 `ADC SAMPLE <ADCx> STOP` 停止 |
+| `ADC SAMPLE <ADCx> <rate_Hz> <ms>` | 采样率 1000–500000 Hz，时长必填，取值 1–1000000 ms。以 `DATA ADCx` 上报样本，结束时发送 `DATA_END ADCx` |
+| `ADC SAMPLE <ADCx> STOP` | 提前结束该路采样。高速采样时请检查 `EVT ADC_OVERRUN` 以及实际收到的点数 |
 | `ADC TEMP` | 读取片上温度传感器(ADC 通道 4) |
 | `ADC THRESH <ADCx> <low_mV> <high_mV> <ON\|OFF>` | 阈值事件。采样值跨出 [low,high] 时上报;`0 0` 表示仅用单侧 |
 
@@ -304,7 +309,7 @@ OK SPI CS LOW
 > ADC READ ADC0
 OK ADC READ ADC0 2048 1650mV
 > ADC SAMPLE ADC0 1000 100
-OK ADC SAMPLE ADC0
+OK ADC SAMPLE
 DATA ADC0 2048,2050,2047,2051,2049,...
 DATA ADC0 ...
 DATA_END ADC0

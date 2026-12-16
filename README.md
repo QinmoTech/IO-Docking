@@ -8,7 +8,7 @@
   <a href="https://qinmotech.github.io/IO-Docking/"><strong>打开在线控制台</strong></a> &nbsp;·&nbsp;
   <a href="https://qinmotech.github.io/IO-Docking/media/io-dock.mp4"><strong>▶ 观看 27 秒演示</strong></a> &nbsp;·&nbsp;
   <a href="#快速上手">快速上手</a> &nbsp;·&nbsp;
-  <a href="https://github.com/QinmoTech/IO-Docking/raw/refs/heads/main/firmware/io_dock-12-8.uf2">下载固件</a> &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2">下载固件 v0.2.1</a> &nbsp;·&nbsp;
   <a href="Doc/Host_Protocol.md">通信协议</a>
 </p>
 
@@ -62,9 +62,9 @@ python -m http.server 8000 --bind 127.0.0.1 --directory web
 
 ```text
 > PING
-OK PING PONG
+OK PING PONG 0.2.1
 > ADC TEMP
-OK ADC TEMP 27.3C
+OK ADC TEMP 27.300C
 ```
 
 <details>
@@ -78,7 +78,7 @@ OK IO WRITE
 > PWM CFG PWM1 1000 50
 OK PWM CFG PWM1 1000Hz 50%
 > PWM START PWM1
-OK PWM START PWM1
+OK PWM START
 > ADC READ ADC0
 OK ADC READ ADC0 2048 1650mV
 > SEQ DEF blink "IO IO1 LOW@0; WAIT 200; IO IO1 HIGH@200; WAIT 200"
@@ -94,11 +94,11 @@ OK SEQ RUN
 | 功能 | 规格与用法 |
 | --- | --- |
 | 数字 IO | 6 路输入输出，支持上拉、下拉、浮空、脉冲和边沿中断。IO1 可驱动 WS2812 灯带。 |
-| PWM | 4 路输出，支持频率、占空比、极性、相位、同步启动与渐变。PWM2 和 PWM3 共享频率。 |
+| PWM | 4 路输出，支持频率、占空比、极性、相位、同步启动与渐变。PWM2 和 PWM3 共享频率。在控制台输入 1–7 Hz 并点击「应用并启动」，即可输出占空比固定为 50% 的低频方波。全板同时支持一路低频方波。 |
 | UART | 2 路串口，波特率、数据位、校验和停止位可配，支持接收透传。 |
 | I²C | 1 路主机，支持总线扫描和寄存器读写，速率可选 100 kHz、400 kHz 或 1 MHz。 |
 | SPI | 1 路全双工，支持配置模式、位序和位宽。 |
-| ADC | 3 路 12 位输入，支持单次读取与连续采样，最高约 500 kSPS。另可读取片上温度。 |
+| ADC | 3 路 12 位输入，支持单次读取与连续采样，最高约 500 kSPS。高速回传时可能丢样，可在控制台核对实收点数。另可读取片上温度。 |
 | 动作序列 | 按时间编排 IO、PWM 和等待动作，可重复执行，用于上电时序、按键模拟或批量验证。 |
 | 事件上报 | 板卡主动报告 IO 电平变化、串口接收、ADC 越过阈值和序列完成事件。 |
 
@@ -113,13 +113,15 @@ OK SEQ RUN
 
 ## 烧录固件
 
-[下载 io_dock-12-8.uf2](https://github.com/QinmoTech/IO-Docking/raw/refs/heads/main/firmware/io_dock-12-8.uf2)，然后任选一种方式进入烧写模式。
+[下载 IO Dock v0.2.1 固件（io_dock-12-8.uf2）](https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2)，然后任选一种方式进入烧写模式。
 
 - 在 [在线控制台](https://qinmotech.github.io/IO-Docking/) 的「系统」页点击「进入烧写模式」。
 - 通过串口发送 `BOOTLOADER`。
 - 按住板载 BOOT 键再上电。
 
-电脑识别到新 U 盘后，将 `.uf2` 文件复制进去，板卡会自动重启。
+电脑识别到新 U 盘后，将 `.uf2` 文件复制进去，板卡会自动重启。重新连接后发送 `PING`，返回 `OK PING PONG 0.2.1` 即可确认版本。
+
+SHA-256 `0eda504a98ef415805a5961efde6059a032c4f6bdcc83462acc9bd5aa10c0f8e`
 
 ## 目录结构
 

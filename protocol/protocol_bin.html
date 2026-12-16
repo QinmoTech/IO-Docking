@@ -26,7 +26,7 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16p
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 4px 18px rgba(30,41,59,.05);margin-bottom:14px}
 .cat{font-size:15px;font-weight:700;margin:22px 2px 10px;display:flex;align-items:center;gap:8px}
 .cat .n{color:var(--muted);font-weight:600;font-size:12px}
-.cmdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.cmdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .cmd{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;box-shadow:0 2px 8px rgba(30,41,59,.04)}
 .cmd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cmd-name{font-weight:700;font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:var(--coral)}
@@ -69,6 +69,10 @@ code,.mono{font-family:ui-monospace,Consolas,monospace}
 .toast{background:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(30,41,59,.16);border-left:4px solid var(--primary);animation:slide .25s}
 .toast.success{border-left-color:var(--mint)}.toast.error{border-left-color:var(--coral)}
 @keyframes slide{from{opacity:0;transform:translateX(16px)}}
+.cmd,.cmd-head,.cmd-syn,.cmd-params,.cmd-out,.bgrp{min-width:0;overflow-wrap:anywhere}
+.cmd-params input,.cmd-params select,.bgrp{max-width:100%}
+.brow{flex-wrap:wrap}.btn:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:400px){.tbl td,.tbl th{padding:5px;overflow-wrap:anywhere}.cmd-out .sent{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -81,9 +85,9 @@ code,.mono{font-family:ui-monospace,Consolas,monospace}
       <p>高速模式命令集(SOF + 帧头 + CRC16)· 全部可编辑参数并发送,实时解析响应与事件</p>
     </div>
     <div class="conn">
-      <button class="btn primary" onclick="connect()">🔌 连接(进入二进制)</button>
+      <button class="btn primary" id="btnConnect" onclick="connect()">🔌 连接(进入二进制)</button>
       <button class="btn ghost" onclick="exitToText()" id="btnText" disabled>退出到文本</button>
-      <button class="btn ghost" onclick="disconnect()" id="btnDisc" disabled>断开</button>
+      <button class="btn ghost" onclick="binMode?exitToText():disconnect()" id="btnDisc" disabled>断开</button>
       <span><span class="dot gray" id="statusDot"></span><span id="statusTxt">未连接</span></span>
     </div>
   </header>
@@ -91,7 +95,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace}
   <div class="notice">
     二进制高速模式与<b>文本模式</b>共享同一功能集,但用紧凑二进制帧 + CRC16 传输,面向自动化/大流量。连接后页面自动发送
     <code>BIN ENTER</code> 进入二进制模式(回 <code>OK BIN</code> 后切换);退出用系统命令 <code>MODE_EXIT(0x0F)</code> 或
-    <code>RESET</code>。模式不自动混用;若失步,可重新插拔或 RESET。
+    <code>RESET</code>。点击「断开」会先切回文本模式并释放串口。
   </div>
 
   <div class="card">
@@ -124,9 +128,13 @@ code,.mono{font-family:ui-monospace,Consolas,monospace}
 const $=id=>document.getElementById(id);
 function toast(m,t='info'){
   const el=document.createElement('div');el.className='toast '+t;el.textContent=m;
-  $('toasts').appendChild(el);setTimeout(()=>{el.style.opacity=0;el.style.transition='.3s';setTimeout(()=>el.remove(),300)},2600);
+  $('toasts').replaceChildren(el);setTimeout(()=>{el.style.opacity=0;el.style.transition='.3s';setTimeout(()=>el.remove(),300)},2600);
 }
-function hexClean(s){return String(s).replace(/[^0-9a-fA-F]/g,'');}
+function hexClean(s){
+  const hex=String(s).trim().replace(/^0x/i,'').replace(/\s+/g,'');
+  if(!/^(?:[\da-f]{2})+$/i.test(hex))throw new Error('请输入完整的十六进制字节，例如 0A FF');
+  return hex;
+}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function hexBytes(u){return Array.from(u).map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join('');}
 
@@ -166,10 +174,10 @@ const CMDS=[
  {cat:'WLED',op:0x90,name:'WLED_CFG',syn:'[count:u8]',desc:'固件 0.2.1。IO1 灯带，1～200 颗。',fields:[{label:'灯数',type:'u8',def:'1'}],resp:'[]'},
  {cat:'WLED',op:0x91,name:'WLED_FRAME',syn:'[RGB × N]',desc:'每颗 3 字节 RGB，直接刷新。200 颗需要 600 字节。',fields:[{label:'RGB 十六进制',type:'hex',def:'200000'}],resp:'[]'},
  {cat:'WLED',op:0x92,name:'WLED_OFF',syn:'[]',desc:'熄灯并释放 IO1。',fields:[],resp:'[]'},
- {cat:'PWM',op:0x20,name:'PWM_CFG',syn:'[ch][freq:u32][duty:u16]',desc:'配置频率与占空比(占空比 0~65535 原始值)',fields:[
+ {cat:'PWM',op:0x20,name:'PWM_CFG',syn:'[ch][freq:u32][duty:u16]',desc:'配置频率与占空比（原始值 0–65535）。125 MHz 时钟下，1–7 Hz 请用 PWM_TICK。',fields:[
    {label:'通道',type:'ch',ch:'pwm'},{label:'freq',type:'u32',def:'1000',min:1},
    {label:'duty',type:'u16',def:'32768',min:0,max:65535,note:'原始值'}],resp:'[]'},
- {cat:'PWM',op:0x21,name:'PWM_FREQ',syn:'[ch][freq:u32]',desc:'修改频率',fields:[
+ {cat:'PWM',op:0x21,name:'PWM_FREQ',syn:'[ch][freq:u32]',desc:'修改频率。125 MHz 时钟下，1–7 Hz 请用 PWM_TICK。',fields:[
    {label:'通道',type:'ch',ch:'pwm'},{label:'freq',type:'u32',def:'1000',min:1}],resp:'[]'},
  {cat:'PWM',op:0x22,name:'PWM_DUTY',syn:'[ch][duty:u16]',desc:'修改占空比(原始值)',fields:[
    {label:'通道',type:'ch',ch:'pwm'},{label:'duty',type:'u16',def:'32768',min:0,max:65535}],resp:'[]'},
@@ -178,18 +186,18 @@ const CMDS=[
  {cat:'PWM',op:0x25,name:'PWM_SWEEP',syn:'[ch][from:u16][to:u16][step_ms:u16][repeat:u16]',desc:'渐变;repeat 0=无限',fields:[
    {label:'通道',type:'ch',ch:'pwm'},{label:'from',type:'u16',def:'0',min:0,max:65535},{label:'to',type:'u16',def:'65535',min:0,max:65535},
    {label:'step_ms',type:'u16',def:'10',min:1},{label:'repeat',type:'u16',def:'0',min:0}],resp:'[]'},
- {cat:'PWM',op:0x26,name:'PWM_READ',syn:'[ch]',desc:'查询状态',fields:[{label:'通道',type:'ch',ch:'pwm'}],resp:'[ch][freq:u32][duty:u16][running:u8][inv:u8]'},
+ {cat:'PWM',op:0x26,name:'PWM_READ',syn:'[ch]',desc:'查询状态。低频 TICK 模式返回分频前的基频。',fields:[{label:'通道',type:'ch',ch:'pwm'}],resp:'[ch][freq:u32][duty:u16][running:u8][inv:u8]'},
  {cat:'PWM',op:0x27,name:'PWM_SYNC',syn:'[n:u8][ch×n]',desc:'同步重启列出的通道(须同频)',fields:[
    {label:'通道列表',type:'chlist',ch:'pwm',def:'PWM1,PWM2',ph:'PWM1,PWM2,PWM3',wide:true}],resp:'[]'},
  {cat:'PWM',op:0x28,name:'PWM_PHASE',syn:'[ch][ref][unit:u8][val:u16]',desc:'相位偏移(unit 0=度,1=ticks)',fields:[
-   {label:'通道',type:'ch',ch:'pwm'},{label:'参照',type:'ch',ch:'pwm'},
+   {label:'通道',type:'ch',ch:'pwm'},{label:'参照',type:'ch',ch:'pwm',def:3},
    {label:'unit',type:'u8',opts:[['度','0'],['ticks','1']],def:'0'},{label:'val',type:'u16',def:'90',min:0,max:65535}],resp:'[]'},
  {cat:'PWM',op:0x29,name:'PWM_PHADJ',syn:'[ch][delta:i16]',desc:'运行中在线微调相位',fields:[
    {label:'通道',type:'ch',ch:'pwm'},{label:'delta',type:'i16',def:'1'}],resp:'[]'},
  {cat:'PWM',op:0x2A,name:'PWM_POL',syn:'[ch][inv:u8]',desc:'输出极性(INVERT=1 等效 180°)',fields:[
    {label:'通道',type:'ch',ch:'pwm'},{label:'inv',type:'u8',opts:[['NORMAL','0'],['INVERT','1']],def:'0'}],resp:'[]'},
- {cat:'PWM',op:0x2B,name:'PWM_TICK',syn:'[ch][freq:u32]',desc:'1Hz 回调+真实输出;freq=0 关闭。随后 EVT 帧 op=0x2B [count:u32]',fields:[
-   {label:'通道',type:'ch',ch:'pwm'},{label:'freq(0=OFF)',type:'u32',def:'1',min:0}],resp:'[]'},
+ {cat:'PWM',op:0x2B,name:'PWM_TICK',syn:'[ch][freq:u32]',desc:'全板共用一路。填 1 立即输出 1 Hz、50% 方波，每秒收到 EVT 0x2B [count:u32]。填 0 恢复基频，停止输出请用 PWM_STOP。',fields:[
+   {label:'通道',type:'ch',ch:'pwm'},{label:'freq(0=OFF)',type:'u32',def:'1',min:0,max:1000}],resp:'[]'},
 
  // ---- UART ----
  {cat:'UART',op:0x30,name:'UART_CFG',syn:'[ch][baud:u32][databits:u8][parity:u8][stopbits:u8]',desc:'配置串口',fields:[
@@ -197,7 +205,7 @@ const CMDS=[
    {label:'databits',type:'u8',opts:[['8','8'],['7','7'],['6','6'],['5','5']],def:'8'},
    {label:'parity',type:'u8',opts:[['N','0'],['O','1'],['E','2']],def:'0'},{label:'stopbits',type:'u8',opts:[['1','1'],['2','2']],def:'1'}],resp:'[]'},
  {cat:'UART',op:0x31,name:'UART_TX',syn:'[ch][len:u16][data]',desc:'发送数据(len 自动)',fields:[
-   {label:'通道',type:'ch',ch:'uart'},{label:'数据',type:'hex',def:'48656C6C6F',ph:'hex bytes',wide:true}],resp:'[sent:u16]'},
+   {label:'通道',type:'ch',ch:'uart'},{label:'数据',type:'hex16',def:'48656C6C6F',ph:'hex bytes',wide:true}],resp:'[sent:u16]'},
  {cat:'UART',op:0x32,name:'UART_RX',syn:'[ch][max:u16]',desc:'读接收缓冲',fields:[
    {label:'通道',type:'ch',ch:'uart'},{label:'max',type:'u16',def:'64',min:1}],resp:'[ch][len:u16][data]'},
  {cat:'UART',op:0x33,name:'UART_FLUSH',syn:'[ch]',desc:'清空缓冲',fields:[{label:'通道',type:'ch',ch:'uart'}],resp:'[]'},
@@ -207,13 +215,13 @@ const CMDS=[
 
  // ---- I2C ----
  {cat:'I2C',op:0x40,name:'I2C_CFG',syn:'[rate_khz:u32]',desc:'设置速率',fields:[
-   {label:'速率',type:'u8',opts:[['400','400'],['100','100'],['1000','1000']],def:'400'}],resp:'[]'},
+   {label:'速率',type:'u32',opts:[['400','400'],['100','100'],['1000','1000']],def:'400'}],resp:'[]'},
  {cat:'I2C',op:0x41,name:'I2C_SCAN',syn:'[]',desc:'扫描总线',fields:[],resp:'[count:u8][addr...]'},
  {cat:'I2C',op:0x42,name:'I2C_WRITE',syn:'[addr:u8][reg:u8][len:u16][data]',desc:'寄存器寻址写',fields:[
    {label:'addr',type:'hexu8',def:'3C',ph:'hex'},{label:'reg',type:'hexu8',def:'00',ph:'hex'},
-   {label:'数据',type:'hex',def:'AABB',ph:'hex',wide:true}],resp:'[]'},
+   {label:'数据',type:'hex16',def:'AABB',ph:'hex',wide:true}],resp:'[]'},
  {cat:'I2C',op:0x43,name:'I2C_WRONLY',syn:'[addr:u8][len:u16][data]',desc:'无寄存器地址直写',fields:[
-   {label:'addr',type:'hexu8',def:'3C',ph:'hex'},{label:'数据',type:'hex',def:'AABB',ph:'hex',wide:true}],resp:'[]'},
+   {label:'addr',type:'hexu8',def:'3C',ph:'hex'},{label:'数据',type:'hex16',def:'AABB',ph:'hex',wide:true}],resp:'[]'},
  {cat:'I2C',op:0x44,name:'I2C_READ',syn:'[addr:u8][reg:u8][n:u16]',desc:'寄存器寻址读 n 字节',fields:[
    {label:'addr',type:'hexu8',def:'3C',ph:'hex'},{label:'reg',type:'hexu8',def:'00',ph:'hex'},
    {label:'n',type:'u16',def:'4',min:1}],resp:'[len:u16][data]'},
@@ -228,9 +236,9 @@ const CMDS=[
    {label:'baud',type:'u32',def:'1000000',min:1},{label:'mode',type:'u8',opts:[['0','0'],['1','1'],['2','2'],['3','3']],def:'0'},
    {label:'bitorder',type:'u8',opts:[['MSB','1'],['LSB','0']],def:'1'},{label:'bits',type:'u8',opts:[['8','8'],['4','4'],['16','16']],def:'8'}],resp:'[]'},
  {cat:'SPI',op:0x51,name:'SPI_XFR',syn:'[len:u16][tx:len]',desc:'全双工传输',fields:[
-   {label:'数据',type:'hex',def:'DEADBEEF',ph:'hex',wide:true}],resp:'[len:u16][rx:len]'},
+   {label:'数据',type:'hex16',def:'DEADBEEF',ph:'hex',wide:true}],resp:'[len:u16][rx:len]'},
  {cat:'SPI',op:0x52,name:'SPI_WRITE',syn:'[len:u16][tx:len]',desc:'只发送',fields:[
-   {label:'数据',type:'hex',def:'A5A5',ph:'hex',wide:true}],resp:'[]'},
+   {label:'数据',type:'hex16',def:'A5A5',ph:'hex',wide:true}],resp:'[]'},
  {cat:'SPI',op:0x53,name:'SPI_READ',syn:'[n:u16]',desc:'只接收 n 字节',fields:[{label:'n',type:'u16',def:'4',min:1}],resp:'[len:u16][rx:len]'},
  {cat:'SPI',op:0x54,name:'SPI_CS',syn:'[mode:u8]',desc:'CS 控制',fields:[
    {label:'mode',type:'u8',opts:[['AUTO','0'],['LOW','1'],['HIGH','2']],def:'0'}],resp:'[]'},
@@ -239,8 +247,8 @@ const CMDS=[
  {cat:'ADC',op:0x60,name:'ADC_READ',syn:'[ch]',desc:'单次读取',fields:[{label:'通道',type:'ch',ch:'adc'}],resp:'[ch][raw:u16][mv:u16]'},
  {cat:'ADC',op:0x61,name:'ADC_READALL',syn:'[]',desc:'读取全部 3 路',fields:[],resp:'[raw0][mv0][raw1][mv1][raw2][mv2]'},
  {cat:'ADC',op:0x62,name:'ADC_SAMPLE_START',syn:'[ch][rate:u32][ms:u32]',desc:'连续采样,随后 DATA 流',fields:[
-   {label:'通道',type:'ch',ch:'adc'},{label:'rate',type:'u32',def:'2000',min:1},
-   {label:'ms',type:'u32',def:'300',min:1}],resp:'[]'},
+   {label:'通道',type:'ch',ch:'adc'},{label:'rate',type:'u32',def:'2000',min:1000,max:500000},
+   {label:'ms',type:'u32',def:'300',min:1,max:1000000}],resp:'[]'},
  {cat:'ADC',op:0x63,name:'ADC_SAMPLE_STOP',syn:'[ch]',desc:'停止采样',fields:[{label:'通道',type:'ch',ch:'adc'}],resp:'DATA 余量 + DATA_END'},
  {cat:'ADC',op:0x64,name:'ADC_TEMP',syn:'[]',desc:'读取温度',fields:[],resp:'[m°C:i32]'},
  {cat:'ADC',op:0x65,name:'ADC_THRESH',syn:'[ch][low_mv:u16][high_mv:u16][on:u8]',desc:'阈值事件',fields:[
@@ -272,18 +280,36 @@ function payloadSegments(fields,v){
   const chunk=(label,bytes)=>segs.push({label,bytes:Array.from(bytes)});
   fields.forEach((f,i)=>{
     const raw=readParam(v.__idx,i);
+    const limits={u8:[0,255],u16:[0,65535],i16:[-32768,32767],u32:[0,4294967295]}[f.type];
+    if(limits&&(!raw||!Number.isInteger(+raw)||+raw<(f.min??limits[0])||+raw>(f.max??limits[1])))throw new Error(f.label+' 参数超出范围');
     switch(f.type){
       case 'ch':chunk(`通道\n${chLabel(f.ch,raw)}`,[+raw&0xff]);break;
       case 'u8':chunk(`${f.label}\n${raw}`,[+raw&0xff]);break;
       case 'u16':{const x=+raw;chunk(`${f.label}\n${x}`,[x&0xff,(x>>8)&0xff]);break;}
       case 'u32':{const x=+raw;chunk(`${f.label}\n${x}`,[x&0xff,(x>>8)&0xff,(x>>16)&0xff,(x>>24)&0xff]);break;}
       case 'i16':{const x=(+raw)&0xffff;chunk(`${f.label}\n${raw}`,[x&0xff,(x>>8)&0xff]);break;}
-      case 'u64':{const x=+raw||0,lo=x%4294967296,hi=Math.floor(x/4294967296);chunk(`${f.label}\n${x}`,[lo&0xff,(lo>>8)&0xff,(lo>>16)&0xff,(lo>>24)&0xff,hi&0xff,(hi>>8)&0xff,(hi>>16)&0xff,(hi>>24)&0xff]);break;}
-      case 'hexu8':{const db=hexBytesFrom(raw);if(db.length)chunk(`${f.label}\n0x${db[db.length-1].toString(16).padStart(2,'0').toUpperCase()}`,[db[db.length-1]]);break;}
-      case 'hex':{const db=hexBytesFrom(raw),h=db.map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join('');chunk(`${f.label}\n${h.slice(0,24)}${h.length>24?'…':''}`,db);break;}
-      case 'str':{const sb=Array.from(utf8(raw));chunk(`${f.label}\n"${raw.slice(0,12)}${raw.length>12?'…':''}"`,[sb.length,...sb]);break;}
-      case 'str16':{const sb=Array.from(utf8(raw));chunk(`${f.label}\n"${raw.slice(0,12)}${raw.length>12?'…':''}"`,[sb.length&0xff,(sb.length>>8)&0xff,...sb]);break;}
-      case 'chlist':{const parts=raw.split(',').map(s=>s.trim()).filter(Boolean);const idxs=parts.map(p=>chIdx(f.ch,p)).filter(x=>x>=0);chunk(`通道\n${idxs.map(x=>chArr(f.ch)[x]).join(',')}`,[idxs.length,...idxs]);break;}
+      case 'u64':{
+        if(!/^\d+$/.test(raw)||BigInt(raw)>0x7FFFFFFFFFFFFFFFn)throw new Error('请填写有效的微秒时间');
+        const data=new Uint8Array(8);
+        new DataView(data.buffer).setBigUint64(0,BigInt(raw),true);
+        chunk(`${f.label}\n${raw}`,data);break;
+      }
+      case 'hexu8':{
+        if(!/^(?:0x)?[\da-f]{1,2}$/i.test(raw.trim()))throw new Error(f.label+' 需要一个字节');
+        const value=parseInt(raw,16);
+        if(f.label==='addr'&&value>127)throw new Error('请填写 7 位 I2C 地址');
+        chunk(`${f.label}\n${opHex(value)}`,[value]);break;
+      }
+      case 'hex16':case 'hex':{
+        const bytes=hexBytesFrom(raw);
+        if(bytes.length>4096)throw new Error('载荷超过 4096 字节');
+        if(f.type==='hex16')chunk(`长度\n${bytes.length}`,[bytes.length&255,bytes.length>>8]);
+        else if(bytes.length%3||bytes.length>600)throw new Error('请填写 1–200 颗灯的 RGB 字节');
+        chunk(`${f.label}\n${bytes.length} 字节`,bytes);break;
+      }
+      case 'str':{const sb=Array.from(utf8(raw));if(!sb.length||sb.length>15)throw new Error('名称须为 1–15 字节');chunk(`${f.label}\n"${raw.slice(0,12)}${raw.length>12?'…':''}"`,[sb.length,...sb]);break;}
+      case 'str16':{const sb=Array.from(utf8(raw));if(!sb.length||sb.length>255)throw new Error('脚本须为 1–255 字节');chunk(`${f.label}\n"${raw.slice(0,12)}${raw.length>12?'…':''}"`,[sb.length&0xff,(sb.length>>8)&0xff,...sb]);break;}
+      case 'chlist':{const parts=raw.split(',').map(s=>s.trim()).filter(Boolean);const idxs=parts.map(p=>chIdx(f.ch,p));if(!idxs.length||idxs.includes(-1)||new Set(idxs).size!==idxs.length)throw new Error('请选择有效且不重复的通道');chunk(`通道\n${idxs.map(x=>chArr(f.ch)[x]).join(',')}`,[idxs.length,...idxs]);break;}
     }
   });
   return segs;
@@ -291,6 +317,7 @@ function payloadSegments(fields,v){
 function buildPayload(fields,v){
   const segs=payloadSegments(fields,v),b=[];
   segs.forEach(s=>b.push(...s.bytes));
+  if(b.length>4096)throw new Error('载荷超过 4096 字节');
   return {segments:segs,bytes:Uint8Array.from(b)};
 }
 
@@ -338,12 +365,20 @@ function buildFrameParts(op,fields,v,seq){
 function preview(idx){
   const c=CMDS[idx];
   if(!c)return;
-  const {segs}=buildFrameParts(c.op,c.fields,{__idx:idx},seqNum&0xffff);
-  const el=$('prev_'+idx);if(el)el.innerHTML=byteDiagram(segs);
+  const el=$('prev_'+idx);
+  try{
+    const {segs}=buildFrameParts(c.op,c.fields,{__idx:idx},seqNum&0xffff);
+    el.innerHTML=byteDiagram(segs);
+  }catch(error){el.textContent=error.message;}
 }
 
 /* ---------------- 响应解码 ---------------- */
 const dv=(p,o=0)=>new DataView(p.buffer,p.byteOffset+o,p.byteLength-o);
+function decodeError(p){
+  const code=['E_BADCMD','E_PARAM','E_NOTFOUND','E_RANGE','E_CFG','E_BUSY','E_TIMEOUT','E_NACK','E_OVERRUN','E_IO','E_LONG','E_DENIED'][p[0]];
+  const detail=new TextDecoder().decode(p.slice(2,2+p[1]));
+  return `ERR ${code||p[0]}${detail&&detail!==code?' · '+detail:''}`;
+}
 function decodeResp(op,p){
   try{
     switch(op){
@@ -353,16 +388,20 @@ function decodeResp(op,p){
       case 0x12:return `IO${p[0]+1} ${p[1]?'HIGH':'LOW'}`;
       case 0x13:{const bits=p[0];return CH_IO.map((n,i)=>`${n} ${(bits>>i)&1?'HIGH':'LOW'}`).join(' ');}
       case 0x26:return `PWM${p[0]+1} ${dv(p,1).getUint32(0,true)}Hz duty=${dv(p,5).getUint16(0,true)} running=${p[7]} inv=${p[8]}`;
-      case 0x35:return `rx=${dv(p,1).getUint16(0,true)} tx=${dv(p,3).getUint16(0,true)} errs=${dv(p,5).getUint32(0,true)}`;
+      case 0x31:return `已发送 ${dv(p).getUint16(0,true)} 字节`;
+      case 0x35:return `rx=${dv(p).getUint16(0,true)} tx=${dv(p).getUint16(2,true)} errs=${dv(p).getUint32(4,true)}`;
       case 0x32:return `USART${p[0]+1} len=${dv(p,1).getUint16(0,true)} HEX:${hexBytes(p.slice(3))}`;
-      case 0x51:return `len=${dv(p).getUint16(0,true)} RX HEX:${hexBytes(p.slice(2))}`;
+      case 0x44:case 0x45:case 0x46:case 0x51:case 0x53:return `len=${dv(p).getUint16(0,true)} RX HEX:${hexBytes(p.slice(2))}`;
       case 0x60:return `ADC${p[0]} raw=${dv(p,1).getUint16(0,true)} mv=${dv(p,3).getUint16(0,true)}`;
       case 0x61:return [0,1,2].map(i=>`ADC${i} raw=${dv(p,i*4).getUint16(0,true)} mv=${dv(p,i*4+2).getUint16(0,true)}`).join(' ');
       case 0x64:return `${dv(p).getInt32(0,true)/1000} °C`;
       case 0x41:return p.length>1?`${p[0]} 个: `+Array.from(p.slice(1)).map(a=>'0x'+a.toString(16).padStart(2,'0').toUpperCase()).join(' '):'空总线';
       case 0x71:{let o=0,names=[];const n=p[0]||0;o=1;for(let k=0;k<n&&o<p.length;k++){const l=p[o++];names.push(new TextDecoder().decode(p.slice(o,o+l)));o+=l;}return names.join(' ');}
       case 0x72:return new TextDecoder().decode(p.slice(2));
-      case 0x75:return `state=${p[0]} name=${p[2]?new TextDecoder().decode(p.slice(3,3+p[2])):''} remaining=${dv(p,3+p[2]).getUint32(0,true)} step=${dv(p,7+p[2]).getUint32(0,true)}`;
+      case 0x75:{
+        const end=2+p[1],name=new TextDecoder().decode(p.slice(2,end));
+        return `state=${p[0]} name=${name} remaining=${dv(p).getUint32(end,true)} step=${dv(p).getUint32(end+4,true)}`;
+      }
       default:return p.length?`payload ${p.length}B: ${hexBytes(p)}`:'(空)';
     }
   }catch(e){return `解析异常: ${e.message} | HEX:${hexBytes(p)}`;}
@@ -374,6 +413,9 @@ function decodeEvt(op,p){
     case 0x37:return `UART_OVERRUN USART${p[0]+1} dropped=${dv(p,1).getUint32(0,true)}`;
     case 0x2B:return `PWM_TICK count=${dv(p).getUint32(0,true)}`;
     case 0x65:return `ADC_THRESH ADC${p[0]} ${p[1]?'ABOVE':'BELOW'} ${dv(p,2).getUint16(0,true)}mV`;
+    case 0x07:return `TX_OVERRUN ${dv(p).getUint32(0,true)}`;
+    case 0x66:return `ADC_OVERRUN ADC${p[0]} 至少丢失 ${dv(p,1).getUint32(0,true)} 点`;
+    case 0x78:return `SEQ_ERROR ${new TextDecoder().decode(p.slice(2))} ${decodeError(p.slice(0,1))}`;
     case 0x77:return `SEQ_DONE ${new TextDecoder().decode(p.slice(1))}`;
     default:return `EVT ${opName(op)} ${p.length?hexBytes(p):'(空)'}`;
   }
@@ -384,12 +426,13 @@ function renderParam(idx,i,f){
   const id='p_'+idx+'_'+i;
   const H=` oninput="preview(${idx})" onchange="preview(${idx})"`;
   if(f.type==='ch'){
-    return `<label>${f.label}</label><select id="${id}"${H}>${chArr(f.ch).map((n,j)=>`<option value="${j}">${n}</option>`).join('')}</select>`;
+    return `<label>${f.label}</label><select id="${id}"${H}>${chArr(f.ch).map((n,j)=>`<option value="${j}"${j===f.def?' selected':''}>${n}</option>`).join('')}</select>`;
   }
   if(f.opts){
     return `<label>${f.label}</label><select id="${id}"${H}>${f.opts.map(o=>`<option value="${o[1]}"${o[1]===f.def?' selected':''}>${o[0]}</option>`).join('')}</select>`;
   }
-  if(/^(u8|u16|u32|u64)$/.test(f.type)){
+  if(f.type==='u64')return `<label>${f.label}</label><input type="text" inputmode="numeric" id="${id}" placeholder="${f.ph}"${H}>`;
+  if(/^(u8|u16|u32)$/.test(f.type)){
     return `<label>${f.label}</label><input type="number" id="${id}" value="${f.def??''}" min="${f.min??''}" max="${f.max??''}"${H}>`;
   }
   if(f.type==='i16'){
@@ -421,6 +464,8 @@ function render(){
     html+='</div>';
   });
   $('cats').innerHTML=html;
+  const hint=document.createElement('small');hint.id='wledHint';hint.hidden=true;
+  hint.textContent='需要固件 0.2.1 或更新版本';$('cat-WLED').append(hint);
   CMDS.forEach((c,i)=>preview(i));
 }
 let lastFrame={};
@@ -445,6 +490,19 @@ function addLog(cls,txt){
   log.appendChild(d);while(log.children.length>200)log.firstChild.remove();log.scrollTop=log.scrollHeight;
 }
 let requestQueue=[], closing=null, connecting=false;
+let supportsWled=false;
+function controls(){
+  $('btnConnect').disabled=conn||connecting||!!closing;
+  const ready=conn&&!connecting&&binMode;
+  for(const button of document.querySelectorAll('.cmd-actions button'))button.disabled=!ready;
+  const unsupported=ready&&!supportsWled;
+  $('wledHint').hidden=!unsupported;
+  if(unsupported){
+    for(const button of document.querySelectorAll('#cat-WLED + .cmdgrid button'))button.disabled=true;
+  }
+  $('btnDisc').disabled=!conn||connecting;
+  $('btnText').disabled=!ready;
+}
 function failAll(error){
   const requests=pending?[pending,...requestQueue]:requestQueue;
   pending=null;requestQueue=[];
@@ -456,26 +514,35 @@ function abortRequests(error){
 }
 async function connect(){
   if(conn||connecting||closing)return;
-  connecting=true;
+  connecting=true;controls();
   try{
     if(!('serial' in navigator)){toast('需 Chrome/Edge 并通过 localhost/HTTPS 打开','error');return;}
-    port=await navigator.serial.requestPort();
-    await port.open({baudRate:115200});
+    const selected=await navigator.serial.requestPort();
+    await selected.open({baudRate:115200});
+    port=selected;
     conn=true;writer=port.writable.getWriter();reader=port.readable.getReader();
-    $('statusDot').className='dot orange';$('statusTxt').textContent='进入二进制…';$('btnDisc').disabled=false;
+    $('statusDot').className='dot orange';$('statusTxt').textContent='进入二进制…';
     readLoop();
     // 发送文本 BIN ENTER 进入二进制模式
     textBuf='';binAckResolve=null;
     const ack=new Promise(r=>{binAckResolve=r;});
-    writer.write(new TextEncoder().encode('BIN ENTER\n')).catch(e=>abortRequests(e));
+    await writer.write(utf8('BIN ENTER\n'));
     const ok=await Promise.race([ack,new Promise(r=>setTimeout(()=>r(false),2500))]);
     binAckResolve=null;
     if(!conn)return;
     binMode=true;
-    if(!ok)toast('未收到 OK BIN(板卡可能已在二进制模式,或连错设备)','error');
-    $('statusDot').className='dot green';$('statusTxt').textContent='已连接 · 二进制';$('btnText').disabled=false;
-    toast('已连接并进入二进制模式','success');
-  }catch(e){toast('连接失败: '+e.message,'error');}finally{if(!conn&&port)await disconnect();connecting=false;}
+    // 板卡可能已经处于二进制模式。以真实的 PING 帧验证模式和固件版本。
+    if(!ok)addLog('evt','未收到文本确认，正在验证二进制模式');
+    const ping=await sendBin(0x00,[]);
+    if(ping.type!==2||ping.payload.length!==4||ping.payload[0]!==0x4F)throw new Error('二进制握手失败');
+    $('statusDot').className='dot green';
+    const [,major,minor,patch]=ping.payload;
+    supportsWled=major>0||minor>2||(minor===2&&patch>=1);
+    $('statusTxt').textContent='已连接 · 二进制 · 固件 '+ping.payload.slice(1).join('.');
+  }catch(e){
+    if(port)await disconnect();
+    if(e.name!=='NotFoundError')toast('连接失败 · '+e.message,'error');
+  }finally{connecting=false;controls();}
 }
 async function disconnect(){
   if(closing)return closing;
@@ -492,7 +559,8 @@ async function disconnect(){
     try{if(oldWriter)oldWriter.releaseLock();}catch(e){}
     try{if(oldPort)await oldPort.close();}catch(e){}
   })();
-  try{await closing;}finally{closing=null;}
+  controls();
+  try{await closing;}finally{closing=null;controls();}
 }
 async function readLoop(){
   const activeReader=reader;
@@ -527,9 +595,13 @@ function parseFrames(){
     if(i>0)binBuf=binBuf.slice(i);
     if(binBuf.length<8)return;
     const len=binBuf[4]|(binBuf[5]<<8);
+    if(len>4096){binBuf.shift();continue;}
     const need=8+len+2;
     if(binBuf.length<need)return;
     const frame=binBuf.slice(0,need);binBuf=binBuf.slice(need);
+    if(crc16(frame.slice(0,-2))!==(frame[need-2]|frame[need-1]<<8)){
+      addLog('err','CRC 校验失败，已丢弃该帧');continue;
+    }
     dispatchFrame(frame[1],frame[2],frame[6]|(frame[7]<<8),Uint8Array.from(frame.slice(8,8+len)));
   }
 }
@@ -538,13 +610,24 @@ function dispatchFrame(type,op,seq,payload){
   if(type===0x02||type===0x03){
     if(pending&&pending.seq===seq&&pending.op===op){
       clearTimeout(pending.timer);const p=pending;pending=null;
-      if(type===0x02&&op===0x0F){binMode=false;failAll(new Error('已退出二进制模式'));}
-      p.resolve({type,op,seq,payload});
+      if(type===0x02&&op===0x0F){
+        binMode=false;failAll(new Error('已退出二进制模式'));
+        $('statusTxt').textContent='已退出到文本模式';controls();
+      }
+      if(type===0x02&&op===0x62){
+        const stop=CMDS.findIndex(c=>c.op===0x63);
+        $('p_'+stop+'_0').value=p.payload[0];preview(stop);
+      }
+      p.resolve({type,op,seq,payload,frame:p.frame});
       queueMicrotask(pumpRequests);
-    }else addLog(type===0x02?'resp':'err',`${name}: ${decodeResp(op,payload)}`);
+    }else addLog(type===0x02?'resp':'err',`${name}: ${type===0x03?decodeError(payload):decodeResp(op,payload)}`);
     return;
   }
-  if(type===0x04)addLog('evt',decodeEvt(op,payload));
+  if(type===0x04){
+    try{addLog('evt',decodeEvt(op,payload));}
+    catch{addLog('err','事件长度异常 · '+name);}
+  }
+  else if(type===0x06&&op===0x62&&payload.length===4)addLog('data',`ADC 采样结束 · 已发送 ${dv(payload).getUint32(0,true)} 点`);
   else if(type===0x05||type===0x06)addLog('data',`${name} ${type===0x06?'END ':''}${payload.length?hexBytes(payload):''}`);
 }
 function sendBin(op,payload){
@@ -563,6 +646,7 @@ function pumpRequests(){
   },4000);
   try{
     const frame=buildFrame(0x01,p.op,p.payload,p.seq);
+    p.frame=frame;
     addLog('tx',`> ${opName(p.op)} ${hexBytes(p.payload)}`);
     Promise.resolve(writer.write(frame)).catch(e=>{if(pending===p)abortRequests(e);});
   }catch(e){if(pending===p)abortRequests(e);}
@@ -572,26 +656,28 @@ async function sendCmd(idx){
   if(!requireConn())return;
   try{
     const v={__idx:idx};
-    const {pay}=buildFrameParts(c.op,c.fields,v,seqNum&0xffff);
+    const pay=buildPayload(c.fields,v);
     const r=await sendBin(c.op,pay.bytes);
-    const usedSeq=r.seq;
-    const {segs,frame}=buildFrameParts(c.op,c.fields,v,usedSeq);
-    const el=$('prev_'+idx);if(el)el.innerHTML=byteDiagram(segs);
-    showOut(idx,frame,`${c.name} → ${r.type===0x03?'ERR ':''}${decodeResp(r.op,r.payload)}`,r.type===0x03);
-  }catch(e){showOut(idx,Uint8Array.from([0]),`发送失败: ${e.message}`,true);}
+    showOut(idx,r.frame,`${c.name} → ${r.type===0x03?decodeError(r.payload):decodeResp(r.op,r.payload)}`,r.type===0x03);
+    preview(idx);
+    if(r.type===0x02&&[0x02,0x03,0x0F].includes(r.op))await disconnect();
+  }catch(e){
+    const el=$('out_'+idx);el.style.display='block';el.textContent='发送失败 · '+e.message;
+  }
 }
 async function exitToText(){
   if(!requireConn())return;
   try{
     const r=await sendBin(0x0F,new Uint8Array(0));
-    if(r.type===0x03)throw new Error(decodeResp(r.op,r.payload));
+    if(r.type===0x03)throw new Error(decodeError(r.payload));
     binMode=false;textBuf='';
     $('statusDot').className='dot gray';$('statusTxt').textContent='已退出到文本模式';$('btnText').disabled=true;
     addLog('resp',`MODE_EXIT → ${decodeResp(r.op,r.payload)}`);
-    toast('已退出二进制模式(板卡回文本模式)','info');
+    await disconnect();
+    toast('已切回文本模式并释放串口','info');
   }catch(e){toast('MODE_EXIT 失败: '+e.message,'error');}
 }
-render();
+render();controls();
 </script>
 </body>
 </html>

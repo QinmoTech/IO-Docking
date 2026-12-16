@@ -10,6 +10,7 @@ IO Docking Board SDK 调用示例
 """
 
 import sys
+import threading
 import time
 from iodock import IODock, Level, Direction, PullMode, Edge, Polarity
 
@@ -146,7 +147,7 @@ def main():
     time.sleep(2)
     
     # 设置相位偏移
-    print("PWM2 相对 PWM1 相位滞后 90°...")
+    print("PWM2 相对 PWM1 相位提前 90°...")
     dock.pwm_set_phase("PWM2", "PWM1", 90)
     time.sleep(2)
     
@@ -261,11 +262,24 @@ def main():
     print(f"  温度: {temp:.1f} °C")
     
     # 连续采样示例
-    print("\n启动 ADC0 连续采样: 100Hz, 1秒...")
-    dock.adc_start_sample("ADC0", 100, 1000)
-    print("（采样数据会通过 DATA 事件上报）")
-    time.sleep(1.5)
-    
+    samples = 0
+    finished = threading.Event()
+
+    def count_samples(channel, data):
+        nonlocal samples
+        if channel == "ADC0" and data:
+            samples += data.count(",") + 1
+        elif channel == "DATA_END" and data == "ADC0":
+            finished.set()
+
+    print("\n启动 ADC0 连续采样，1000 Hz，1 秒...")
+    dock.on_data(count_samples)
+    dock.adc_start_sample("ADC0", 1000)
+    if not finished.wait(3):
+        print("等待 ADC0 采样结束超时")
+    dock.on_data(None)
+    print(f"ADC0 实收 {samples} / 1000 点")
+
     # 设置阈值事件
     print("\n设置 ADC0 阈值事件: 1000mV ~ 2000mV...")
     dock.adc_threshold("ADC0", 1000, 2000, True)

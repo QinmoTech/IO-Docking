@@ -217,7 +217,7 @@ public:
     /**
      * @brief 配置 PWM
      * @param ch 通道
-     * @param freqHz 频率（Hz）
+     * @param freqHz 硬件 PWM 频率（Hz）。1 Hz 方波请调用 pwmTick(ch, 1)。
      * @param duty 占空比（0-100 百分比 或 0-65535 原始值）
      * @param isPercent duty 是否为百分比
      */
@@ -226,7 +226,7 @@ public:
     /**
      * @brief 设置 PWM 频率
      * @param ch 通道
-     * @param freqHz 频率（Hz）
+     * @param freqHz 硬件 PWM 频率（Hz）。1 Hz 方波请调用 pwmTick(ch, 1)。
      */
     void pwmSetFreq(PWMChannel ch, uint32_t freqHz);
     
@@ -260,7 +260,7 @@ public:
     void pwmSweep(PWMChannel ch, uint16_t from, uint16_t to, uint16_t stepMs, uint16_t repeat = 1);
     
     /**
-     * @brief 读取 PWM 配置
+     * @brief 读取 PWM 配置，低频 TICK 运行时返回硬件基频
      * @param ch 通道
      * @return 配置信息
      */
@@ -290,13 +290,13 @@ public:
     /**
      * @brief 启用 PWM 定时回调（1Hz 等低频输出）
      * @param ch 通道
-     * @param freqHz 频率（低于 7.45Hz 时软件模拟输出）
+     * @param freqHz 频率（Hz），例如 1 Hz 输出占空比为 50% 的方波
      */
     void pwmTick(PWMChannel ch, uint32_t freqHz);
     
     /**
-     * @brief 关闭 PWM 定时回调
-     * @param ch 通道
+     * @brief 关闭全局 PWM 定时回调，引脚恢复基频输出。停止输出请调用 pwmStop。
+     * @param ch 为兼容原接口保留
      */
     void pwmTickOff(PWMChannel ch);
 
@@ -449,10 +449,10 @@ public:
     /**
      * @brief 启动连续采样
      * @param ch 通道
-     * @param rateHz 采样率（Hz）
-     * @param durationMs 持续时间（毫秒，0=持续直到手动停止）
+     * @param rateHz 采样率（1000–500000 Hz）
+     * @param durationMs 持续时间（1–1000000 毫秒），可调用 adcStopSample 提前结束
      */
-    void adcStartSample(ADCChannel ch, uint32_t rateHz, uint32_t durationMs = 0);
+    void adcStartSample(ADCChannel ch, uint32_t rateHz, uint32_t durationMs = 1000);
     
     /**
      * @brief 停止连续采样

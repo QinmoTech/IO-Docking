@@ -254,8 +254,9 @@ class SDKTests(unittest.TestCase):
         self.dock.adc_start_sample('ADC0', 1000)
         self.assertEqual(self.ser.writes, ['I2C WRITE 0x68 0x6B 00FF',
                          'I2C WRONLY 0x68 1234', 'PWM TICK OFF', 'ADC SAMPLE ADC0 1000 1000'])
-        with self.assertRaises(ValueError):
-            self.dock.adc_start_sample('ADC0', 1000, 0)
+        for rate, duration in [(999, 10), (500001, 10), (1000, 0), (1000, 1000001)]:
+            with self.subTest(rate=rate, duration=duration), self.assertRaises(ValueError):
+                self.dock.adc_start_sample('ADC0', rate, duration)
 
     def test_timeout_late_response_and_reopen(self):
         self.dock.timeout = .03

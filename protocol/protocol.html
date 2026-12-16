@@ -25,7 +25,7 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16p
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 4px 18px rgba(30,41,59,.05);margin-bottom:14px}
 .cat{font-size:15px;font-weight:700;margin:22px 2px 10px;display:flex;align-items:center;gap:8px}
 .cat .n{color:var(--muted);font-weight:600;font-size:12px}
-.cmdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.cmdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
 .cmd{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;box-shadow:0 2px 8px rgba(30,41,59,.04)}
 .cmd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cmd-name{font-weight:700;font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:var(--primary)}
@@ -61,6 +61,10 @@ code,.mono{font-family:ui-monospace,Consolas,monospace}
 .toast{background:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(30,41,59,.16);border-left:4px solid var(--primary);animation:slide .25s}
 .toast.success{border-left-color:var(--mint)}.toast.error{border-left-color:var(--coral)}
 @keyframes slide{from{opacity:0;transform:translateX(16px)}}
+.cmd,.cmd-head,.cmd-syn,.cmd-params,.cmd-out,.bgrp{min-width:0;overflow-wrap:anywhere}
+.cmd-params input,.cmd-params select,.bgrp{max-width:100%}
+.brow{flex-wrap:wrap}.btn:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:400px){.tbl td,.tbl th{padding:5px;overflow-wrap:anywhere}.cmd-out .sent{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -73,7 +77,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace}
       <p>文本模式命令集 · 全部可点击修改参数并发送,实时查看响应</p>
     </div>
     <div class="conn">
-      <button class="btn primary" onclick="connect()">🔌 连接</button>
+      <button class="btn primary" id="btnConnect" onclick="connect()">🔌 连接</button>
       <button class="btn ghost" onclick="disconnect()" id="btnDisc" disabled>断开</button>
       <span><span class="dot gray" id="statusDot"></span><span id="statusTxt">未连接</span></span>
     </div>
@@ -143,7 +147,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace}
 const $=id=>document.getElementById(id);
 function toast(m,t='info'){
   const el=document.createElement('div');el.className='toast '+t;el.textContent=m;
-  $('toasts').appendChild(el);setTimeout(()=>{el.style.opacity=0;el.style.transition='.3s';setTimeout(()=>el.remove(),300)},2600);
+  $('toasts').replaceChildren(el);setTimeout(()=>{el.style.opacity=0;el.style.transition='.3s';setTimeout(()=>el.remove(),300)},2600);
 }
 
 /* ---------------- 命令集定义 ---------------- */
@@ -173,7 +177,7 @@ const CMDS=[
    {label:'通道',type:'ch',opts:CH_IO},{label:'电平',type:'select',opts:['HIGH','LOW']}],
    build:v=>`IO WRITE ${v.p0} ${v.p1}`},
  {cat:'IO',name:'IO READ',syn:'IO READ <IOx>',desc:'读输入电平',params:[{label:'通道',type:'ch',opts:CH_IO}],build:v=>`IO READ ${v.p0}`},
- {cat:'IO',name:'IO READALL',syn:'IO READALL',desc:'读全部 6 路(每路一行)',multiline:true,params:[],build:()=>'IO READALL'},
+ {cat:'IO',name:'IO READALL',syn:'IO READALL',desc:'读取全部 6 路电平',multiline:true,params:[],build:()=>'IO READALL'},
  {cat:'IO',name:'IO TOGGLE',syn:'IO TOGGLE <IOx>',desc:'翻转输出',params:[{label:'通道',type:'ch',opts:CH_IO}],build:v=>`IO TOGGLE ${v.p0}`},
  {cat:'IO',name:'IO PULSE',syn:'IO PULSE <IOx> <HIGH|LOW> <ms>',desc:'输出指定宽度脉冲(非阻塞)',params:[
    {label:'通道',type:'ch',opts:CH_IO},{label:'电平',type:'select',opts:['LOW','HIGH']},
@@ -182,7 +186,7 @@ const CMDS=[
  {cat:'IO',name:'IO EVENT',syn:'IO EVENT <IOx> <ON|OFF> [RISING|FALLING|CHANGE]',desc:'输入变化事件上报开关',params:[
    {label:'通道',type:'ch',opts:CH_IO},{label:'开关',type:'select',opts:['ON','OFF']},
    {label:'边沿',type:'select',opts:['CHANGE','RISING','FALLING'],def:'CHANGE'}],
-   build:v=>`IO EVENT ${v.p0} ${v.p1} ${v.p2}`},
+   build:v=>`IO EVENT ${v.p0} ${v.p1}`+(v.p1==='ON'?' '+v.p2:'')},
 
  // ---------- PWM ----------
  {cat:'WLED',name:'IO CFG IO1 WLED',syn:'IO CFG IO1 WLED N',desc:'启用 IO1 灯带，N 为 1～200。',params:[{label:'灯数',type:'number',def:'1'}],build:v=>`IO CFG IO1 WLED ${v.p0}`.trim()},
@@ -192,11 +196,11 @@ const CMDS=[
  {cat:'WLED',name:'WLED SHOW',syn:'WLED SHOW ',desc:'刷新全部编辑结果。',params:[],build:v=>`WLED SHOW`.trim()},
  {cat:'WLED',name:'WLED STAT',syn:'WLED STAT ',desc:'查询灯数。',params:[],build:v=>`WLED STAT`.trim()},
  {cat:'WLED',name:'WLED OFF',syn:'WLED OFF ',desc:'熄灯并释放 IO1。',params:[],build:v=>`WLED OFF`.trim()},
- {cat:'PWM',name:'PWM CFG',syn:'PWM CFG <PWMx> <freq_Hz> <duty>',desc:'配置频率与占空比并停止。duty 0~100 为百分比,#N 为 16 位原始值',params:[
+ {cat:'PWM',name:'PWM CFG',syn:'PWM CFG <PWMx> <freq_Hz> <duty>',desc:'配置频率与占空比。duty 0–100 为百分比，#N 为 16 位原始值。125 MHz 时钟下，1–7 Hz 请用 PWM TICK。',params:[
    {label:'通道',type:'ch',opts:CH_PWM},{label:'频率Hz',type:'number',def:'1000',min:1},
    {label:'占空比',type:'text',def:'50'}],
    build:v=>`PWM CFG ${v.p0} ${v.p1} ${v.p2}`},
- {cat:'PWM',name:'PWM FREQ',syn:'PWM FREQ <PWMx> <freq_Hz>',desc:'修改频率(运行中生效)',params:[
+ {cat:'PWM',name:'PWM FREQ',syn:'PWM FREQ <PWMx> <freq_Hz>',desc:'运行中修改频率。125 MHz 时钟下，1–7 Hz 请用 PWM TICK。',params:[
    {label:'通道',type:'ch',opts:CH_PWM},{label:'频率Hz',type:'number',def:'1000',min:1}],
    build:v=>`PWM FREQ ${v.p0} ${v.p1}`},
  {cat:'PWM',name:'PWM DUTY',syn:'PWM DUTY <PWMx> <duty>',desc:'修改占空比(运行中生效)',params:[
@@ -209,12 +213,12 @@ const CMDS=[
    {label:'目标%',type:'number',def:'100',min:0,max:100},{label:'步进ms',type:'number',def:'10',min:1},
    {label:'循环',type:'number',def:'0',min:0}],
    build:v=>`PWM SWEEP ${v.p0} ${v.p1} ${v.p2} ${v.p3} ${v.p4}`},
- {cat:'PWM',name:'PWM READ',syn:'PWM READ <PWMx>',desc:'查询频率/占空比/极性/运行状态',params:[{label:'通道',type:'ch',opts:CH_PWM}],build:v=>`PWM READ ${v.p0}`},
+ {cat:'PWM',name:'PWM READ',syn:'PWM READ <PWMx>',desc:'查询频率、占空比、极性及运行状态。低频 TICK 模式返回分频前的基频。',params:[{label:'通道',type:'ch',opts:CH_PWM}],build:v=>`PWM READ ${v.p0}`},
  {cat:'PWM',name:'PWM SYNC',syn:'PWM SYNC <PWMx>,<PWMx>,...',desc:'同步重启列出的通道(相位锁定)。各通道须同频',params:[
    {label:'通道列表',type:'text',def:'PWM1,PWM2',ph:'PWM1,PWM2,PWM3',wide:true}],
    build:v=>`PWM SYNC ${v.p0}`},
- {cat:'PWM',name:'PWM PHASE',syn:'PWM PHASE <PWMx> <ref> <deg>',desc:'设置 PWMx 相对 ref 的相位偏移 0~360°(同频;同片 A/B 仅 0/180°)',params:[
-   {label:'通道',type:'ch',opts:CH_PWM},{label:'参照',type:'ch',opts:CH_PWM},{label:'角度°',type:'number',def:'90',min:0,max:360}],
+ {cat:'PWM',name:'PWM PHASE',syn:'PWM PHASE <PWMx> <ref> <deg>',desc:'设置 PWMx 相对 ref 的相位偏移 0~360°(须同频、不同片)',params:[
+   {label:'通道',type:'ch',opts:CH_PWM},{label:'参照',type:'ch',opts:CH_PWM,def:'PWM4'},{label:'角度°',type:'number',def:'90',min:0,max:360}],
    build:v=>`PWM PHASE ${v.p0} ${v.p1} ${v.p2}`},
  {cat:'PWM',name:'PWM PHADJ',syn:'PWM PHADJ <PWMx> <delta>',desc:'运行中在线微调相位(delta 为计数器 ticks,可负;要求该片分频器>1)',params:[
    {label:'通道',type:'ch',opts:CH_PWM},{label:'delta',type:'number',def:'1'}],
@@ -222,9 +226,9 @@ const CMDS=[
  {cat:'PWM',name:'PWM POL',syn:'PWM POL <PWMx> <NORMAL|INVERT>',desc:'输出极性;INVERT 等效 180° 移相',params:[
    {label:'通道',type:'ch',opts:CH_PWM},{label:'极性',type:'select',opts:['NORMAL','INVERT']}],
    build:v=>`PWM POL ${v.p0} ${v.p1}`},
- {cat:'PWM',name:'PWM TICK',syn:'PWM TICK <PWMx> <freq> | OFF',desc:'1Hz 回调 + 真实输出:freq 低于硬件下限时该通道引脚输出真实 freq-Hz 方波;freq=0 关闭',params:[
+ {cat:'PWM',name:'PWM TICK',syn:'PWM TICK <PWMx> <freq> | OFF',desc:'全板共用一路。填 1 立即输出 1 Hz、50% 方波，每秒回调一次。填 0 关闭回调并恢复基频，停止输出请用 PWM STOP。',params:[
    {label:'通道',type:'ch',opts:CH_PWM},{label:'freq(0=OFF)',type:'number',def:'1',min:0,max:1000}],
-   build:v=>`PWM TICK ${v.p0} ${(+v.p1)>0?v.p1:'OFF'}`},
+   build:v=>+v.p1>0?`PWM TICK ${v.p0} ${v.p1}`:'PWM TICK OFF'},
 
  // ---------- UART ----------
  {cat:'UART',name:'UART CFG',syn:'UART CFG <USARTx> <baud> [databits] [parity] [stopbits]',desc:'配置串口',params:[
@@ -273,10 +277,10 @@ const CMDS=[
    build:v=>`SPI CFG ${v.p0} ${v.p1} ${v.p2} ${v.p3}`},
  {cat:'SPI',name:'SPI XFR',syn:'SPI XFR <HEX:..>',desc:'全双工传输:同时发送并接收,返回收到的数据',params:[
    {label:'数据',type:'text',def:'DE AD BE EF',ph:'hex bytes',wide:true}],
-   build:v=>`SPI XFR HEX:${v.p0.replace(/[^0-9a-fA-F]/g,'')}`},
+   build:v=>`SPI XFR HEX:${hexClean(v.p0)}`},
  {cat:'SPI',name:'SPI WRITE',syn:'SPI WRITE <HEX:..>',desc:'只发送(丢弃接收)',params:[
    {label:'数据',type:'text',def:'A5 A5',ph:'hex bytes',wide:true}],
-   build:v=>`SPI WRITE HEX:${v.p0.replace(/[^0-9a-fA-F]/g,'')}`},
+   build:v=>`SPI WRITE HEX:${hexClean(v.p0)}`},
  {cat:'SPI',name:'SPI READ',syn:'SPI READ <n>',desc:'只接收 n 字节(发送 0x00)',params:[
    {label:'字节数',type:'number',def:'4',min:1}],build:v=>`SPI READ ${v.p0}`},
  {cat:'SPI',name:'SPI CS',syn:'SPI CS <AUTO|HIGH|LOW>',desc:'CS 控制:AUTO 传输期间自动拉低',params:[
@@ -285,9 +289,9 @@ const CMDS=[
  // ---------- ADC ----------
  {cat:'ADC',name:'ADC READ',syn:'ADC READ <ADCx>',desc:'单次读取,返回原始值 + 电压 mV',params:[{label:'通道',type:'ch',opts:CH_ADC}],build:v=>`ADC READ ${v.p0}`},
  {cat:'ADC',name:'ADC READALL',syn:'ADC READALL',desc:'读取全部 3 路',multiline:true,params:[],build:()=>'ADC READALL'},
- {cat:'ADC',name:'ADC SAMPLE',syn:'ADC SAMPLE <ADCx> <rate_Hz> <ms> [ON]',desc:'连续采样,数据流 DATA 上报;点「停止」发 STOP',params:[
-   {label:'通道',type:'ch',opts:CH_ADC},{label:'采样率Hz',type:'number',def:'2000',min:1,max:500000},
-   {label:'时长ms',type:'number',def:'300',min:1}],
+ {cat:'ADC',name:'ADC SAMPLE',syn:'ADC SAMPLE <ADCx> <rate_Hz> <ms>',desc:'连续采样,数据流 DATA 上报;点「停止」发 STOP',params:[
+   {label:'通道',type:'ch',opts:CH_ADC},{label:'采样率Hz',type:'number',def:'2000',min:1000,max:500000},
+   {label:'时长ms',type:'number',def:'300',min:1,max:1000000}],
    build:v=>`ADC SAMPLE ${v.p0} ${v.p1} ${v.p2}`,
    extra:[{label:'停止',build:v=>`ADC SAMPLE ${v.p0} STOP`}]},
  {cat:'ADC',name:'ADC TEMP',syn:'ADC TEMP',desc:'读取片上温度传感器',params:[],build:()=>'ADC TEMP'},
@@ -302,8 +306,8 @@ const CMDS=[
    {label:'名称',type:'text',def:'blink',wide:true},
    {label:'脚本',type:'text',def:'IO IO1 HIGH@0; WAIT 100; IO IO1 LOW@100; WAIT 100',wide:true}],
    build:v=>`SEQ DEF ${v.p0} "${v.p1}"`},
- {cat:'SEQ',name:'SEQ LIST',syn:'SEQ LIST',desc:'列出已定义序列',multiline:true,params:[],build:()=>'SEQ LIST'},
- {cat:'SEQ',name:'SEQ SHOW',syn:'SEQ SHOW <name>',desc:'打印序列内容',multiline:true,params:[{label:'名称',type:'text',def:'blink'}],build:v=>`SEQ SHOW ${v.p0}`},
+ {cat:'SEQ',name:'SEQ LIST',syn:'SEQ LIST',desc:'列出已定义序列',params:[],build:()=>'SEQ LIST'},
+ {cat:'SEQ',name:'SEQ SHOW',syn:'SEQ SHOW <name>',desc:'打印序列内容',params:[{label:'名称',type:'text',def:'blink'}],build:v=>`SEQ SHOW ${v.p0}`},
  {cat:'SEQ',name:'SEQ RUN',syn:'SEQ RUN <name> [n]',desc:'执行;n 为循环次数(0=无限,默认 1)',params:[
    {label:'名称',type:'text',def:'blink'},{label:'循环',type:'number',def:'1',min:0}],
    build:v=>`SEQ RUN ${v.p0} ${v.p1}`},
@@ -317,11 +321,15 @@ const CMDS=[
 
 /* ---------------- 渲染 ---------------- */
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
-function hexClean(s){return String(s).replace(/[^0-9a-fA-F]/g,'');}
+function hexClean(s){
+  const hex=String(s).trim().replace(/^0x/i,'').replace(/\s+/g,'');
+  if(!/^(?:[\da-f]{2})+$/i.test(hex))throw new Error('请输入完整的十六进制字节，例如 0A FF');
+  return hex;
+}
 function renderParam(idx,i,p){
   const id=`p_${idx}_${i}`;
   if(p.type==='ch'||p.type==='select'){
-    return `<label>${p.label}</label><select id="${id}">${p.opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
+    return `<label>${p.label}</label><select id="${id}">${p.opts.map(o=>`<option${p.def===o?' selected':''}>${o}</option>`).join('')}</select>`;
   }
   if(p.type==='number'){
     return `<label>${p.label}</label><input type="number" id="${id}" value="${p.def||''}" min="${p.min??''}" max="${p.max??''}" step="${p.step||1}">`;
@@ -340,10 +348,10 @@ function render(){
     CMDS.forEach((c,i)=>{
       if(c.cat!==cat)return;
       const params=c.params.map((p,j)=>renderParam(i,j,p)).join('');
-      const extra=(c.extra||[]).map(e=>`<button class="btn ghost sm" onclick="sendExtra(${i},${JSON.stringify(e.label)})">${e.label}</button>`).join('');
+      const extra=(c.extra||[]).map(e=>`<button class="btn ghost sm" onclick="sendExtra(${i})">${e.label}</button>`).join('');
       html+=`<div class="cmd">
-        <div class="cmd-head"><span class="cmd-name">${c.name}</span><span class="cmd-syn">${c.syn}</span></div>
-        <div class="cmd-desc">${c.desc}</div>
+        <div class="cmd-head"><span class="cmd-name">${c.name}</span><span class="cmd-syn">${esc(c.syn)}</span></div>
+        <div class="cmd-desc">${esc(c.desc)}</div>
         <div class="cmd-params">${params}</div>
         <div class="cmd-actions">
           <button class="btn mint sm" onclick="sendCmd(${i})">发送</button>${extra}
@@ -354,10 +362,18 @@ function render(){
     html+='</div>';
   });
   $('cats').innerHTML=html;
+  const hint=document.createElement('small');hint.id='wledHint';hint.hidden=true;
+  hint.textContent='需要固件 0.2.1 或更新版本';$('cat-WLED').append(hint);
 }
 function readParam(idx,i,p){
   const el=$(idx===undefined?'':`p_${idx}_${i}`);
   if(!el)return '';
+  if(p.ph==='hex'){
+    const value=el.value.trim();
+    if(!/^(?:0x)?[\da-f]{1,2}$/i.test(value))throw new Error(p.label+' 需要一个十六进制字节');
+    return parseInt(value,16).toString(16).padStart(2,'0');
+  }
+  if(p.type==='number'&&(!el.validity.valid||(!el.value&&CMDS[idx].name!=='SYNC')))throw new Error(p.label+' 参数无效');
   return el.value;
 }
 let lastCmd={};
@@ -377,6 +393,18 @@ async function copyCmd(idx){
 let port=null,reader=null,writer=null,conn=false,rxBuf='',pending=null;
 function requireConn(){ if(!conn){toast('请先连接板卡','error');return false;} return true; }
 let requestQueue=[], closing=null, connecting=false;
+let supportsWled=false;
+function controls(){
+  $('btnConnect').disabled=conn||connecting||!!closing;
+  const ready=conn&&!connecting;
+  for(const button of document.querySelectorAll('.cmd-actions button'))button.disabled=!ready;
+  const unsupported=ready&&!supportsWled;
+  $('wledHint').hidden=!unsupported;
+  if(unsupported){
+    for(const button of document.querySelectorAll('#cat-WLED + .cmdgrid button'))button.disabled=true;
+  }
+  $('btnDisc').disabled=!conn||connecting;
+}
 function failAll(error){
   const requests=pending?[pending,...requestQueue]:requestQueue;
   pending=null;requestQueue=[];
@@ -388,18 +416,23 @@ function abortRequests(error){
 }
 async function connect(){
   if(conn||connecting||closing)return;
-  connecting=true;
+  connecting=true;controls();
   try{
     if(!('serial' in navigator)){toast('需 Chrome/Edge 并通过 localhost/HTTPS 打开','error');return;}
-    port=await navigator.serial.requestPort();
-    await port.open({baudRate:115200});
+    const selected=await navigator.serial.requestPort();
+    await selected.open({baudRate:115200});
+    port=selected;
     conn=true;writer=port.writable.getWriter();reader=port.readable.getReader();
-    $('statusDot').className='dot green';$('statusTxt').textContent='已连接';$('btnDisc').disabled=false;
-    toast('连接成功','success');readLoop();
-    const ping=await sendCommand('PING');
-    if(ping[0]&&ping[0].startsWith('OK'))$('statusTxt').textContent='已连接 '+ping[0].replace('OK PING PONG ','v');
-    else toast('注意:未识别到 IO Dock 固件(可能连错设备)','error');
-  }catch(e){toast('连接失败: '+e.message,'error');}finally{if(!conn&&port)await disconnect();connecting=false;}
+    $('statusTxt').textContent='正在识别板卡…';readLoop();
+    const [ping]=await sendCommand('PING');
+    if(!ping.startsWith('OK PING PONG '))throw new Error('未识别到 IO Dock 固件');
+    const [major,minor,patch]=ping.split(' ').pop().split('.').map(Number);
+    supportsWled=major>0||minor>2||(minor===2&&patch>=1);
+    $('statusDot').className='dot green';$('statusTxt').textContent=ping.replace('OK PING PONG ','已连接 · 固件 ');
+  }catch(e){
+    if(port)await disconnect();
+    if(e.name!=='NotFoundError')toast('连接失败 · '+e.message,'error');
+  }finally{connecting=false;controls();}
 }
 async function disconnect(){
   if(closing)return closing;
@@ -407,7 +440,7 @@ async function disconnect(){
   failAll(new Error('已断开'));
   const oldReader=reader,oldWriter=writer,oldPort=port;
   reader=null;writer=null;port=null;
-  rxBuf='';
+  rxBuf='';activeAdc=null;
   $('statusDot').className='dot gray';$('statusTxt').textContent='未连接';$('btnDisc').disabled=true;
   closing=(async()=>{
     try{if(oldReader)await oldReader.cancel();}catch(e){}
@@ -415,7 +448,8 @@ async function disconnect(){
     try{if(oldWriter)oldWriter.releaseLock();}catch(e){}
     try{if(oldPort)await oldPort.close();}catch(e){}
   })();
-  try{await closing;}finally{closing=null;}
+  controls();
+  try{await closing;}finally{closing=null;controls();}
 }
 async function readLoop(){
   const activeReader=reader;
@@ -439,7 +473,10 @@ function addLog(cls,txt){
   log.appendChild(d);while(log.children.length>200)log.firstChild.remove();
   log.scrollTop=log.scrollHeight;
 }
+let activeAdc=null;
 function handleLine(line){
+  if(line.startsWith('DATA_END '))activeAdc=null;
+  else if(line.startsWith('DATA ADC'))activeAdc=line.split(' ')[1];
   if(line.startsWith('EVT ')){addLog('evt',line);return;}
   if(line.startsWith('DATA')||line.startsWith('DATA_END')){addLog('data',line);return;}
   if(!pending)addLog(line.startsWith('ERR ')?'err':'ok',line);
@@ -448,6 +485,7 @@ function handleLine(line){
 function sendCommand(line,{multiline=false,timeout=4000}={}){
   return new Promise((resolve,reject)=>{
     if(!conn||!writer)return reject(new Error('未连接'));
+    if(/[\r\n\0]/.test(line)||new TextEncoder().encode(line).length>511)throw new Error('命令必须为单行且不超过 511 字节');
     requestQueue.push({line,multiline,timeout,lines:[],resolve,reject,started:false});
     pumpRequests();
   });
@@ -467,6 +505,7 @@ function pumpRequests(){
 }
 function finishPending(){
   const p=pending;if(!p)return;
+  if(p.lines[0]==='OK ADC SAMPLE')activeAdc=p.line.endsWith(' STOP')?null:p.line.split(' ')[2];
   clearTimeout(p.timer);pending=null;p.resolve(p.lines);
   queueMicrotask(pumpRequests);
 }
@@ -474,7 +513,7 @@ function acceptResponse(line){
   const p=pending;if(!p)return;
   if(/^(OK|ERR) /.test(line)){
     const words=p.line.trim().toUpperCase().split(/\s+/);
-    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG)$/.test(words[0])?words.slice(0,2).join(' '):words[0];
+    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|WLED)$/.test(words[0])?words.slice(0,2).join(' '):words[0];
     const body=line.replace(/^(OK|ERR) /,'');
     if(body!==key&&!body.startsWith(key+' ')&&!line.startsWith('ERR LINE '))return;
     p.started=true;p.lines.push(line);
@@ -494,24 +533,23 @@ async function sendCmd(idx){
     line=c.build(v);
     addLog('tx','> '+line);
     const r=await sendCommand(line,{multiline:!!c.multiline});
-    showOut(idx,line,r.join('\n'),r[0]&&r[0].startsWith('ERR'));
+    showOut(idx,line,r.join('\n'),r[0].startsWith('ERR'));
+    if(['OK BIN','OK RESET','OK BOOTLOADER'].includes(r[0]))await disconnect();
   }catch(e){showOut(idx,line||'',e.message,true);}
 }
-async function sendExtra(idx,label){
+async function sendExtra(idx){
   const c=CMDS[idx];
   if(!requireConn())return;
   let line='';
   try{
-    const v={};c.params.forEach((p,j)=>{v['p'+j]=readParam(idx,j,p);});
-    const e=(c.extra||[]).find(x=>x.label===label);
-    line=e.build(v);
+    line=c.extra[0].build({p0:activeAdc||$('p_'+idx+'_0').value});
     addLog('tx','> '+line);
     const r=await sendCommand(line,{multiline:!!c.multiline});
     showOut(idx,line,r.join('\n'),r[0]&&r[0].startsWith('ERR'));
   }catch(e){showOut(idx,line||'',e.message,true);}
 }
 
-render();
+render();controls();
 </script>
 </body>
 </html>

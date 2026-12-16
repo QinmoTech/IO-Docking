@@ -9,6 +9,8 @@
  */
 
 #include "iodock.h"
+#include <algorithm>
+#include <future>
 #include <iostream>
 #include <thread>
 #include <chrono>
@@ -155,7 +157,7 @@ int main(int argc, char* argv[]) {
     std::this_thread::sleep_for(2s);
     
     // 设置相位偏移
-    std::cout << "PWM2 相对 PWM1 相位滞后 90°..." << std::endl;
+    std::cout << "PWM2 相对 PWM1 相位提前 90°..." << std::endl;
     dock.pwmSetPhase(PWMChannel::PWM2, PWMChannel::PWM1, 90);
     std::this_thread::sleep_for(2s);
     
@@ -292,11 +294,24 @@ int main(int argc, char* argv[]) {
     std::cout << "  温度: " << temp << " °C" << std::endl;
     
     // 连续采样示例
-    std::cout << "\n启动 ADC0 连续采样: 100Hz, 1秒..." << std::endl;
-    dock.adcStartSample(ADCChannel::ADC0, 100, 1000);
-    std::cout << "（采样数据会通过 DATA 事件上报）" << std::endl;
-    std::this_thread::sleep_for(1500ms);
-    
+    size_t samples = 0;
+    std::promise<void> finished;
+    dock.onEvent([&](const std::string& event, const std::string& data) {
+        if (event == "DATA" && data.rfind("ADC0 ", 0) == 0) {
+            samples += 1 + std::count(data.begin(), data.end(), ',');
+        } else if (event == "DATA_END" && data == "ADC0") {
+            finished.set_value();
+        }
+    });
+    std::cout << "\n启动 ADC0 连续采样，1000 Hz，1 秒..." << std::endl;
+    dock.startEventListener();
+    dock.adcStartSample(ADCChannel::ADC0, 1000);
+    if (finished.get_future().wait_for(3s) == std::future_status::timeout)
+        std::cerr << "等待 ADC0 采样结束超时" << std::endl;
+    dock.stopEventListener();
+    dock.onEvent(nullptr);
+    std::cout << "ADC0 实收 " << samples << " / 1000 点" << std::endl;
+
     // 设置阈值事件
     std::cout << "\n设置 ADC0 阈值事件: 1000mV ~ 2000mV..." << std::endl;
     dock.adcThreshold(ADCChannel::ADC0, 1000, 2000, true);

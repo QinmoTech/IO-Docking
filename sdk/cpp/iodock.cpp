@@ -480,8 +480,8 @@ void IODock::pwmTick(PWMChannel ch, uint32_t freqHz) {
     sendCommand("PWM TICK " + channelName(ch) + " " + std::to_string(freqHz));
 }
 
-void IODock::pwmTickOff(PWMChannel ch) {
-    sendCommand("PWM TICK " + channelName(ch) + " OFF");
+void IODock::pwmTickOff(PWMChannel /*ch*/) {
+    sendCommand("PWM TICK OFF");
 }
 
 // ---------- UART 控制 ----------
@@ -673,12 +673,10 @@ std::vector<ADCReading> IODock::adcReadAll() {
 }
 
 void IODock::adcStartSample(ADCChannel ch, uint32_t rateHz, uint32_t durationMs) {
-    std::string cmd = "ADC SAMPLE " + channelName(ch) + " " + 
-                      std::to_string(rateHz);
-    if (durationMs > 0) {
-        cmd += " " + std::to_string(durationMs);
-    }
-    sendCommand(cmd);
+    if (rateHz < 1000 || rateHz > 500000 || durationMs < 1 || durationMs > 1000000)
+        throw std::invalid_argument("ADC sampling requires 1000-500000 Hz and 1-1000000 ms");
+    sendCommand("ADC SAMPLE " + channelName(ch) + " " + std::to_string(rateHz) +
+                " " + std::to_string(durationMs));
 }
 
 void IODock::adcStopSample(ADCChannel ch) {

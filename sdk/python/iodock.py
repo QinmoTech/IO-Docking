@@ -464,7 +464,7 @@ class IODock:
         
         Args:
             ch: 通道名称（PWM1-PWM4）
-            freq_hz: 频率（Hz）
+            freq_hz: 硬件 PWM 频率（Hz）。1 Hz 方波请调用 pwm_tick(ch, 1)。
             duty: 占空比（0-100 百分比 或 0-65535 原始值）
         """
         self.send_command(f"PWM CFG {ch} {freq_hz} {duty}")
@@ -475,7 +475,7 @@ class IODock:
         
         Args:
             ch: 通道名称
-            freq_hz: 频率（Hz）
+            freq_hz: 硬件 PWM 频率（Hz）。1 Hz 方波请调用 pwm_tick(ch, 1)。
         """
         self.send_command(f"PWM FREQ {ch} {freq_hz}")
     
@@ -523,7 +523,7 @@ class IODock:
     
     def pwm_read(self, ch: str) -> PWMConfig:
         """
-        读取 PWM 配置
+        读取 PWM 配置，低频 TICK 运行时返回硬件基频
         
         Args:
             ch: 通道名称
@@ -579,13 +579,13 @@ class IODock:
         
         Args:
             ch: 通道名称
-            freq_hz: 频率（低于 7.45Hz 时软件模拟输出）
+            freq_hz: 频率（Hz），例如 1 Hz 输出占空比为 50% 的方波
         """
         self.send_command(f"PWM TICK {ch} {freq_hz}")
     
     def pwm_tick_off(self, ch: str):
         """
-        关闭全局 PWM 定时回调（ch 参数保留用于兼容）
+        关闭全局回调并恢复基频输出（ch 参数保留用于兼容）。停止输出请调用 pwm_stop。
         
         Args:
             ch: 通道名称
@@ -897,11 +897,11 @@ class IODock:
         
         Args:
             ch: 通道名称
-            rate_hz: 采样率（Hz）
+            rate_hz: 采样率（1000–500000 Hz）
             duration_ms: 持续时间（毫秒，1..1000000，默认1000）
         """
-        if not 1 <= duration_ms <= 1000000 or not 1 <= rate_hz <= 500000:
-            raise ValueError("采样率须为1..500000，时长须为1..1000000毫秒")
+        if not 1 <= duration_ms <= 1000000 or not 1000 <= rate_hz <= 500000:
+            raise ValueError("采样率须为1000..500000，时长须为1..1000000毫秒")
         cmd = f"ADC SAMPLE {ch} {rate_hz} {duration_ms}"
         self.send_command(cmd)
     
@@ -1009,7 +1009,7 @@ class IODock:
         with self._state_lock:
             self._event_callback = callback
 
-    def on_data(self, callback: Callable[[str, str], None]):
+    def on_data(self, callback: Optional[Callable[[str, str], None]]):
         """注册数据回调，不受事件监听开关影响。
 
         DATA ADC0 ... -> callback("ADC0", "...")；
