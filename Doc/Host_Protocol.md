@@ -643,10 +643,9 @@ ADC 数据流:`TYPE=DATA, OP=0x62, [count:u16][raw...:u16×count]`;结束:`TYPE=
 
 ### 11.7 高速流与吞吐边界
 
-- 二进制模式用 4KB 大帧 + DMA,摊薄 CDC 开销,持续吞吐可逼近 ~900KB/s;
-- **ADC 全速 500ksps × 2B ≈ 1MB/s,仍超出 CDC 实际上限**。对策:降采样率、用 8 位右移模式(FCS.SHIFT)或分通道轮询;以 ≤300ksps 单通道(≈600KB/s)为安全线;
-- UART 透传 115200bps(≈11.5KB/s)乃至 921600bps(≈92KB/s)均远低于上限,无压力;
-- 分片帧(FLAGS.bit0)用于单帧超上限的传输,接收方按 SEQ + 片序重组。
+工具版的 ADC 软件环形缓冲区有 8,192 个位置。二进制流每帧最多传输 128 个 16 位样本，客户端应持续读取，核对 `DATA_END` 中的实收数和 `EVT ADC_OVERRUN` 给出的缺失下界。文本模式下，网页也会核对采样计划和实际收到的点数。
+
+在 4 MiB RP2040 上加载工具版外设 SRAM 测试程序，通过 Windows USB 串口实测二进制回传。100 kSPS 连续 5 秒收齐 500,000 点，250 kSPS 持续 200 ms 收齐 50,000 点，500 kSPS 持续 10 ms 和 25 ms 均收齐预期点数。500 kSPS 在 50、100 和 200 ms 窗口出现丢样。实际吞吐受主机、传输方式和并发任务影响。网页的「高速短采」预设为 500 kSPS、10 ms，共 5,000 点。
 
 ### 11.8 上位机封装示例(Python)
 
@@ -710,7 +709,7 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 
 ### 12.1 连接与能力发现
 
-工具版 v0.3.0-beta.1 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
+工具版 v0.3.0-beta.2 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
 
 ```text
  flash_mib=16 dap=2 la=6 la_max=65536 py=16384 py_store=1
@@ -731,11 +730,16 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 | 文本命令 | 说明 |
 | --- | --- |
 | `LA START <rate> <depth> <trigger> <channel> <timeout_ms>` | 请求采样率 10,000–24,000,000 Hz，深度 4–65,536 点且为 4 的倍数。触发可选 `NOW`、`RISE`、`FALL`、`HIGH`、`LOW`。通道 1–6，等待上限 10–60,000 ms。立即触发时仍需提供最后两个参数。 |
-| `LA STAT` | 返回 `state`、`rate` 和 `samples`。`rate` 为根据实际 PIO 分频换算的采样率，测量和导出时使用此值。状态为 `IDLE`、`WAIT`、`RUN`、`DONE`、`TIMEOUT` 或 `STOPPED`。 |
+| `LA STAT` | 返回 `state`、`rate`、`samples`、采集编号 `id` 和快速读取上限 `pack`。`rate` 为根据实际 PIO 分频换算的采样率，测量和导出时使用此值。状态为 `IDLE`、`WAIT`、`RUN`、`DONE`、`TIMEOUT`、`STOPPED` 或 `OVERRUN`。采集期间检测到 PIO 接收阻塞时返回 `OVERRUN`，请降低采样率后重试。 |
 | `LA READ <offset> <count>` | `DONE` 后按点读取。偏移从 0 开始，每次 1–192 点，响应提供 `offset` 与 `hex`。每字节低六位从 bit 0 到 bit 5 对应 IO1–IO6。 |
-| `LA STOP` | 停止等待或采集并恢复原引脚配置。 |
+| `LA PACK <offset> <count>` | `DONE` 后按点读取，每次 1–1,024 点。返回 `id`、`offset`、`crc` 和 `data`。 |
+| `LA STOP` | 停止等待或采集并恢复原引脚配置。网页会话断开时，固件也会结束该会话的采集。 |
 
 例如发送 `LA START 10000 65536 RISE 1 10000`，等待 IO1 上升沿，采集约 6.55 秒。轮询 `LA STAT`，收到 `state=DONE` 后从 `LA READ 0 192` 开始读取。采样缓存与 MicroPython 堆复用，运行脚本前请先读完波形。
+
+工具版 beta.2 的 `LA STAT` 包含 `pack=1024`。`LA PACK` 每个样本对应一个 ASCII 字符，使用低六位数值直接索引 `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/`，从 0 开始，逐点编码，无填充。`crc` 为八位十六进制 CRC-32，覆盖 `data` 字段值的 ASCII 字节，与 `zlib.crc32` 一致。每段应核对采集编号、偏移、长度与校验值。65,536 点需要 64 次 `LA PACK`。旧固件缺少 `pack` 时使用 `LA READ`。
+
+网页在本地执行 UART、Modbus RTU、I²C、SPI、1-Wire、WS2812、NEC 红外和 PWM 分析。点击结果行可定位波形，导出的结果表用从 0 开始的样本序号，`end_exclusive` 表示结束点的下一位置。原始波形 CSV 的表头为 `time_s,IO1,IO2,IO3,IO4,IO5,IO6`，第一点时间为零，后续采样等间隔，最多 65,536 行数据。
 
 ### 12.3 MicroPython 脚本与脱机运行
 

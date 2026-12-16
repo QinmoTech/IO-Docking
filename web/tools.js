@@ -53,6 +53,8 @@
   function controls() {
     const locked = !!busy || isScriptRunning() || isProbeConnected();
     $('laStart').disabled = !supports('la') || locked;
+    $('laImport').disabled = $('laPreset').disabled = $('laProtocol').disabled = busy === 'la';
+    $('decodeFields').inert = busy === 'la';
     $('laStop').disabled = !supports('la') || busy !== 'la';
     for (const id of ['laRate','laDepth','laTrigger','laPin','laTimeout']) {
       $(id).disabled = busy === 'la' || (['laPin','laTimeout'].includes(id) && $('laTrigger').value === 'NOW');
@@ -60,7 +62,8 @@
     const offline = supports('py') && (board.py_store === '1' || (board.py_store == null && board.flash_mib === '16'));
     const codeLength = encoder.encode($('pySource').value).length;
     const invalid = !codeLength || codeLength > Number(board?.py || 16384);
-    text('pySize', `${codeLength.toLocaleString()} / 16,384 B`);
+    text('pySize', `${codeLength.toLocaleString()} / ${Number(board?.py || 16384).toLocaleString()} B`);
+    $('pySize').toggleAttribute('data-error', invalid);
     $('pyRun').disabled = !supports('py') || locked || invalid;
     $('pyStop').disabled = !isScriptRunning() || !!busy;
     $('pySource').readOnly = busy === 'py';
@@ -69,12 +72,21 @@
     $('pyRead').disabled = !offline || !!busy || !(py.saved > 0);
     $('pyAuto').disabled = $('pyErase').disabled = !offline || locked || !(py.saved > 0);
     text('pyAuto', py.auto === '1' ? '关闭开机运行' : '启用开机运行');
-    text('pyStored', py.saved > 0 ? `${py.saved} B · 开机运行${py.auto === '1' ? '已开启' : '已关闭'}` : '未保存脚本');
-    text('pyHint', unsupported('py') || (!offline ? '当前板卡仅支持临时运行，请检查 Flash 容量。' : '保存后可启用开机运行。启用后，每次上电都会执行已保存的脚本。'));
+    text('pyStored', !py.state ? '—' : py.saved > 0 ? `${py.saved} B · 开机运行${py.auto === '1' ? '已开启' : '已关闭'}` : '未保存脚本');
+    const pyHint = !offline ? '当前板卡仅支持临时运行，请检查 Flash 容量。'
+      : py.auto === '1' ? '每次上电都会执行已保存的脚本。'
+      : py.saved > 0 ? '点击「启用开机运行」后，板卡上电时会自动执行已保存的脚本。'
+      : '先将脚本保存到板卡，再启用开机运行。';
+    text('pyHint', unsupported('py') || pyHint);
     $('dapOff').disabled = !isProbeConnected() || !!busy;
     $('dapRefresh').disabled = !supports('dap') || !!busy;
     text('dapHint', unsupported('dap') || '调试器使用独立的 USB 接口。此处可查看会话状态。');
     if (!supports('la')) setStatus('laStatus', unsupported('la'));
+    else if (!busy && (isScriptRunning() || isProbeConnected())) {
+      setStatus('laStatus', isScriptRunning() ? '请先停止 MicroPython 脚本' : '请先结束 SWD 调试');
+    } else if (!busy && !$('laStatus').hasAttribute('data-error') && $('laStatus').textContent.startsWith('请先')) {
+      setStatus('laStatus', '就绪');
+    }
     if (!supports('py')) setStatus('pyStatus', unsupported('py'));
     if (!supports('dap')) setStatus('dapStatus', unsupported('dap'));
   }
@@ -84,13 +96,24 @@
     if (token !== generation) throw new Error('连接已更换');
     return reply;
   }
-  async function readBlocks(group, size, token, progress) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function unpack(reply, offset, count, id) {
+    const block = fields(reply);
+    if (block.id !== id || Number(block.offset) !== offset || block.data?.length !== count ||
+        !/^[a-zA-Z0-9+/]+$/.test(block.data) || crc32(encoder.encode(block.data)) !== block.crc?.toLowerCase()) {
+      throw Error('波形分段校验失败，请重新采集');
+    }
+    return Uint8Array.from(block.data, ch => alphabet.indexOf(ch));
+  }
+  async function readBlocks(group, size, token, progress, info) {
     const buffer = new Uint8Array(size);
-    for (let pos = 0; pos < size; pos += 192) {
+    const packed = group === 'LA' && info?.pack === '1024' && /^\d+$/.test(info.id);
+    const step = packed ? 1024 : 192;
+    for (let pos = 0; pos < size; pos += step) {
       if (group === 'LA' && stopCapture) return null;
-      const count = Math.min(192, size - pos);
-      const reply = await command(`${group} READ ${pos} ${count}`, token);
-      buffer.set(bytesFrom(reply, pos, count), pos);
+      const count = Math.min(step, size - pos);
+      const reply = await command(`${group} ${packed ? 'PACK' : 'READ'} ${pos} ${count}`, token);
+      buffer.set(packed ? unpack(reply, pos, count, info.id) : bytesFrom(reply, pos, count), pos);
       progress(Math.round((pos + count) * 100 / size));
     }
     return buffer;
@@ -104,8 +127,10 @@
     catch (error) {
       if (token === generation) {
         const id = kind === 'stop' ? 'py' : kind;
-        setStatus(id + 'Status', error.message, true);
-        toast(error.message, 'error');
+        const message = kind === 'la' && error.message.includes('E_BUSY')
+          ? '请先停止占用 IO 的事件、脉冲、灯带、脚本、序列或调试（E_BUSY）' : error.message;
+        setStatus(id + 'Status', message, true);
+        toast(message, 'error');
       }
     } finally {
       if (token === generation) {
@@ -115,16 +140,251 @@
       }
     }
   }
+  const protocol = $('laProtocol');
+  const pageSize = 12;
+  let frames = [], matches = [], page = 0, selected = null;
+  let presetLinked = false, signalNames = [];
+  const presets = {
+    uart:    [2000000, 16384, 'FALL', 'pin', '接 TX 或 RX，按发送端格式设置串口。'],
+    modbus:  [100000, 65536, 'FALL', 'pin', '接收发器逻辑侧，按帧间隔分组并校验 CRC。'],
+    i2c:     [5000000, 32768, 'FALL', 'sda', '自动识别 7 位和 10 位地址。读操作最后一个 NACK 表示主机结束读取。'],
+    spi:     [10000000, 65536, 'FALL', 'cs', '按外设设置模式和字长。无片选时从首个采样沿分组。'],
+    oneWire: [2000000, 65536, 'FALL', 'pin', '标准速率，建议从复位脉冲开始采集。'],
+    ws2812:  [24000000, 65536, 'RISE', 'pin', '800 kHz，按 GRB 顺序接收并显示 RGB 色值。'],
+    nec:     [100000, 16384, 'FALL', 'pin', '接红外接收头的解调输出，支持扩展地址和重复码。'],
+    pwm:     [1000000, 65536, 'NOW', 'pin', '测 1 Hz 请选择 10 kHz、65,536 点。']
+  };
+  const pinNames = ['pin','sda','scl','sck','mosi','miso','cs'];
+  function options() {
+    const result = {protocol:protocol.value};
+    for (const input of $('decodeFields').querySelectorAll('select,input')) {
+      result[input.name] = input.name === 'parity' ? input.value : Number(input.value);
+    }
+    return result;
+  }
+  function applyPreset() {
+    const o = options();
+    if (!o.protocol || busy === 'la') return;
+    presetLinked = true;
+    let [rate, depth, trigger, signal] = presets[o.protocol];
+    if (o.baud) {
+      const rates = Array.from($('laRate').options, opt => Number(opt.value));
+      rate = rates.find(r => r >= o.baud * 10) || rates.at(-1);
+    }
+    if (o.inverted || o.activeHigh) trigger = 'RISE';
+    if (!o[signal]) trigger = 'NOW';
+    $('laRate').value = rate;
+    $('laDepth').value = depth;
+    $('laTrigger').value = trigger;
+    $('laPin').value = o[signal] || 1;
+    updateHint();
+  }
+  function configureProtocol() {
+    const name = protocol.value, fields = $('decodeFields');
+    fields.replaceChildren();
+    $('laPreset').hidden = !name;
+    function field(key, title, choices, value) {
+      const label = document.createElement('label');
+      const input = document.createElement(choices ? 'select' : 'input');
+      if (choices) {
+        for (const item of choices) {
+          const [v, text] = Array.isArray(item) ? item : [item, item];
+          input.add(new Option(text, v));
+        }
+      } else {
+        input.type = 'number';
+        input.setAttribute('list', 'baudOptions');
+        input.min = 1;
+        input.max = 6000000;
+      }
+      input.name = key;
+      input.value = value;
+      label.append(title, input);
+      fields.append(label);
+    }
+    const pins = colors.map((_, i) => [i + 1, `IO${i + 1}`]);
+    const optional = [[0, '无'], ...pins];
+    if (name === 'i2c') {
+      field('sda','SDA', pins, 1);
+      field('scl','SCL', pins, 2);
+    } else if (name === 'spi') {
+      field('sck','SCLK', pins, 1);
+      field('mosi','MOSI', optional, 2);
+      field('miso','MISO', optional, 3);
+      field('cs','CS', optional, 4);
+      field('activeHigh','CS 有效', [[0,'低电平'],[1,'高电平']], 0);
+      field('mode','模式', [0,1,2,3], 0);
+      field('lsb','位序', [[0,'MSB'],[1,'LSB']], 0);
+      field('width','字长', Array.from({length:13}, (_, i) => i + 4), 8);
+    } else if (name) field('pin','数据通道', pins, 1);
+    if (name === 'uart' || name === 'modbus') {
+      field('baud','波特率', null, name === 'uart' ? 115200 : 9600);
+      if (name === 'uart') field('bits','数据位', [5,6,7,8], 8);
+      field('parity','校验', [['N','无'],['O','奇'],['E','偶']], name === 'uart' ? 'N' : 'E');
+      field('stop','停止位', [1,2], 1);
+    }
+    if (['uart','modbus','nec'].includes(name)) field('inverted','极性', [[0,'正常'],[1,'反相']], 0);
+    if (name) applyPreset();
+    else presetLinked = false;
+    decode();
+  }
+  function decode() {
+    const o = options();
+    frames = [];
+    selected = null;
+    signalNames = [];
+    for (const key of pinNames) {
+      if (o[key]) signalNames[o[key] - 1] = key === 'pin' ? 'DATA' : key === 'sck' ? 'SCLK' : key.toUpperCase();
+    }
+    if (o.protocol === 'spi') $('decodeFields').querySelector('[name=activeHigh]').disabled = !o.cs;
+    $('decodeErrors').checked = false;
+    $('decodeSearch').value = '';
+    setStatus('decodeHint', '');
+    if (o.protocol) {
+      $('laMeasure').value = o.pin || o.scl || o.sck;
+      measure();
+      try {
+        if ('baud' in o && (!Number.isInteger(o.baud) || o.baud <= 0 || o.baud > 6000000)) throw Error('波特率范围为 1–6,000,000');
+        frames = DockDecode.analyse(capture, o);
+        if (!capture) text('decodeHint', presets[o.protocol][4]);
+        else if (!frames.length) setStatus('decodeHint', '未找到完整信号，请检查接线、通道和采样窗口。' + presets[o.protocol][4], true);
+        else text('decodeHint', '点击下方结果定位波形，修改解码参数可重新分析本次采集。');
+      } catch (error) { setStatus('decodeHint', error.message, true); }
+    }
+    $('decodePanel').hidden = !frames.length;
+    filterResults();
+    draw();
+  }
+  function filterResults() {
+    const query = $('decodeSearch').value.trim().toLowerCase();
+    const errors = $('decodeErrors').checked;
+    matches = frames.filter(f => (!errors || f.error) && (!query || `${f.type} ${f.value} ${f.error || '正常'}`.toLowerCase().includes(query)));
+    const count = frames.reduce((n, f) => n + Number(!!f.error), 0);
+    text('decodeCount', `${matches.length} / ${frames.length} 条 · ${count} 条异常`);
+    $('decodeCsv').disabled = !matches.length;
+    showPage(0);
+  }
+  function showPage(index) {
+    page = index;
+    const total = Math.ceil(matches.length / pageSize);
+    $('decodePages').hidden = total < 2;
+    $('decodePrev').disabled = page === 0;
+    $('decodeNext').disabled = page + 1 >= total;
+    text('decodePage', `${page + 1} / ${total}`);
+    const rows = $('decodeRows');
+    rows.replaceChildren();
+    if (!matches.length) rows.textContent = '没有符合筛选条件的记录';
+    for (const f of matches.slice(page * pageSize, (page + 1) * pageSize)) {
+      const button = document.createElement('button');
+      button.className = 'decode-row' + (f.error ? ' warning' : '');
+      button.dataset.local = '';
+      button.setAttribute('aria-pressed', f === selected);
+      for (const value of [duration(f.start / capture.rate), f.type, f.value, f.error || '正常']) {
+        const cell = document.createElement('span');
+        cell.textContent = value;
+        button.append(cell);
+      }
+      button.onclick = () => {
+        selected = f;
+        rows.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', false);
+        button.setAttribute('aria-pressed', true);
+        const size = Math.max(32, (f.end - f.start) * 2.5);
+        view(size, (f.start + f.end - size) / 2);
+        $('traces').scrollIntoView({block:'nearest'});
+      };
+      rows.append(button);
+    }
+  }
+  function exportResults() {
+    const csv = ['protocol,start_sample,end_exclusive,start_s,end_s,type,value,error'];
+    for (const f of matches) {
+      const values = [protocol.value, f.start, f.end, (f.start / capture.rate).toFixed(10), (f.end / capture.rate).toFixed(10), f.type, f.value, f.error];
+      csv.push(values.map(v => `"${String(v).replaceAll('"','""')}"`).join(','));
+    }
+    download(`iodock-${protocol.value}.csv`, '\ufeff' + csv.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
+  }
+  function drawFrames(ctx, left, width, height) {
+    const x = sample => Math.max(left, Math.min(left + width, left + (sample - start) * width / span));
+    if (selected) {
+      ctx.fillStyle = '#72dfcd23';
+      ctx.fillRect(x(selected.start), 28, x(selected.end) - x(selected.start), height - 40);
+    }
+    ctx.fillStyle = '#cde3e9';
+    ctx.fillText('解码', 14, 40);
+    let painted = -1;
+    for (const f of frames) {
+      if (f.start >= start + span) break;
+      if (f.end <= start) continue;
+      const a = Math.floor(x(f.start)), b = Math.ceil(x(f.end));
+      if (painted === a && !f.error) continue;
+      painted = a;
+      ctx.fillStyle = f.error ? '#ffaaa5' : f === selected ? '#ffffff' : '#7be5cd';
+      ctx.fillRect(a, 30, Math.max(1, b - a - 2), 20);
+      if (b - a < 27) continue;
+      const label = f.error || f.value;
+      ctx.fillStyle = '#102f3d';
+      const chars = Math.floor((b - a - 8) / 7.3);
+      const short = label.length > chars ? label.slice(0, chars - 1) + '…' : label;
+      ctx.fillText(short, a + 4, 40, b - a - 8);
+    }
+  }
+  function showWave(wave, source) {
+    capture = wave;
+    cursors = [];
+    cursorText();
+    measure();
+    view(wave.data.length, 0);
+    decode();
+    $('laCsv').disabled = $('laVcd').disabled = false;
+    text('laSource', `${source} ${wave.data.length.toLocaleString()} 点`);
+  }
+  async function importWave(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file || busy === 'la') return;
+    try {
+      if (file.size > 3 * 1024 * 1024) throw Error('波形文件过大');
+      const lines = (await file.text()).trim().split(/\r?\n/);
+      if (lines.shift() !== 'time_s,IO1,IO2,IO3,IO4,IO5,IO6' || lines.length < 4 || lines.length > 65536) throw Error('请选择 IO Dock 导出的六通道波形 CSV');
+      const data = new Uint8Array(lines.length);
+      const interval = Number(lines.at(-1).split(',')[0]) / (data.length - 1);
+      const rate = Math.round(1 / interval);
+      if (!(rate >= 9999 && rate <= 24000000)) throw Error('CSV 采样率超出范围');
+      lines.forEach((line, i) => {
+        const fields = line.split(',');
+        if (!/^\d+(?:\.\d+)?(?:,[01]){6}$/.test(line) || Math.abs(Number(fields[0]) - i * interval) > 1.1e-10) throw Error(`CSV 第 ${i + 2} 行数据或时间间隔有误`);
+        for (let j = 1; j <= 6; j++) data[i] |= Number(fields[j]) << (j - 1);
+      });
+      if (busy === 'la') return;
+      showWave({data, rate}, '已导入');
+      if (supports('la')) setStatus('laStatus', '就绪');
+    } catch (error) { toast(error.message, 'error'); }
+  }
+  protocol.onchange = configureProtocol;
+  $('decodeFields').onchange = e => {
+    if (presetLinked && [...pinNames, 'inverted', 'activeHigh', 'baud'].includes(e.target.name)) applyPreset();
+    decode();
+  };
+  $('laPreset').onclick = applyPreset;
+  $('decodeErrors').onchange = $('decodeSearch').oninput = filterResults;
+  $('decodeNext').onclick = () => showPage(page + 1);
+  $('decodePrev').onclick = () => showPage(page - 1);
+  $('decodeCsv').onclick = exportResults;
+  $('laImport').onclick = () => $('laFile').click();
+  $('laFile').onchange = importWave;
+
   function updateHint() {
     const time = duration(Number($('laDepth').value) / Number($('laRate').value));
-    text('laHint', `预计窗口 ${time} · IO1–IO6 同步输入，采集结束后恢复引脚。测 1 Hz 可选 10 kHz、65,536 点。`);
+    text('laHint', `下次采集 ${time} · 信号接 IO1–IO6 并共地，采集结束后恢复引脚。`);
     controls();
   }
   function measure() {
     if (!capture) return;
     const {data, rate} = capture;
     const bit = 1 << $('laMeasure').selectedIndex;
-    let rise = -1, fall = -1, total = 0, high = 0, periods = 0;
+    const triggered = capture.trigger === 'RISE' && capture.channel === Number($('laMeasure').value);
+    let rise = triggered && (data[0] & bit) ? 0 : -1;
+    let fall = -1, total = 0, high = 0, periods = 0;
     for (let i = 1; i < data.length; i++) {
       if (!((data[i-1] ^ data[i]) & bit)) continue;
       if (data[i] & bit) {
@@ -136,7 +396,7 @@
         rise = i;
       } else fall = i;
     }
-    text('laMetrics', periods ? `${frequency(rate * periods / total)} · 高电平 ${duration(high / periods / rate)} · 占空比 ${(100 * high / total).toFixed(2)}%` : '完整周期不足，请扩大采集窗口');
+    text('laMetrics', periods ? `平均 ${frequency(rate * periods / total)} · 高电平 ${duration(high / periods / rate)} · 占空比 ${(100 * high / total).toFixed(2)}%` : '完整周期不足，请扩大采集窗口');
   }
   function draw() {
     const canvas = $('traces'), w = canvas.clientWidth, h = canvas.clientHeight;
@@ -147,7 +407,8 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(ratio, ratio);
     const left = 56, width = w - left - 18, divisions = Math.max(2, Math.floor(width / 100));
-    const lane = (h - 36) / 6;
+    const top = frames.length ? 56 : 28;
+    const lane = (h - top - 8) / 6;
     ctx.font = '12px Consolas, monospace';
     ctx.textBaseline = 'middle';
     for (let i = 0; i <= divisions; i++) {
@@ -159,10 +420,13 @@
       if (capture) ctx.fillText(duration((start + span*i/divisions)/capture.rate), x, 16);
     }
     ctx.textAlign = 'left';
+    if (frames.length) drawFrames(ctx, left, width, h);
     colors.forEach((color, ch) => {
-      const y = 28 + ch * lane;
+      const y = top + ch * lane;
       ctx.fillStyle = color;
-      ctx.fillText(`IO${ch+1}`, 14, y+lane/2);
+      const signal = signalNames[ch];
+      ctx.fillText(`IO${ch+1}`, 14, y + lane/2 - (signal ? 7 : 0));
+      if (signal) ctx.fillText(signal, 14, y + lane/2 + 8);
       ctx.fillStyle = '#254650';
       ctx.fillRect(left, y, width, 1);
       if (!capture) return;
@@ -198,7 +462,7 @@
       const x = left + (p - start) * width / span;
       ctx.fillStyle = i ? '#ffce75' : '#f5ffff';
       ctx.fillRect(x, 28, 1, h-40);
-      ctx.fillText(i ? 'B' : 'A', x+3, 36);
+      ctx.fillText(i ? 'B' : 'A', x+3, top+8);
     });
   }
   function view(size, pos) {
@@ -210,7 +474,7 @@
     $('laPan').disabled = span === capture.data.length;
     $('zoomIn').disabled = span <= 16;
     $('zoomFit').disabled = $('zoomOut').disabled = span === capture.data.length;
-    text('laWindow', `${duration(span / capture.rate)} · ${frequency(capture.rate)}`);
+    text('laWindow', `视窗 ${duration(span / capture.rate)} · ${frequency(capture.rate)}`);
     draw();
   }
   const pointer = e => Math.max(0, Math.min(1, (e.offsetX - 56) / ($('traces').clientWidth-74)));
@@ -250,12 +514,14 @@
     stopCapture = false;
     const trigger = $('laTrigger').value, depth = Number($('laDepth').value);
     const timeout = trigger === 'NOW' ? 10000 : numberValue('laTimeout') * 1000;
+    setStatus('laStatus', '正在启动…');
     await command(`LA START ${$('laRate').value} ${depth} ${trigger} ${$('laPin').value} ${timeout}`, token);
     let info;
     do {
       if (stopCapture) break;
       info = fields(await command('LA STAT', token));
       if (info.state === 'DONE') break;
+      if (info.state === 'OVERRUN') throw new Error('采样中断，请降低采样率后重试');
       if (info.state === 'TIMEOUT') throw new Error('触发或采集超时，请检查信号');
       if (!['RUN','WAIT'].includes(info.state)) throw new Error('采集已终止');
       setStatus('laStatus', info.state === 'WAIT' ? '等待触发…' : '正在采集…');
@@ -264,20 +530,15 @@
     let data;
     if (!stopCapture) {
       if (Number(info.samples) !== depth || !(Number(info.rate) > 0)) throw new Error('采样参数返回异常');
-      data = await readBlocks('LA', depth, token, p => setStatus('laStatus', `读取波形 ${p}%`));
+      data = await readBlocks('LA', depth, token, p => setStatus('laStatus', `读取波形 ${p}%`), info);
     }
     if (stopCapture) {
       await command('LA STOP', token);
       setStatus('laStatus', '采集已停止');
       return;
     }
-    capture = {data, rate: Number(info.rate)};
-    cursors = [];
-    cursorText();
-    measure();
-    view(depth, 0);
-    $('laCsv').disabled = $('laVcd').disabled = false;
-    setStatus('laStatus', `已采集 ${depth.toLocaleString()} 点 · ${duration(depth/capture.rate)}`);
+    showWave({data, rate:Number(info.rate), trigger, channel:Number($('laPin').value)}, '已采集');
+    setStatus('laStatus', `已采集 ${depth.toLocaleString()} 点 · ${duration(depth / capture.rate)}`);
   }
 
   function resetLog() {
@@ -390,7 +651,10 @@
     for (let i = 1; i <= 6; i++) $(id).add(new Option('IO'+i, String(i)));
   }
   for (const id of ['zoomIn','zoomOut','zoomFit','laCsv','laVcd','laPan']) $(id).disabled = true;
-  for (const id of ['laTrigger','laDepth','laRate']) $(id).onchange = updateHint;
+  for (const id of ['laTrigger','laDepth','laRate','laPin']) $(id).onchange = () => {
+    presetLinked = false;
+    updateHint();
+  };
   $('laStart').onclick = () => operate('la', acquire);
   $('laStop').onclick = () => { stopCapture = true; };
   $('laMeasure').onchange = measure;
@@ -414,6 +678,11 @@
   $('laVcd').onclick = () => exportWave(true);
   $('pySource').oninput = controls;
   $('pySource').onkeydown = e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (!e.repeat) $('pyRun').click();
+      return;
+    }
     if (e.key !== 'Tab' || e.shiftKey || e.target.readOnly) return;
     e.preventDefault();
     e.target.setRangeText('    ', e.target.selectionStart, e.target.selectionEnd, 'end');

@@ -89,6 +89,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 #wledCard.unsupported .row{display:none}
 #tab-io .log{height:144px}
 #i2cManualResult{margin-bottom:14px}
+.adc-presets{align-items:center}
+.adc-presets .btn[aria-pressed=true]{background:var(--primary-soft);color:var(--primary);border-color:#8dcac5}
+#adcPlan{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 #adcLoss:not(:empty){margin-top:8px;padding:8px 10px;border-radius:8px;color:var(--coral);background:var(--coral-soft)}
 #adcStreamState.loss{color:var(--coral);background:var(--coral-soft)}
 #tab-adc .stream .ctl label{min-width:auto}
@@ -562,7 +565,13 @@ select,input{max-width:100%}
           <button class="btn mint sm" id="adcStart" onclick="action(adcStreamStart())">开始</button>
           <button class="btn coral sm" id="adcStop" onclick="action(adcStreamStop())">停止</button>
         </div>
-        <p class="note" id="adcRateHint" hidden>高速连续采样可能超过 USB 文本传输能力。采样结束后请核对实收点数。</p>
+        <div class="row adc-presets">
+          <button class="btn sm ghost" data-local data-rate="1000" data-ms="3000">慢速观察</button>
+          <button class="btn sm ghost" data-local data-rate="10000" data-ms="1000">常规采样</button>
+          <button class="btn sm ghost" data-local data-rate="500000" data-ms="10">高速短采</button>
+          <output id="adcPlan"></output>
+        </div>
+        <p class="note" id="adcRateHint" hidden>高速回传可能丢样。可选「高速短采」缩短窗口，结束后核对实收点数。</p>
         <div class="chart-box">
           <canvas id="adcChart" width="800" height="160"></canvas>
           <div class="chart-legend"><span id="adcChartInfo">等待采样…</span><span>最近 300 点 · mV</span></div>
@@ -623,7 +632,21 @@ select,input{max-width:100%}
   <!-- ================= Logic analyser ================= -->
   <section class="tab-pane dock-tools" id="tab-la">
     <div class="card">
-      <div class="tool-title"><h3>六通道逻辑分析仪</h3><span id="laStatus" role="status"></span></div>
+      <div class="tool-title">
+        <h3>六通道逻辑分析仪</h3><span id="laStatus" role="status"></span>
+        <button class="btn sm ghost" id="laImport" data-local>打开波形 CSV</button>
+        <input type="file" id="laFile" accept=".csv,text/csv" hidden>
+      </div>
+      <div class="acquire decode-options">
+        <label>协议解码<select id="laProtocol">
+          <option value="">仅波形</option><option value="uart">UART</option><option value="modbus">Modbus RTU</option>
+          <option value="i2c">I²C</option><option value="spi">SPI</option><option value="oneWire">1-Wire</option>
+          <option value="ws2812">WS2812</option><option value="nec">NEC 红外</option><option value="pwm">PWM</option>
+        </select></label>
+        <div id="decodeFields"></div>
+        <datalist id="baudOptions"><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option><option>460800</option><option>921600</option><option>1000000</option></datalist>
+        <button class="btn sm" id="laPreset" data-local hidden>推荐采样</button>
+      </div>
       <div class="acquire">
         <label>采样率<select id="laRate"><option value="10000">10 kHz</option><option value="100000">100 kHz</option><option value="1000000" selected>1 MHz</option><option value="2000000">2 MHz</option><option value="5000000">5 MHz</option><option value="10000000">10 MHz</option><option value="24000000">24 MHz</option></select></label>
         <label>采样点数<select id="laDepth"><option>1024</option><option>4096</option><option selected>16384</option><option>32768</option><option>65536</option></select></label>
@@ -634,6 +657,7 @@ select,input{max-width:100%}
         <button class="btn coral" id="laStop">停止</button>
       </div>
       <div class="tool-note" id="laHint"></div>
+      <div id="decodeHint" class="tool-note" role="status"></div>
       <div class="trace-panel">
         <canvas id="traces" aria-label="IO1 至 IO6 数字波形，单击放置时间游标"></canvas>
         <div class="trace-nav">
@@ -641,13 +665,29 @@ select,input{max-width:100%}
           <button class="btn sm ghost" id="zoomIn" data-local aria-label="放大">＋</button>
           <button class="btn sm ghost" id="zoomFit" data-local>全览</button>
           <input type="range" id="laPan" min="0" max="0" value="0" aria-label="平移波形">
-          <span id="laWindow"></span>
+          <span id="laWindow"></span><span id="laSource"></span>
         </div>
       </div>
-      <div class="trace-values"><label>测量通道 <select id="laMeasure"></select></label><output id="laMetrics">等待波形</output>
+      <div class="trace-values"><label>周期测量 <select id="laMeasure"></select></label><output id="laMetrics">等待波形</output>
         <div class="tool-actions"><button class="btn sm ghost" id="laCsv" data-local>导出 CSV</button><button class="btn sm ghost" id="laVcd" data-local>导出 VCD</button></div>
       </div>
       <div class="tool-note" id="laCursors">在波形上依次单击，测量 A、B 两点的时间差。滚轮可缩放。</div>
+      <div id="decodePanel" hidden>
+        <div class="trace-values">
+          <h3>解码结果</h3><span id="decodeCount" aria-live="polite"></span>
+          <div class="tool-actions">
+            <input type="text" id="decodeSearch" aria-label="搜索解码结果" placeholder="搜索地址、数据或状态">
+            <label><input type="checkbox" id="decodeErrors"> 仅异常</label>
+            <button class="btn sm ghost" id="decodeCsv" data-local>导出结果 CSV</button>
+          </div>
+        </div>
+        <div class="decode-heading"><span>起始时间</span><span>类型</span><span>数据</span><span>状态</span></div>
+        <div id="decodeRows"></div>
+        <div class="tool-actions" id="decodePages">
+          <button class="btn sm ghost" id="decodePrev" data-local>上一页</button>
+          <span id="decodePage"></span><button class="btn sm ghost" id="decodeNext" data-local>下一页</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -663,7 +703,7 @@ for i in range(5):
     print(i, sensor.read(), temperature())
     sleep_ms(500)</textarea>
         <div class="row">
-          <button class="btn primary" id="pyRun">运行</button><button class="btn coral" id="pyStop">停止</button>
+          <button class="btn primary" id="pyRun" title="Ctrl + Enter 运行">运行</button><button class="btn coral" id="pyStop">停止</button>
           <button class="btn ghost" id="pyImport" data-local>打开文件</button><input type="file" id="pyFile" accept=".py,.txt" hidden>
           <button class="btn ghost" id="pyExport" data-local>下载脚本</button>
         </div>
@@ -784,7 +824,7 @@ print(ADC(0).voltage(), temperature())</pre></details>
       </div>
       <div class="card">
         <h3>烧录固件</h3>
-        <div class="desc">① 先在有网络时下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-16m-0.3.0-beta.1.uf2" download>16 MiB 工具版</a> 或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
+        <div class="desc">① 先在有网络时下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-16m-0.3.0-beta.2.uf2" download>16 MiB 工具版</a> 或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
         <div class="desc">② 点击「进入烧写模式」，把下载的 UF2 拖入 RPI-RP2，等待板卡重启。</div>
         <button class="btn coral sm" style="width:100%;margin-top:8px" onclick="action(sysRestart(true))">进入烧写模式</button>
       </div>
@@ -2887,15 +2927,30 @@ async function adcTemp(){
   showResult('adcAllResult','芯片温度 '+reply.slice('OK ADC TEMP '.length).replace(/C$/,' °C'),'ok');
 }
 const chart={buf:[],total:0,expected:0,lost:0,channel:null,busy:false,frame:0};
-$('adcStreamRate').addEventListener('input',()=>{
-  $('adcRateHint').hidden=!($('adcStreamRate').valueAsNumber>100000);
-});
+function updateAdcPlan(){
+  const rate=$('adcStreamRate').valueAsNumber, ms=$('adcStreamMs').valueAsNumber;
+  const valid=Number.isInteger(rate)&&rate>=1000&&rate<=500000&&Number.isInteger(ms)&&ms>=1&&ms<=1000000;
+  $('adcPlan').textContent=valid?`预计 ${Math.floor(rate*ms/1000).toLocaleString()} 点`:'';
+  $('adcRateHint').hidden=!(rate>100000);
+  for(const button of document.querySelectorAll('.adc-presets button')){
+    button.setAttribute('aria-pressed',rate===Number(button.dataset.rate)&&ms===Number(button.dataset.ms));
+  }
+}
+for(const id of ['adcStreamRate','adcStreamMs'])$(id).addEventListener('input',updateAdcPlan);
+for(const button of document.querySelectorAll('.adc-presets button')){
+  button.onclick=()=>{
+    $('adcStreamRate').value=button.dataset.rate;
+    $('adcStreamMs').value=button.dataset.ms;
+    updateAdcPlan();
+  };
+}
+updateAdcPlan();
 function updateAdcControls(){
   const locked=!conn||connecting||chart.busy;
   const active=!!chart.channel;
   $('adcStart').disabled=locked||active;
   $('adcStop').disabled=locked||!active;
-  for(const input of document.querySelectorAll('.stream input,.stream select'))input.disabled=chart.busy||active;
+  for(const input of document.querySelectorAll('.stream input,.stream select,.adc-presets button'))input.disabled=chart.busy||active;
   for(const button of document.querySelectorAll('#tab-adc .card:first-child button'))button.disabled=locked||active;
 }
 function resetChart(){
@@ -3105,6 +3160,7 @@ window.addEventListener('resize',()=>{
   if($('tab-i2c').classList.contains('active'))i2cDraw();
 });
 </script>
+<script src="decoders.js"></script>
 <script src="tools.js"></script>
 <script>
 if(window.dockUsb){

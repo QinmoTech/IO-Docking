@@ -37,3 +37,30 @@
 .dap-steps li{margin-bottom:12px;padding-left:3px}
 #dapPackets{font-variant-numeric:tabular-nums;margin-top:22px}
 @media(max-width:800px){.tabs{display:flex;flex-wrap:wrap;gap:2px}.py-grid{grid-template-columns:1fr}.dock-tools .card{padding:14px}.acquire label{flex-basis:40%}.tool-actions{margin-left:0}.tabs .tab{padding:9px 10px}#traces{height:300px}.trace-values{gap:8px}#laWindow{width:100%;text-align:center}}
+
+#tab-la [hidden]{display:none}
+.decode-options{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.decode-options>label{flex:0 1 148px}
+#decodeFields{display:contents}
+#decodeFields label{flex:1 0 88px;max-width:155px}
+#tab-la .tool-title{justify-content:flex-start}
+#laImport{margin-left:auto}
+#laSource{border-left:1px solid #52707a;padding-left:10px}
+#pySize[data-error]{color:var(--coral)}
+#decodeFields[inert]{opacity:.6}
+#decodeHint:not(:empty){margin-top:6px;color:var(--primary)}
+#decodeHint[data-error]:not(:empty),.decode-row.warning span:last-child{color:var(--coral)}
+#decodePanel{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+#decodePanel h3{color:var(--ink);margin:0;font-size:15px}
+#decodePanel .tool-actions{flex-wrap:wrap;gap:12px}
+#decodePanel input[type=checkbox]{accent-color:var(--primary);vertical-align:middle}
+#decodeSearch{width:185px;padding:6px 10px;font-size:13px}
+.decode-heading,.decode-row{width:100%;display:grid;align-items:baseline;grid-template-columns:120px minmax(116px,1fr) 3fr minmax(126px,1fr);gap:10px;padding:9px 12px;font-size:13px;text-align:left;overflow-wrap:anywhere}
+.decode-heading{background:var(--bg);color:var(--muted);border-radius:8px 8px 0 0}
+.decode-row{background:white;color:var(--ink);border:none;border-bottom:1px solid var(--line);cursor:pointer;font-family:inherit;font-variant-numeric:tabular-nums}
+.decode-row span:nth-child(3){font:14px/1.5 Consolas,monospace;white-space:pre-wrap}
+.decode-row span:first-child,.decode-row span:last-child{color:var(--primary)}
+.decode-row:hover,.decode-row[aria-pressed=true]{background:var(--primary-soft)}
+.decode-row[aria-pressed=true]{box-shadow:inset 3px 0 var(--primary)}
+#decodePages{margin-top:12px;justify-content:flex-end;font-size:13px}
+@media(max-width:800px){.decode-options>label,#decodeFields label{flex:1 0 40%;max-width:none}#tab-la .tool-title #laStatus{order:3;width:100%}#laSource{border:0;padding:0;width:100%;text-align:center}.decode-heading{display:none}.decode-row{padding:9px 8px;grid-template-columns:1fr 1.4fr;gap:4px 8px}.decode-row span:nth-child(3){grid-column:1/-1}.decode-row span:last-child{grid-row:1;grid-column:2;text-align:right}.decode-row span:nth-child(2){grid-column:1/-1;font-weight:600}#decodePanel .tool-actions{gap:8px}#decodeSearch{flex:auto;min-width:120px}}
