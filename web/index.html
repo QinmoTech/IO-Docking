@@ -198,6 +198,7 @@ select,input{max-width:100%}
   #ioGrid .ctl{gap:6px}#ioGrid .row .btn{padding-inline:3px}
 }
 </style>
+<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 <div class="toasts" id="toasts" role="status"></div>
@@ -226,6 +227,9 @@ select,input{max-width:100%}
     <button class="tab" data-tab="spi">SPI</button>
     <button class="tab" data-tab="adc">ADC</button>
     <button class="tab" data-tab="seq">SEQ</button>
+    <button class="tab" data-tab="la">逻辑分析仪</button>
+    <button class="tab" data-tab="py">MicroPython</button>
+    <button class="tab" data-tab="dap">SWD 调试</button>
     <button class="tab" data-tab="term">终端</button>
     <button class="tab" data-tab="sys">系统</button>
     <a class="tab" href="timing.html" target="_blank" rel="noopener">时序 ↗</a>
@@ -616,12 +620,109 @@ select,input{max-width:100%}
     </div>
   </section>
 
-  <!-- ================= Terminal ================= -->
+  <!-- ================= Logic analyser ================= -->
+  <section class="tab-pane dock-tools" id="tab-la">
+    <div class="card">
+      <div class="tool-title"><h3>六通道逻辑分析仪</h3><span id="laStatus" role="status"></span></div>
+      <div class="acquire">
+        <label>采样率<select id="laRate"><option value="10000">10 kHz</option><option value="100000">100 kHz</option><option value="1000000" selected>1 MHz</option><option value="2000000">2 MHz</option><option value="5000000">5 MHz</option><option value="10000000">10 MHz</option><option value="24000000">24 MHz</option></select></label>
+        <label>采样点数<select id="laDepth"><option>1024</option><option>4096</option><option selected>16384</option><option>32768</option><option>65536</option></select></label>
+        <label>触发方式<select id="laTrigger"><option value="NOW">立即采集</option><option value="RISE">上升沿</option><option value="FALL">下降沿</option><option value="HIGH">高电平</option><option value="LOW">低电平</option></select></label>
+        <label>触发通道<select id="laPin"></select></label>
+        <label>等待上限 (s)<input id="laTimeout" type="number" min="1" max="60" value="10"></label>
+        <button class="btn primary" id="laStart">单次采集</button>
+        <button class="btn coral" id="laStop">停止</button>
+      </div>
+      <div class="tool-note" id="laHint"></div>
+      <div class="trace-panel">
+        <canvas id="traces" aria-label="IO1 至 IO6 数字波形，单击放置时间游标"></canvas>
+        <div class="trace-nav">
+          <button class="btn sm ghost" id="zoomOut" data-local aria-label="缩小">−</button>
+          <button class="btn sm ghost" id="zoomIn" data-local aria-label="放大">＋</button>
+          <button class="btn sm ghost" id="zoomFit" data-local>全览</button>
+          <input type="range" id="laPan" min="0" max="0" value="0" aria-label="平移波形">
+          <span id="laWindow"></span>
+        </div>
+      </div>
+      <div class="trace-values"><label>测量通道 <select id="laMeasure"></select></label><output id="laMetrics">等待波形</output>
+        <div class="tool-actions"><button class="btn sm ghost" id="laCsv" data-local>导出 CSV</button><button class="btn sm ghost" id="laVcd" data-local>导出 VCD</button></div>
+      </div>
+      <div class="tool-note" id="laCursors">在波形上依次单击，测量 A、B 两点的时间差。滚轮可缩放。</div>
+    </div>
+  </section>
+
+  <section class="tab-pane dock-tools" id="tab-py">
+    <div class="py-grid">
+      <div class="card">
+        <div class="tool-title"><h3>main.py</h3><span id="pySize"></span></div>
+        <textarea id="pySource" aria-label="MicroPython 脚本" spellcheck="false" autocapitalize="off" wrap="off">from iodock import ADC, temperature
+from time import sleep_ms
+
+sensor = ADC(0)
+for i in range(5):
+    print(i, sensor.read(), temperature())
+    sleep_ms(500)</textarea>
+        <div class="row">
+          <button class="btn primary" id="pyRun">运行</button><button class="btn coral" id="pyStop">停止</button>
+          <button class="btn ghost" id="pyImport" data-local>打开文件</button><input type="file" id="pyFile" accept=".py,.txt" hidden>
+          <button class="btn ghost" id="pyExport" data-local>下载脚本</button>
+        </div>
+        <details class="tool-api"><summary>查看板载 API</summary><pre>from iodock import IO, PWM, ADC, temperature
+from time import sleep, sleep_ms, ticks_ms
+
+pin = IO(1, IO.OUT)  # IO1–IO6
+pin.high()  # low() / toggle() / read()
+input_pin = IO(2, IO.IN, IO.PULL_UP)
+wave = PWM(1)  # PWM1–PWM4
+wave.start(1, 50)  # 1–7 Hz 占空比为 50%
+sleep(3)
+wave.stop()
+print(ADC(0).voltage(), temperature())</pre></details>
+      </div>
+      <div class="py-side">
+        <div class="card">
+          <div class="tool-title"><h3>运行输出</h3><span id="pyStatus" role="status"></span></div>
+          <pre id="pyLog" aria-label="脚本输出" tabindex="0"></pre>
+          <div class="tool-title"><span id="pyLoss"></span><button class="btn sm ghost" data-local id="pyClean">清空输出</button></div>
+        </div>
+        <div class="card">
+          <div class="tool-title"><h3>脱机运行</h3><span id="pyStored"></span></div>
+          <p class="tool-note" id="pyHint"></p>
+          <div class="row"><button class="btn" id="pySave">保存到板卡</button><button class="btn ghost" id="pyRead">读回脚本</button><button class="btn coral" id="pyErase">删除</button></div>
+          <button class="btn ghost" id="pyAuto">启用开机运行</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-pane dock-tools" id="tab-dap">
+    <div class="grid">
+      <div class="card">
+        <div class="tool-title"><h3>CMSIS-DAP v2</h3><span id="dapStatus" role="status"></span></div>
+        <p class="tool-note" id="dapHint"></p>
+        <table class="pin-table"><thead><tr><th>IO Dock</th><th>RP2040</th><th>目标板</th></tr></thead><tbody>
+          <tr><td>IO5</td><td>GPIO24</td><td>SWCLK</td></tr>
+          <tr><td>IO6</td><td>GPIO25</td><td>SWDIO</td></tr>
+          <tr><td>IO4</td><td>GPIO23</td><td>nRESET（可选）</td></tr>
+          <tr><td>GND</td><td>GND</td><td>GND</td></tr>
+        </tbody></table>
+        <p class="tool-note">使用 3.3 V 逻辑电平，目标板单独供电并共地。</p>
+      </div>
+      <div class="card">
+        <h3>连接调试器</h3>
+        <ol class="dap-steps"><li>按左侧引脚表接线，再插入 USB。</li><li>在 IDE 中选择 CMSIS-DAP、SWD 接口及目标芯片。初次连接可从 100 kHz 开始。</li><li>启动调试会话后，IO4–IO6 由调试器使用。退出会话后再切换到逻辑分析仪或脚本。</li></ol>
+        <p id="dapPackets"></p>
+        <div class="row"><button class="btn" id="dapRefresh">刷新状态</button><button class="btn coral" id="dapOff">释放调试引脚</button></div>
+        <p class="tool-note">若调试软件异常退出，请先关闭调试软件，再释放引脚。</p>
+      </div>
+    </div>
+  </section>
+
   <section class="tab-pane" id="tab-term">
     <div class="section-title">时间同步与调试终端</div>
     <div class="card" style="margin-bottom:14px">
       <h3>时间同步(主机 → 从机)</h3>
-      <div class="desc">使用浏览器单调时钟同步，串口延迟会影响偏移读数。UTC 校时请使用时序页。</div>
+      <div class="desc">使用浏览器单调时钟同步，传输延迟会影响偏移读数。UTC 校时请使用时序页。</div>
       <div class="ctl">
         <label>周期</label>
         <select id="syncInterval" style="max-width:120px">
@@ -678,13 +779,13 @@ select,input{max-width:100%}
       </div>
       <div class="card">
         <h3>系统控制</h3>
-        <div class="desc">软复位会重启板卡,串口断开,需重新连接。</div>
+        <div class="desc">软复位会重启板卡,连接中断，需重新连接。</div>
         <button class="btn ghost sm" style="width:100%" onclick="action(sysRestart(false))">软复位</button>
       </div>
       <div class="card">
         <h3>烧录固件</h3>
-        <div class="desc">① 点击「进入烧写模式」,板卡断开串口并枚举为一个 U 盘;</div>
-        <div class="desc">② 下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>v0.2.1 固件（io_dock-12-8.uf2）</a>，拖入该 U 盘。烧录完成后板卡会自动重启。</div>
+        <div class="desc">① 先在有网络时下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-16m-0.3.0-beta.1.uf2" download>16 MiB 工具版</a> 或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
+        <div class="desc">② 点击「进入烧写模式」，把下载的 UF2 拖入 RPI-RP2，等待板卡重启。</div>
         <button class="btn coral sm" style="width:100%;margin-top:8px" onclick="action(sysRestart(true))">进入烧写模式</button>
       </div>
       <div class="card">
@@ -701,6 +802,7 @@ select,input{max-width:100%}
   </section>
 </div>
 
+<script src="transport.js"></script>
 <script>
 "use strict";
 /* ==================== 工具 ==================== */
@@ -714,7 +816,7 @@ function toast(msg, type='info'){
   setTimeout(()=>{t.classList.add('hide');setTimeout(()=>t.remove(),350);},3200);
 }
 function requireConn(){ if(!conn) {toast('请先连接板卡','error'); return false;} return true; }
-if(!('serial' in navigator)){
+if(!window.dockUsb && !('serial' in navigator)){
   toast('当前环境不支持 Web Serial。请用 Chrome/Edge,并通过 http://localhost 或 HTTPS 打开本页(直接打开 file:// 可能被拒绝)','error');
 }
 async function action(task){
@@ -748,11 +850,12 @@ function connectionControls(){
   const ready=conn&&!connecting;
   $('btn-connect').hidden=ready;
   $('btn-disc').hidden=!ready;
-  $('btn-connect').disabled=connecting||!!closing||!navigator.serial;
+  $('btn-connect').disabled=connecting||!!closing||!(window.dockUsb || navigator.serial);
   $('baud').disabled=ready||connecting||!!closing;
   $('status').classList.toggle('on',ready);
   $('status').textContent=ready?'已连接':closing?'断开中…':connecting?'连接中…':'未连接';
   for(const button of document.querySelectorAll('.tab-pane button:not([data-local])'))button.disabled=!ready;
+  window.dockTools?.connection(ready,device);
   updateWled();updatePwmControls();
   for(let i=0;i<6;i++)updateIoControls(i);
   updateAdcControls();
@@ -765,7 +868,7 @@ function clearReadings(){
   clearTimeout(tickProbeTimer);
   pwmTick=null;pwmReadings.fill(null);
   device=null;wledAvailable=false;wledCount=0;
-  $('deviceSummary').textContent='使用 Chrome 或 Edge 连接 USB 串口';
+  $('deviceSummary').textContent=window.dockUsb?'通过 USB 网卡连接板卡':'使用 Chrome 或 Edge 连接 USB 串口';
   for(const id of ['deviceInfo','wledResult','u1stat','u2stat'])$(id).textContent='';
   for(const id of ['sysResult','seqStatResult','seqListResult','adcAllResult','spiRx','u1rx','u2rx','i2cManualResult'])showResult(id,'—','');
   for(let i=0;i<6;i++){
@@ -795,15 +898,15 @@ function abortRequests(error){
   const restart=pending?.written&&['RESET','BOOTLOADER'].includes(pending.line.toUpperCase());
   failAll(error);
   void disconnect();
-  $('deviceSummary').textContent=restart?'指令已发送，串口已断开，请检查板卡状态':error.message+'，请重新连接';
+  $('deviceSummary').textContent=restart?'指令已发送，连接已断开，请检查板卡状态':error.message+'，请重新连接';
   termLine('err',error.message);
 }
 async function connect(){
-  if(conn||connecting||closing||!navigator.serial)return;
+  if(conn||connecting||closing||!(window.dockUsb || navigator.serial))return;
   connecting=true;
   connectionControls();
   try{
-    const selected=await navigator.serial.requestPort();
+    const selected=await (window.dockUsb || navigator.serial).requestPort();
     await selected.open({baudRate:Number($('baud').value)});
     port=selected;
     writer=port.writable.getWriter();reader=port.readable.getReader();
@@ -835,8 +938,10 @@ async function connect(){
     else if(pwmReadings.some(r=>r?.running&&r.duty===50))probePwmTick();
     else previousTick=null;
     conn=true;
-    $('deviceSummary').textContent=`${device.board} · ${device.mcu} · 固件 ${device.fw}`;
+    $('deviceSummary').textContent=`${device.board} · ${device.mcu} · 固件 ${device.fw}${window.dockUsb?' · USB 网卡':''}`;
     $('deviceInfo').textContent=`${device.mcu} · ${Number(device.clk)/1e6} MHz · 固件 ${device.fw} · ${device.io} IO / ${device.pwm} PWM / ${device.uart} UART / ${device.i2c} I²C / ${device.spi} SPI / ${device.adc} ADC`;
+    if(device.flash_mib)$('deviceInfo').textContent+=` · Flash ${device.flash_mib} MiB`;
+    if(device.net==='NCM')$('deviceInfo').textContent+=' · USB CDC-NCM · http://iodock.local/ · 192.168.77.1';
     showResult('sysResult',ping,'ok');
     i2cPrepareHistory();i2cDraw();
     termLine('info',`已连接 ${device.board} ${device.fw}`);
@@ -866,7 +971,7 @@ async function readLoop(activeReader){
     while(reader===activeReader){
       const {value,done}=await activeReader.read();
       if(reader!==activeReader)return;
-      if(done)throw new Error('串口已断开');
+      if(done)throw new Error('板卡连接已断开');
       rxBuf+=decoder.decode(value,{stream:true});
       let end;
       while((end=rxBuf.indexOf('\n'))>=0){
@@ -877,7 +982,7 @@ async function readLoop(activeReader){
     }
   }catch(error){if(reader===activeReader)abortRequests(error);}
 }
-function sendCommand(line,{timeout=3500,stamp=false}={}){
+function sendCommand(line,{timeout=3500,stamp=false,quiet=false}={}){
   return new Promise((resolve,reject)=>{
     if(!writer)throw new Error('未连接');
     if(/[\r\n\0]/.test(line)||!line.trim()||line.trimStart().startsWith('#'))throw new Error('请输入单行命令');
@@ -885,8 +990,8 @@ function sendCommand(line,{timeout=3500,stamp=false}={}){
     if(encoder.encode(line).length>511)throw new Error('命令超过 511 字节，请分段发送');
     const words=line.toUpperCase().split(/\s+/,2);
     if(words[0]==='BIN'&&words[1]==='ENTER')throw new Error('请在二进制协议页切换模式');
-    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|TIMING|BOOT|WLED)$/.test(words[0])?words.join(' '):words[0];
-    requestQueue.push({line,key,stamp,multiline:multilineCommands.has(key),timeout,lines:[],resolve,reject,started:false});
+    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|TIMING|BOOT|WLED|LA|PY|DAP)$/.test(words[0])?words.join(' '):words[0];
+    requestQueue.push({line,key,stamp,quiet,multiline:multilineCommands.has(key),timeout,lines:[],resolve,reject,started:false});
     pumpRequests();
   });
 }
@@ -930,7 +1035,7 @@ function handleLine(line){
   if(line.startsWith('EVT ')) return handleEvent(line);
   if(line.startsWith('DATA ')) return handleData(line);
   if(line.startsWith('DATA_END')) return handleDataEnd(line);
-  termLine(line.startsWith('ERR ')?'err':'rx',line);
+  if(!pending?.quiet || line.startsWith('ERR '))termLine(line.startsWith('ERR ')?'err':'rx',line);
   acceptResponse(line);
 }
 function termLine(kind,text){addLog('termLog',text,kind);}
@@ -2975,7 +3080,7 @@ async function sysPing(){
   catch(error){if(conn)showResult('sysResult',error.message,'err');}
 }
 async function sysRestart(bootloader){
-  const question=bootloader?'进入烧写模式会断开串口并挂载 U 盘，确定继续？':'确定软复位板卡？复位后需要重新连接。';
+  const question=bootloader?'进入烧写模式会断开连接并挂载 U 盘，确定继续？':'确定软复位板卡？复位后需要重新连接。';
   if(!confirm(question))return;
   await checkedCommand(bootloader?'BOOTLOADER':'RESET');
   await disconnect();
@@ -2999,6 +3104,18 @@ window.addEventListener('resize',()=>{
   if($('tab-pwm').classList.contains('active'))drawPwmWave();
   if($('tab-i2c').classList.contains('active'))i2cDraw();
 });
+</script>
+<script src="tools.js"></script>
+<script>
+if(window.dockUsb){
+  $('baud').hidden=true;
+  $('deviceSummary').textContent='通过 USB 网卡连接板卡';
+  const timingLink=document.querySelector('a[href="timing.html"]');
+  timingLink.target='_self';
+  timingLink.textContent='时序';
+  window.addEventListener('pagehide',()=>void disconnect());
+  window.addEventListener('pageshow',async()=>{await closing;await connect();});
+}
 </script>
 </body>
 </html>

@@ -8,7 +8,8 @@
   <a href="https://qinmotech.github.io/IO-Docking/"><strong>打开在线控制台</strong></a> &nbsp;·&nbsp;
   <a href="https://qinmotech.github.io/IO-Docking/media/io-dock.mp4"><strong>▶ 观看 27 秒演示</strong></a> &nbsp;·&nbsp;
   <a href="#快速上手">快速上手</a> &nbsp;·&nbsp;
-  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2">下载固件 v0.2.1</a> &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-16m-0.3.0-beta.1.uf2">下载工具版 v0.3.0-beta.1</a> &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2">下载标准版 v0.2.1</a> &nbsp;·&nbsp;
   <a href="Doc/Host_Protocol.md">通信协议</a>
 </p>
 
@@ -29,7 +30,27 @@
 
 ## 快速上手
 
-### 先读一次板载温度
+### 通过 USB 网卡打开板载控制台
+
+1. 首次使用时，按本文的[烧录步骤](#烧录固件)安装工具版 **v0.3.0-beta.1**。
+2. 用 USB-C 数据线连接板卡，等待电脑识别 CDC-NCM 网卡并通过 DHCP 获取地址。
+3. 在浏览器输入 **`http://iodock.local/`**。页面从板卡加载并自动连接，打开「ADC」后点击「温度」即可读取片上温度。
+
+也可以打开 `http://192.168.77.1/`，或通过板卡的 DNS 访问 `http://iodock.usb/`。多网卡环境下，浏览器有时会先向其他 DNS 查询 `.usb`，遇到域名解析失败时可直接使用 IP。板载控制台和时序页均可离线使用。
+
+板卡通过 DHCP 分配 `192.168.77.2/30`，DNS 为 `192.168.77.1`，仅建立直连网段的路由。Windows 10 实测使用系统自带的 `UsbNcm`、`usbser` 和 `WinUSB` 驱动。控制台一次接受一个网页会话，串口程序打开并置位 DTR 后会接管控制。关闭串口程序后可点击网页的「连接板卡」。
+
+### 使用工具版的三个新页签
+
+| 页签 | 第一次使用 |
+| --- | --- |
+| 逻辑分析仪 | 信号接 IO1–IO6，设备共地。选择采样率、深度与触发条件后点击「单次采集」。滚轮缩放，依次点击两处放置 A/B 游标，可导出 CSV 或 VCD。测量 1 Hz 方波时可选 10 kHz 和 65,536 点。 |
+| MicroPython | 点击「运行」试用编辑器中的温度和 ADC 示例。需要脱机运行时，依次点击「保存到板卡」和「启用开机运行」。只给板卡供电时也会执行已保存的 `main.py`。 |
+| SWD 调试 | 目标板独立供电并共地，采用 3.3 V 信号。IO5 接 SWCLK，IO6 接 SWDIO，IO4 可选接 nRESET。在调试软件中选择 CMSIS-DAP v2 和 SWD，网页可查看请求数量或释放调试引脚。 |
+
+逻辑分析仪、脚本执行、SWD 和动作序列共用板卡资源，切换前请结束当前任务。逻辑分析仪采集时临时接管六路 IO，结束后恢复原引脚配置。开启脚本自启动前，请先关闭 SEQ 开机运行并保存配置。详见[工具版命令与资源限制](Doc/Host_Protocol.md#12-工具版扩展)。
+
+### 通过 USB 串口读取板载温度
 
 1. 用 USB-C 数据线把 IO Dock 接到电脑，系统会识别出一个 USB 虚拟串口。
 2. 用 Chrome 或 Edge 打开 [在线控制台](https://qinmotech.github.io/IO-Docking/)，点击「连接」，选择板卡对应的串口。
@@ -113,25 +134,32 @@ OK SEQ RUN
 
 ## 烧录固件
 
-[下载 IO Dock v0.2.1 固件（io_dock-12-8.uf2）](https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2)，然后任选一种方式进入烧写模式。
+| 固件 | 用途 | SHA-256 |
+| --- | --- | --- |
+| [工具版 v0.3.0-beta.1](https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-16m-0.3.0-beta.1.uf2) | USB 网卡与板载网页、CMSIS-DAP v2、六通道采集、MicroPython 和原有串口功能 | `3d264c5d5abe783024a44a2c4d5b0fe4f9fe85b38dcbb00a2db804473c7f566f` |
+| [标准版 v0.2.1](https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2) | 通过 USB 串口使用标准版控制台与 SDK | `0eda504a98ef415805a5961efde6059a032c4f6bdcc83462acc9bd5aa10c0f8e` |
+
+先下载所需的 UF2，再任选一种方式进入烧写模式。
 
 - 在 [在线控制台](https://qinmotech.github.io/IO-Docking/) 的「系统」页点击「进入烧写模式」。
 - 通过串口发送 `BOOTLOADER`。
 - 按住板载 BOOT 键再上电。
 
-电脑识别到新 U 盘后，将 `.uf2` 文件复制进去，板卡会自动重启。重新连接后发送 `PING`，返回 `OK PING PONG 0.2.1` 即可确认版本。
+将 `.uf2` 复制到 `RPI-RP2` 盘，等待板卡重启。工具版可直接访问 `http://iodock.local/`，在「系统」页核对版本与 Flash 容量。也可以发送 `PING`，工具版返回 `OK PING PONG 0.3.0-beta.1`。
 
-SHA-256 `0eda504a98ef415805a5961efde6059a032c4f6bdcc83462acc9bd5aa10c0f8e`
+工具版按 RP2040、264 KiB SRAM、16 MiB 外部 Flash 设计。固件读取 JEDEC 容量，兼容 4、8、16 MiB 的脚本和参数存储布局。请以 `INFO` 中的 `flash_mib` 和 `py_store` 为准。第三方许可可从板卡的 `/licenses.txt` 查看。
+
+**Beta 验证范围**　已在一块 4 MiB RP2040 上分别加载 SRAM 测试程序，验证 Windows 网卡与 DHCP、DNS、Chrome / Edge 访问板载网页、单次采集、WinUSB 调试器信息与 MicroPython 执行。已在模拟 Flash 上验证三种容量的双槽写入和中途掉电恢复。完整 UF2 的实板上电自启动、外接 SWD 目标读写和采样时钟精度仍待实测。
 
 ## 目录结构
 
 | 资源 | 用途 |
 | --- | --- |
-| [Web 控制台](web/index.html) · [时序页](web/timing.html) | 通过 Web Serial 调试板卡，配置 Fast-LIVO 同步任务。 |
+| [Web 控制台](web/index.html) · [时序页](web/timing.html) | 板载页面通过 USB 网卡自动连接，本地或在线页面通过 Web Serial 连接。 |
 | [Python SDK](sdk/python/README.md) · [C++ SDK](sdk/cpp/README.md) | 在上位机程序中控制板卡、采集数据。 |
 | [iodock 技能](skills/iodock/SKILL.md) · [安装与命令行用法](skills/iodock/README.md) | 让 AI 智能体或本地脚本操作板卡。 |
 | [MPU-6050](demo/demo_mpu6050_iic.html) · [多路 PWM 同步](demo/demo_lvi_handle.html) | 查看六轴数据采集、曲线绘制与多路触发示例。 |
 | [引脚定义](Doc/RP2040_IO.md) · [Fast-LIVO 指南](Doc/fast_livo_guide.md) | 对照引脚接线，配置校时与开机运行。 |
 | [外壳底座](enclosure/io-dock-base.stl) · [亚克力上盖](enclosure/io-dock-acrylic-cover.stl) | STL 模型，底座 61 × 41 × 12 mm，上盖 62 × 41 × 3 mm。 |
-| [预编译固件](firmware/io_dock-12-8.uf2) · [历史固件](firmware/) | 下载 UF2 文件。 |
+| [工具版 UF2](firmware/io_dock-16m-0.3.0-beta.1.uf2) · [所有固件](firmware/) | 下载 UF2 文件。 |
 | [GitHub Pages 部署](.github/workflows/pages.yml) | 从 `web/` 发布网页控制台和演示视频。 |

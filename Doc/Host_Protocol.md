@@ -1,5 +1,7 @@
 # PC 控制协议设计(Host Protocol)
 
+使用 USB 网卡、逻辑分析仪、MicroPython 或 CMSIS-DAP v2 时，请参阅[第 12 节](#12-工具版扩展)。
+
 > **标准固件 0.1.4 实现补充（2026-09-06）**：文本与二进制版本号统一；请求参数严格校验。
 > ADC 连续采样为 FIFO 中断加软件缓冲（1～500 kSPS 请求范围），最高采样率不等同 USB 无损吞吐。
 > 采样期间其他 ADC 读取返回 `E_BUSY`；序列或采样期间 Flash 保存/加载/清除返回 `E_BUSY`。
@@ -703,3 +705,68 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 例：依次执行 `wled cfg 200`、`wled set 199 255 0 0 32`、`wled show`，最后一颗灯显示低亮度红色。启用前应结束 IO1 的脉冲、边沿监听和正在运行的序列。灯带占用 IO1 期间，普通 IO1 写操作以及 SAVE、LOAD 会返回 E_BUSY。
 
 二进制操作码 0x90 的负载为一个灯数字节。0x91 接收恰好 3 × N 字节的 RGB 数据并直接刷新，每颗亮度取 255。0x92 为空负载，熄灯并释放 IO1。三者的成功响应负载均为空。
+
+## 12. 工具版扩展
+
+### 12.1 连接与能力发现
+
+工具版 v0.3.0-beta.1 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
+
+```text
+ flash_mib=16 dap=2 la=6 la_max=65536 py=16384 py_store=1
+ net=NCM ip=192.168.77.1 dns=iodock.usb mdns=iodock.local
+```
+
+`flash_mib` 为实测外部 Flash 容量。`py` 表示脚本最大字节数，`py_store=1` 表示可持久化。识别到 4、8、16 MiB 时，配置与脚本各使用独立双槽。存储布局无法确认时，脚本可在 RAM 中执行，写入 Flash 返回 `E_DENIED`。连接旧固件时，请按 `INFO` 实际报告的能力启用功能。
+
+- 板卡地址为 `192.168.77.1/30`。DHCP 向电脑分配 `192.168.77.2`、掩码 `255.255.255.252`、DNS `192.168.77.1` 和后缀 `usb`，省略默认网关。
+- DNS 解析 `iodock.usb`，mDNS 解析 `iodock.local`。HTTP 端口为 80，可访问 `/`、`/index.html`、`/timing.html` 和 `/licenses.txt`。
+- 板载网页使用同源 WebSocket `/io`。每条请求为一个完整的 UTF-8 文本或二进制帧，内容为单条文本命令和末尾的 LF，共计至多 512 字节。响应为二进制字节流，按 LF 分行，客户端需要保留跨帧的半行并分派异步事件。`BIN ENTER` 仅可在串口使用。
+- 网页控制会话为独占连接。已有控制页或 CDC 串口 DTR 有效时，新的 WebSocket 握手返回 HTTP 409。串口接管后，原网页会话断开。调试器仍可通过独立接口查询设备信息。
+
+### 12.2 六通道逻辑分析仪
+
+六路输入依次为 IO1–IO6（GPIO20–25），同时采样。采样期间请释放 IO1 灯带以及这六路的边沿事件和脉冲任务。
+
+| 文本命令 | 说明 |
+| --- | --- |
+| `LA START <rate> <depth> <trigger> <channel> <timeout_ms>` | 请求采样率 10,000–24,000,000 Hz，深度 4–65,536 点且为 4 的倍数。触发可选 `NOW`、`RISE`、`FALL`、`HIGH`、`LOW`。通道 1–6，等待上限 10–60,000 ms。立即触发时仍需提供最后两个参数。 |
+| `LA STAT` | 返回 `state`、`rate` 和 `samples`。`rate` 为根据实际 PIO 分频换算的采样率，测量和导出时使用此值。状态为 `IDLE`、`WAIT`、`RUN`、`DONE`、`TIMEOUT` 或 `STOPPED`。 |
+| `LA READ <offset> <count>` | `DONE` 后按点读取。偏移从 0 开始，每次 1–192 点，响应提供 `offset` 与 `hex`。每字节低六位从 bit 0 到 bit 5 对应 IO1–IO6。 |
+| `LA STOP` | 停止等待或采集并恢复原引脚配置。 |
+
+例如发送 `LA START 10000 65536 RISE 1 10000`，等待 IO1 上升沿，采集约 6.55 秒。轮询 `LA STAT`，收到 `state=DONE` 后从 `LA READ 0 192` 开始读取。采样缓存与 MicroPython 堆复用，运行脚本前请先读完波形。
+
+### 12.3 MicroPython 脚本与脱机运行
+
+`main.py` 使用 UTF-8 编码，大小 1–16,384 字节。上传校验采用标准 CRC-32，与 `zlib.crc32` 一致。每次执行创建新解释器，GC 堆为 72 KiB，日志 FIFO 为 4 KiB。
+
+| 文本命令 | 说明 |
+| --- | --- |
+| `PY BEGIN <length> <crc32_hex>` | 开始一次上传，长度按 UTF-8 字节计，CRC 使用十六进制。 |
+| `PY WRITE <offset> <hex>` | 从偏移 0 依次写入，每段 1–192 字节，最后一段自动触发校验。校验失败后从 `PY BEGIN` 重传。 |
+| `PY RUN` / `PY STOP` | 执行已校验的 RAM 脚本，或请求停止。停止后可继续用 `PY STAT` 确认状态。 |
+| `PY STAT` | 返回 `state`、RAM 脚本字节数 `size`、已保存字节数 `saved`、开机标志 `auto`、待取日志 `log` 和丢弃字节数 `dropped`。 |
+| `PY LOG` | 取走最多 192 字节，返回 `offset`、`hex`。使用流式 UTF-8 解码器处理跨块字符，脚本结束后可继续读取剩余输出。 |
+| `PY SAVE <0或1>` | 将 RAM 脚本保存到板卡，参数决定是否上电执行。写入新槽后校验，重复保存相同内容与标志时跳过擦写。 |
+| `PY AUTO <0或1>` | 对已保存的脚本关闭或开启上电执行。开启前如有 SEQ 开机任务，请先发送 `BOOT OFF` 和 `SAVE`。 |
+| `PY LOAD` / `PY READ <offset> <length>` | 将已保存脚本载入 RAM，或直接从已保存脚本读取 1–192 字节。读回结果为 `offset` 和 `hex`。 |
+| `PY CLEAR` | 清除已保存脚本并关闭自启动。 |
+
+`PY STAT` 可能报告 `IDLE`、`UPLOAD`、`READY`、`INVALID`、`RUN`、`DONE`、`STOPPED` 或 `ERROR`。脚本运行时可继续查看日志、查询状态或停止脚本。关闭网页后，板卡在供电期间继续执行。
+
+| 板载 API | 用法 |
+| --- | --- |
+| `iodock.IO` | `IO(1, IO.OUT)` 可调用 `high()`、`low()`、`write(0)`、`toggle()` 和 `read()`。输入示例为 `IO(2, IO.IN, IO.PULL_UP)`。通道 1–6。 |
+| `iodock.PWM` | `PWM(1).start(1000, 25)` 输出 1 kHz、25% 占空比。`start(1, 50)` 输出 1 Hz 方波，1–7 Hz 固定 50%，全板共享一路低频 TICK。`stop()` 停止输出。 |
+| `iodock.ADC` | 通道 0–2，`read()` 返回 12 位原始值，`voltage()` 返回按 3.3 V 参考换算的电压。 |
+| `iodock.temperature()` | 返回 RP2040 片上温度，单位为 °C。 |
+| `time` | 提供 `sleep()`、`sleep_ms()`、`ticks_ms()`。 |
+
+### 12.4 CMSIS-DAP v2 与资源占用
+
+调试器通过 USB Bulk 接口 4 交换 CMSIS-DAP v2 数据，包长上限 64 字节，同时处理一个请求。使用 SWD 模式，目标板独立供电，双方地线相连。IO4 为可选开漏 nRESET，IO5 为 SWCLK，IO6 为 SWDIO，信号电平为 3.3 V。
+
+- `DAP STAT` 返回 `state=IDLE`、`SWD` 或 `BUSY`，以及累计处理的请求数 `packets` 和引脚映射。
+- `DAP OFF` 用于调试软件异常退出后释放引脚。正常调试结束时，调试器通过 `DAP_Disconnect` 释放资源。
+- SWD、逻辑采集、MicroPython 和动作序列互斥。发生冲突时命令返回 `E_BUSY`。Flash 写入前还需停止连续 ADC 采样与自主时序并释放灯带。
