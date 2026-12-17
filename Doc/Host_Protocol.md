@@ -709,17 +709,20 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 
 ### 12.1 连接与能力发现
 
-工具版 v0.3.0-beta.3 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
+工具版 v0.4.0-beta.1 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
 
 ```text
  flash_mib=4 dap=2 la=6 la_max=65536 py=16384 py_store=1
- fw_kib=360 reserved_kib=48
+ fw_kib=440 reserved_kib=48
+ bench=1 scope=4096 la_pre=16384 py_bus=1 adc_buffer=50000
  net=NCM ip=192.168.77.1 dns=iodock.usb mdns=iodock.local
 ```
 
 `flash_mib` 为实测外部 Flash 容量。`py` 表示脚本最大字节数，`py_store=1` 表示可持久化。识别到 4、8、16 MiB 时，配置与脚本各使用独立双槽。存储布局无法确认时，脚本可在 RAM 中执行，写入 Flash 返回 `E_DENIED`。连接旧固件时，请按 `INFO` 实际报告的能力启用功能。
 
-工具版 v0.3.0-beta.3 在识别到支持的存储布局时增加两个可选字段。`fw_kib` 是包含网页并按擦除扇区向上取整的固件占用，`reserved_kib` 是脚本与配置共用的预留总量。剩余未分配容量为 `flash_mib × 1024 − fw_kib − reserved_kib` KiB。示例中的 4 MiB 板卡剩余 3,688 KiB。
+工具版 v0.3.0-beta.3 在识别到支持的存储布局时增加两个可选字段。`fw_kib` 是包含网页并按擦除扇区向上取整的固件占用，`reserved_kib` 是脚本与配置共用的预留总量。剩余未分配容量为 `flash_mib × 1024 − fw_kib − reserved_kib` KiB。示例中的 4 MiB 板卡剩余 3,608 KiB。
+
+工具版 v0.4 增加 `bench` 资源快照、`scope` 触发示波器最大点数、`la_pre` 高级数字采集最大点数、`py_bus` 脚本总线和 `adc_buffer` 板端缓存最大点数。缺少相应能力字段时应禁用对应命令。
 
 工具版使用 DMA 将 ADC 连续采样结果写入 8,192 点环形缓冲。达到传输上限时，`EVT ADC_OVERRUN`（二进制 `0x66`）报告至少丢失的点数。主机应同时核对实际接收点数与溢出事件。
 
@@ -735,14 +738,17 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 | 文本命令 | 说明 |
 | --- | --- |
 | `LA START <rate> <depth> <trigger> <channel> <timeout_ms>` | 请求采样率 10,000–24,000,000 Hz，深度 4–65,536 点且为 4 的倍数。触发可选 `NOW`、`RISE`、`FALL`、`HIGH`、`LOW`。通道 1–6，等待上限 10–60,000 ms。立即触发时仍需提供最后两个参数。 |
-| `LA STAT` | 返回 `state`、`rate`、`samples`、采集编号 `id` 和快速读取上限 `pack`。`rate` 为根据实际 PIO 分频换算的采样率，测量和导出时使用此值。状态为 `IDLE`、`WAIT`、`RUN`、`DONE`、`TIMEOUT`、`STOPPED` 或 `OVERRUN`。采集期间检测到 PIO 接收阻塞时返回 `OVERRUN`，请降低采样率后重试。 |
+| `LA START <rate> <depth> <trigger> <channel> <timeout_ms> <pre> [arg]` | `pre` 是 0–75 的整数百分比，`NOW` 只接受 0。`SHORT_H` 或 `SHORT_L` 还需提供最大脉宽点数 `arg`，范围 1–`depth`。`MATCH` 的 `arg` 为 IO1–IO6 顺序的六位模式，`1` 高、`0` 低、`x` 忽略，至少指定一位。组合触发保留通道参数。 |
+| `LA STAT` | 返回 `state`、`rate`、`samples`、采集编号 `id`、从零起算的触发点 `trigger` 和快速读取上限 `pack`。`rate` 为根据实际 PIO 分频换算的采样率，测量和导出时使用此值。状态为 `IDLE`、`WAIT`、`RUN`、`DONE`、`TIMEOUT`、`STOPPED` 或 `OVERRUN`。采集期间检测到 PIO 接收阻塞时返回 `OVERRUN`，请降低采样率后重试。 |
 | `LA READ <offset> <count>` | `DONE` 后按点读取。偏移从 0 开始，每次 1–192 点，响应提供 `offset` 与 `hex`。每字节低六位从 bit 0 到 bit 5 对应 IO1–IO6。 |
 | `LA PACK <offset> <count>` | `DONE` 后按点读取，每次 1–1,024 点。返回 `id`、`offset`、`crc` 和 `data`。 |
 | `LA STOP` | 停止等待或采集并恢复原引脚配置。网页会话断开时，固件也会结束该会话的采集。 |
 
 例如发送 `LA START 10000 65536 RISE 1 10000`，等待 IO1 上升沿，采集约 6.55 秒。轮询 `LA STAT`，收到 `state=DONE` 后从 `LA READ 0 192` 开始读取。采样缓存与 MicroPython 堆复用，运行脚本前请先读完波形。
 
-工具版 beta.2 的 `LA STAT` 包含 `pack=1024`。`LA PACK` 每个样本对应一个 ASCII 字符，使用低六位数值直接索引 `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/`，从 0 开始，逐点编码，无填充。`crc` 为八位十六进制 CRC-32，覆盖 `data` 字段值的 ASCII 字节，与 `zlib.crc32` 一致。每段应核对采集编号、偏移、长度与校验值。65,536 点需要 64 次 `LA PACK`。旧固件缺少 `pack` 时使用 `LA READ`。
+`pre` 非零或使用 `SHORT_H`、`SHORT_L`、`MATCH` 时，采样率上限为 1 MHz，深度上限为 16,384 点。示例 `LA START 1000000 16384 SHORT_L 1 10000 50 10` 在完整短低脉冲结束时触发，返回 `trigger=8192`。`LA START 1000000 4096 MATCH 1 10000 25 10xxxx` 在历史样本达到 1,024 点后等待指定电平。`TIMEOUT` 或 `OVERRUN` 后重新发起采集。频率计按相邻上升沿之间的完整周期计算，抖动为最长周期减最短周期，延迟取参考通道首个上升沿至被测通道随后首个上升沿的间隔。
+
+工具版 v0.3.0-beta.2 起，`LA STAT` 包含 `pack=1024`。`LA PACK` 每个样本对应一个 ASCII 字符，使用低六位数值直接索引 `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/`，从 0 开始，逐点编码，无填充。`crc` 为八位十六进制 CRC-32，覆盖 `data` 字段值的 ASCII 字节，与 `zlib.crc32` 一致。每段应核对采集编号、偏移、长度与校验值。65,536 点需要 64 次 `LA PACK`。旧固件缺少 `pack` 时使用 `LA READ`。
 
 网页在本地执行 UART、Modbus RTU、I²C、SPI、1-Wire、WS2812、NEC 红外和 PWM 分析。点击结果行可定位波形，导出的结果表用从 0 开始的样本序号，`end_exclusive` 表示结束点的下一位置。原始波形 CSV 的表头为 `time_s,IO1,IO2,IO3,IO4,IO5,IO6`，第一点时间为零，后续采样等间隔，最多 65,536 行数据。
 
@@ -769,8 +775,13 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 | `iodock.IO` | `IO(1, IO.OUT)` 可调用 `high()`、`low()`、`write(0)`、`toggle()` 和 `read()`。输入示例为 `IO(2, IO.IN, IO.PULL_UP)`。通道 1–6。 |
 | `iodock.PWM` | `PWM(1).start(1000, 25)` 输出 1 kHz、25% 占空比。`start(1, 50)` 输出 1 Hz 方波，1–7 Hz 固定 50%，全板共享一路低频 TICK。`stop()` 停止输出。 |
 | `iodock.ADC` | 通道 0–2，`read()` 返回 12 位原始值，`voltage()` 返回按 3.3 V 参考换算的电压。 |
+| `iodock.UART` | `UART(channel=1, baudrate=115200)` 选择 USART1 或 USART2，固定 8N1。`write(str_or_bytes)` 返回发送字节数，`read(n=128)` 非阻塞读取，`flush_rx()` 清空接收。 |
+| `iodock.I2C` | `I2C(khz=400)` 可选 100、400 或 1000。`scan()` 返回地址列表，`read(addr, n=1, reg=None)`、`write(addr, data, reg=None)` 支持 0x08–0x77 地址和可选单字节寄存器。 |
+| `iodock.SPI` | `SPI(baudrate=1000000, mode=0, msb=True)` 支持模式 0–3 和 8 位传输。`transfer(data)` 返回同长度的接收字节。 |
 | `iodock.temperature()` | 返回 RP2040 片上温度，单位为 °C。 |
 | `time` | 提供 `sleep()`、`sleep_ms()`、`ticks_ms()`。 |
+
+脚本单次总线传输上限 128 字节，读取和交换返回 `bytes`。脚本运行时，主机对 UART 的配置与收发及 I²C、SPI 命令会收到 `E_BUSY`。UART 透传和自主时序占用的通道也会拒绝脚本访问。
 
 ### 12.4 CMSIS-DAP v2 与资源占用
 
@@ -779,3 +790,31 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 - `DAP STAT` 返回 `state=IDLE`、`SWD` 或 `BUSY`，以及累计处理的请求数 `packets` 和引脚映射。
 - `DAP OFF` 用于调试软件异常退出后释放引脚。正常调试结束时，调试器通过 `DAP_Disconnect` 释放资源。
 - SWD、逻辑采集、MicroPython 和动作序列互斥。发生冲突时命令返回 `E_BUSY`。Flash 写入前还需停止连续 ADC 采样与自主时序并释放灯带。
+
+### 12.5 工作台资源快照
+
+`BENCH STAT` 返回一行 `OK BENCH STAT` 和空格分隔的字段，位掩码为十进制，最低位对应第一路。读取快照保留串口接收缓冲中的数据。
+
+| 字段 | 含义 |
+| --- | --- |
+| `uptime`、`owner`、`seq` | 启动秒数、当前工具 `IDLE` / `LA` / `SWD` / `PY`、动作序列运行标志 |
+| `inputs`、`levels`、`events`、`pulses`、`leds` | IO1–6 输入方向、高电平、边沿事件、活动脉冲掩码，以及灯带灯数 |
+| `pwm`、`timing`、`hz` | 运行及自主时序占用掩码、四路逗号分隔频率。低频 TICK 给出输出频率 |
+| `uart`、`rx`、`stream`、`nmea` | 两路波特率、待收字节数、透传掩码、时序使用的串口号，0 表示空闲 |
+| `i2c`、`spi`、`adc`、`scope` | I²C 速率（kHz）、SPI 设定速率（Hz）、ADC 通道（空闲为 −1）、示波器活动标志 |
+
+### 12.6 模拟波形与板端缓存
+
+| 文本命令 | 说明 |
+| --- | --- |
+| `SCOPE START <ch> <rate> <depth> <kind> <mv> <pre> <timeout_ms>` | `ch` 取 0–2，采样率 1,000–500,000 Hz，深度 16–4,096 点。`kind` 取 `NOW`、`RISE` 或 `FALL`。阈值 0–3,300 mV，预触发 0–75%，立即触发时填 0。等待 10–60,000 ms。响应给出采集编号 `id`。 |
+| `SCOPE STAT` | 返回 `state`、`id`、`channel`、`rate`、`samples` 和从零起算的 `trigger`。状态与 `LA STAT` 相同。 |
+| `SCOPE READ <id> <offset> <count>` | 等待同一编号的 `DONE` 后读取，偏移以点计，每次 1–96 点。返回 `offset` 与 `hex`，每点为小端 uint16，原始值 0–4,095。编号过期返回 `E_CFG`。 |
+| `SCOPE STOP` | 结束等待或采集，释放 ADC。断开网页或关闭串口 DTR 也会终止活动采集。 |
+| `ADC SAMPLE ADC0 <rate> <ms> BUFFER` | 可选 ADC0–2，点数为 `floor(rate × ms / 1000)`，最多 50,000。采完后沿用 `DATA` 与 `DATA_END` 逐段回传。发送原有 `ADC SAMPLE ADC0 STOP` 可中止。 |
+
+例如 `SCOPE START 0 500000 4096 FALL 1650 75 10000` 在 ADC0 下降越过 1.65 V 时触发，触发点为 3,072。电压换算为 `raw × 3.3 / 4095`。示波器与连续采样共用 ADC 和 8,192 点环形缓冲，下次采集将覆盖原始数据。
+
+`ADC SAMPLE ADC0 500000 100 BUFFER` 采集 50,000 点。板端将前段压成每两点 3 字节，末段保留在 DMA 环形缓冲。缓存模式和逻辑分析仪、MicroPython 运行共用内存，启动会使上一次板端逻辑采集失效。主机应检查 `EVT ADC_OVERRUN` 和实际点数。常规 `ADC SAMPLE` 与二进制流式传输仍按边采边发处理。
+
+ADC 采样率受分频精度限制。接近满速时在约 494,845 Hz 与 500,000 Hz 之间选择最近档。文本采样命令在取整后的速率与请求值不同时附带 `rate`，示波器以 `SCOPE STAT` 的 `rate` 为准。模拟 CSV 使用 `time_s,ADC0_raw,voltage_v,trigger` 表头，通道号随实测通道变化，触发点标 1，其余为 0。频谱按整段数据去直流、加 Hann 窗并补零至 2 的整数次幂后计算。

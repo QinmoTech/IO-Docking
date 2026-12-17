@@ -3,6 +3,19 @@
 // One WebSocket binary message carries one newline-terminated text command.
 window.dockUsb = (() => {
   if (!document.documentElement.hasAttribute('data-usb-network')) return null;
+  function commandFrame(data) {
+    // Windows UsbNcm can hold a full-size OUT transfer until the next packet.
+    // A single datagram has 28 B of NCM headers, 54 B of Ethernet/IP/TCP,
+    // a masked WebSocket header, and four-byte alignment. A leading space is
+    // ignored by the command parser, including for UART text and timed commands.
+    const header = data.byteLength < 126 ? 6 : 8;
+    const aligned = Math.ceil((28 + 54 + header + data.byteLength) / 4) * 4;
+    if (aligned % 64 || data.byteLength + 4 > 512) return data;
+    const padded = new Uint8Array(data.byteLength + 4);
+    padded.fill(32, 0, 4);
+    padded.set(data, 4);
+    return padded;
+  }
   async function requestPort() {
     let socket, input;
     return {
@@ -32,7 +45,7 @@ window.dockUsb = (() => {
         this.writable = new WritableStream({
           write(data) {
             if (socket.readyState !== WebSocket.OPEN) throw new Error('USB 网卡连接已断开');
-            socket.send(data);
+            socket.send(commandFrame(data));
           }
         });
       },

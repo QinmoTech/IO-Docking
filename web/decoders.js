@@ -71,7 +71,7 @@ globalThis.DockDecode = (() => {
     }
     return frames;
   }
-  function i2c({data, trigger, channel}, {sda, scl}) {
+  function i2c({data, trigger, channel, triggerIndex}, {sda, scl}) {
     const frames = [];
     let active = false, address = false, first, count = 0, byte = 0, reading = false;
     let highAddress = -1, lastAddress = -1;
@@ -88,7 +88,7 @@ globalThis.DockDecode = (() => {
     }
     if (!bit(data[0], sda) && bit(data[0], scl)) {
       boundary(0, true);
-      if (trigger !== 'FALL' || channel !== sda) frames[0].error = '起始沿在窗口外，地址待确认';
+      if (triggerIndex || trigger !== 'FALL' || channel !== sda) frames[0].error = '起始沿在窗口外，地址待确认';
     }
     for (let i = 1; i < data.length; i++) {
       const d = bit(data[i], sda), clock = bit(data[i], scl), last = bit(data[i - 1], scl);
@@ -170,7 +170,7 @@ globalThis.DockDecode = (() => {
   function pwm(capture, {pin}) {
     const frames = [];
     for (const p of pulses(capture, pin, 1)) {
-      if ((!p.start && !(capture.trigger === 'RISE' && capture.channel === pin)) || p.next === capture.data.length) continue;
+      if ((!p.start && !(!capture.triggerIndex && capture.trigger === 'RISE' && capture.channel === pin)) || p.next === capture.data.length) continue;
       const period = p.next - p.start, high = p.end - p.start;
       const duty = number(100 * high / period);
       frames.push(row(p.start, p.next, `${duty}%`, `${number(capture.rate / period)} Hz · 高 ${number(p.us)} µs · 低 ${number(p.gap)} µs`));

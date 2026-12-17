@@ -50,9 +50,38 @@
     if (!board) return '请连接 IO Dock';
     return supports(tool) ? '' : `固件 ${board.fw} 需升级到工具版 0.3.0 或更高版本`;
   }
+  function triggerControls() {
+    const advanced = supports('la_pre');
+    for (const opt of $('laTrigger').options) {
+      if (['SHORT_H','SHORT_L','MATCH'].includes(opt.value)) opt.disabled = !advanced;
+    }
+    if ($('laTrigger').selectedOptions[0].disabled) $('laTrigger').value = 'NOW';
+    const kind = $('laTrigger').value;
+    if (!advanced || kind === 'NOW') $('laPre').value = '0';
+    const pulse = kind.startsWith('SHORT_'), pattern = kind === 'MATCH';
+    $('laWidth').parentElement.hidden = !pulse;
+    $('laPattern').parentElement.hidden = !pattern;
+    $('laPin').parentElement.hidden = pattern;
+    const history = pulse || pattern || Number($('laPre').value) > 0;
+    for (const [id, limit] of [['laRate',1000000],['laDepth',16384]]) {
+      for (const opt of $(id).options) opt.disabled = history && Number(opt.value) > limit;
+      if (history && Number($(id).value) > limit) $(id).value = limit;
+    }
+    $('laWidth').max = $('laDepth').value;
+    const delay = Number($('laDepth').value) / Number($('laRate').value);
+    const extra = pattern ? ' · 1 高、0 低、x 忽略' : pulse ? ` · 脉宽上限 ${duration(Number($('laWidth').value)/Number($('laRate').value))}` : '';
+    text('laHint', `下次采集 ${duration(delay)}${extra} · ${history ? '高级触发最高 1 MHz / 16,384 点' : '信号接 IO1–IO6 并共地，采集结束后恢复引脚。'}`);
+    $('laPre').disabled = busy === 'la' || !advanced || kind === 'NOW';
+    $('laWidth').disabled = $('laPattern').disabled = $('laBaud').disabled = busy === 'la';
+  }
   function controls() {
+    triggerControls();
     const locked = !!busy || isScriptRunning() || isProbeConnected();
     $('laStart').disabled = !supports('la') || locked;
+    $('meterStart').disabled = $('meterLoop').disabled = $('laStart').disabled;
+    $('meterRange').disabled = $('meterOpen').disabled = busy === 'la';
+    $('meterStop').disabled = busy !== 'la';
+    $('pyLoadLocal').disabled = busy === 'py';
     $('laImport').disabled = $('laPreset').disabled = $('laProtocol').disabled = busy === 'la';
     $('decodeFields').inert = busy === 'la';
     $('laStop').disabled = !supports('la') || busy !== 'la';
@@ -87,6 +116,8 @@
     } else if (!busy && !$('laStatus').hasAttribute('data-error') && $('laStatus').textContent.startsWith('请先')) {
       setStatus('laStatus', '就绪');
     }
+    if (!busy && (!supports('la') || locked)) setStatus('meterStatus', $('laStatus').textContent);
+    else if (!busy && $('meterStatus').textContent.startsWith('请')) setStatus('meterStatus', '就绪');
     if (!supports('py')) setStatus('pyStatus', unsupported('py'));
     if (!supports('dap')) setStatus('dapStatus', unsupported('dap'));
   }
@@ -130,6 +161,8 @@
         const message = kind === 'la' && error.message.includes('E_BUSY')
           ? '请先停止占用 IO 的事件、脉冲、灯带、脚本、序列或调试（E_BUSY）' : error.message;
         setStatus(id + 'Status', message, true);
+        if (kind === 'la') setStatus('meterStatus', message, true);
+        window.dockBench?.record('错误', message);
         toast(message, 'error');
       }
     } finally {
@@ -173,16 +206,18 @@
     }
     if (o.inverted || o.activeHigh) trigger = 'RISE';
     if (!o[signal]) trigger = 'NOW';
+    $('laPre').value = '0';
     $('laRate').value = rate;
     $('laDepth').value = depth;
     $('laTrigger').value = trigger;
     $('laPin').value = o[signal] || 1;
-    updateHint();
+    controls();
   }
   function configureProtocol() {
     const name = protocol.value, fields = $('decodeFields');
     fields.replaceChildren();
     $('laPreset').hidden = !name;
+    $('laBaud').hidden = !['uart','modbus'].includes(name);
     function field(key, title, choices, value) {
       const label = document.createElement('label');
       const input = document.createElement(choices ? 'select' : 'input');
@@ -330,6 +365,7 @@
   }
   function showWave(wave, source) {
     capture = wave;
+    window.dockBench?.wave(wave, source);
     cursors = [];
     cursorText();
     measure();
@@ -373,16 +409,11 @@
   $('laImport').onclick = () => $('laFile').click();
   $('laFile').onchange = importWave;
 
-  function updateHint() {
-    const time = duration(Number($('laDepth').value) / Number($('laRate').value));
-    text('laHint', `下次采集 ${time} · 信号接 IO1–IO6 并共地，采集结束后恢复引脚。`);
-    controls();
-  }
   function measure() {
     if (!capture) return;
     const {data, rate} = capture;
     const bit = 1 << $('laMeasure').selectedIndex;
-    const triggered = capture.trigger === 'RISE' && capture.channel === Number($('laMeasure').value);
+    const triggered = !capture.triggerIndex && capture.trigger === 'RISE' && capture.channel === Number($('laMeasure').value);
     let rise = triggered && (data[0] & bit) ? 0 : -1;
     let fall = -1, total = 0, high = 0, periods = 0;
     for (let i = 1; i < data.length; i++) {
@@ -457,6 +488,13 @@
       ctx.fillText('等待采集', left + width / 2, h/2);
       return;
     }
+    const trigger = capture.triggerIndex;
+    if (capture.trigger && capture.trigger !== 'NOW' && trigger >= start && trigger < start + span) {
+      const x = left + (trigger - start) * width / span;
+      ctx.fillStyle = '#ffb665';
+      ctx.fillRect(x, 28, 1.5, h-40);
+      ctx.fillText('T', x + 3, h - 17);
+    }
     cursors.forEach((p, i) => {
       if (p < start || p >= start + span) return;
       const x = left + (p - start) * width / span;
@@ -510,12 +548,26 @@
     }
     download('iodock.' + (vcd ? 'vcd' : 'csv'), rows.join('\n') + '\n');
   }
-  async function acquire(token) {
-    stopCapture = false;
-    const trigger = $('laTrigger').value, depth = Number($('laDepth').value);
+  function acquisitionStatus(message) {
+    setStatus('laStatus', message);
+    setStatus('meterStatus', message);
+  }
+  async function acquire(token, meter = false) {
+    const trigger = meter ? 'NOW' : $('laTrigger').value;
+    const depth = meter ? 65536 : Number($('laDepth').value);
+    const rate = $(meter ? 'meterRange' : 'laRate').value;
+    const channel = meter ? 1 : Number($('laPin').value);
     const timeout = trigger === 'NOW' ? 10000 : numberValue('laTimeout') * 1000;
-    setStatus('laStatus', '正在启动…');
-    await command(`LA START ${$('laRate').value} ${depth} ${trigger} ${$('laPin').value} ${timeout}`, token);
+    const pre = meter ? 0 : Number($('laPre').value);
+    let extension = pre ? ` ${pre}` : '';
+    if (trigger.startsWith('SHORT_')) extension = ` ${pre} ${numberValue('laWidth')}`;
+    if (trigger === 'MATCH') {
+      const pattern = $('laPattern').value.toLowerCase();
+      if (!/^[10x]{6}$/.test(pattern) || !/[10]/.test(pattern)) throw Error('请按 IO1 至 IO6 输入六位 0、1 或 x，至少指定一路');
+      extension = ` ${pre} ${pattern}`;
+    }
+    acquisitionStatus('正在启动…');
+    await command(`LA START ${rate} ${depth} ${trigger} ${channel} ${timeout}${extension}`, token);
     let info;
     do {
       if (stopCapture) break;
@@ -524,21 +576,56 @@
       if (info.state === 'OVERRUN') throw new Error('采样中断，请降低采样率后重试');
       if (info.state === 'TIMEOUT') throw new Error('触发或采集超时，请检查信号');
       if (!['RUN','WAIT'].includes(info.state)) throw new Error('采集已终止');
-      setStatus('laStatus', info.state === 'WAIT' ? '等待触发…' : '正在采集…');
+      acquisitionStatus(info.state === 'WAIT' ? '等待触发…' : '正在采集…');
       await wait(90);
     } while (!stopCapture);
     let data;
     if (!stopCapture) {
-      if (Number(info.samples) !== depth || !(Number(info.rate) > 0)) throw new Error('采样参数返回异常');
-      data = await readBlocks('LA', depth, token, p => setStatus('laStatus', `读取波形 ${p}%`), info);
+      if (Number(info.samples) !== depth || !(Number(info.rate) > 0) || Number(info.trigger || 0) !== Math.floor(depth*pre/100)) throw new Error('采样参数返回异常');
+      data = await readBlocks('LA', depth, token, p => acquisitionStatus(`读取波形 ${p}%`), info);
     }
     if (stopCapture) {
       await command('LA STOP', token);
-      setStatus('laStatus', '采集已停止');
+      acquisitionStatus('采集已停止');
       return;
     }
-    showWave({data, rate:Number(info.rate), trigger, channel:Number($('laPin').value)}, '已采集');
-    setStatus('laStatus', `已采集 ${depth.toLocaleString()} 点 · ${duration(depth / capture.rate)}`);
+    showWave({data, rate:Number(info.rate), trigger, channel, triggerIndex:Number(info.trigger || 0)}, '已采集');
+    acquisitionStatus(`已采集 ${depth.toLocaleString()} 点 · ${duration(depth / capture.rate)}`);
+  }
+
+  let meterRepeating = false;
+  function captureDigital(meter, repeat) {
+    return operate('la', async token => {
+      stopCapture = false;
+      meterRepeating = repeat;
+      do {
+        await acquire(token, meter);
+        if (!repeat || stopCapture) break;
+        await wait(160);
+      } while (token === generation && !stopCapture && local('tab-meter') && !document.hidden);
+    });
+  }
+  function estimateBaud() {
+    if (!capture) return toast('请先采集或导入串口波形', 'error');
+    const {data, rate} = capture, mask = 1 << (options().pin - 1);
+    const widths = [];
+    let last = -1;
+    for (let i = 1; i < data.length; i++) {
+      if (!((data[i] ^ data[i - 1]) & mask)) continue;
+      if (last >= 0) widths.push(i - last);
+      last = i;
+    }
+    if (widths.length < 6) return toast('可用边沿过少，请加长采样窗口', 'error');
+    const rates = Array.from($('baudOptions').options, o => Number(o.value));
+    const matches = rates.filter(baud => {
+      const bit = rate / baud, tolerance = Math.max(1.1, bit * .08);
+      if (bit < 4 || !widths.some(w => Math.abs(w - bit) <= tolerance)) return false;
+      return widths.filter(w => w >= bit - tolerance && Math.abs(w - Math.round(w/bit)*bit) <= tolerance).length >= widths.length * .85;
+    });
+    if (matches.length !== 1) return toast('无法确定常用波特率，请提高采样率或手动设置', 'error');
+    $('decodeFields').querySelector('[name=baud]').value = matches[0];
+    decode();
+    toast(`按 ${matches[0]} bps 试解码，请核对帧内容`);
   }
 
   function resetLog() {
@@ -613,7 +700,7 @@
     const token = generation;
     pollTimer = setTimeout(async () => {
       if (token !== generation || busy) return;
-      const visible = local('tab-py') || local('tab-dap') || local('tab-la');
+      const visible = local('tab-py') || local('tab-dap') || local('tab-la') || local('tab-meter');
       try {
         if (supports('py') && (visible || !py.state || isScriptRunning() || py.log > 0)) {
           await readScriptStatus(token);
@@ -639,7 +726,7 @@
       text('dapPackets', '');
       if (board) {
         resetLog();
-        if (supports('la')) setStatus('laStatus', capture ? '显示上次采集' : '就绪');
+        if (supports('la')) acquisitionStatus(capture ? '显示上次采集' : '就绪');
         if (supports('py')) setStatus('pyStatus', '读取中…');
         if (supports('dap')) setStatus('dapStatus', '读取中…');
         schedule(0);
@@ -651,12 +738,16 @@
     for (let i = 1; i <= 6; i++) $(id).add(new Option('IO'+i, String(i)));
   }
   for (const id of ['zoomIn','zoomOut','zoomFit','laCsv','laVcd','laPan']) $(id).disabled = true;
-  for (const id of ['laTrigger','laDepth','laRate','laPin']) $(id).onchange = () => {
+  for (const id of ['laTrigger','laDepth','laRate','laPin','laPre','laWidth']) $(id).onchange = () => {
     presetLinked = false;
-    updateHint();
+    controls();
   };
-  $('laStart').onclick = () => operate('la', acquire);
-  $('laStop').onclick = () => { stopCapture = true; };
+  $('laStart').onclick = () => captureDigital(false, false);
+  $('laBaud').onclick = estimateBaud;
+  $('meterStart').onclick = () => captureDigital(true, false);
+  $('meterLoop').onclick = () => captureDigital(true, true);
+  $('meterOpen').onclick = () => $('laFile').click();
+  $('meterStop').onclick = $('laStop').onclick = () => { stopCapture = true; };
   $('laMeasure').onchange = measure;
   $('zoomFit').onclick = () => view(capture.data.length, 0);
   $('zoomIn').onclick = () => zoom(.5);
@@ -740,11 +831,14 @@
     await readProbe(token);
   });
   $('tabs').addEventListener('click', () => {
+    if (busy === 'la' && meterRepeating && !local('tab-meter')) stopCapture = true;
     if (local('tab-la')) draw();
     if (!busy) schedule(0);
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && busy === 'la' && meterRepeating) stopCapture = true;
+  });
   new ResizeObserver(draw).observe($('traces'));
-  window.dockTools = {connection};
-  updateHint();
+  window.dockTools = {connection, fields, download, bytesFrom, crc32, duration, frequency, wait, setStatus, colors};
   connection(conn && !connecting, device);
 })();

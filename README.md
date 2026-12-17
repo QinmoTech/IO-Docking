@@ -8,7 +8,7 @@
   <a href="https://qinmotech.github.io/IO-Docking/"><strong>打开在线控制台</strong></a> &nbsp;·&nbsp;
   <a href="https://qinmotech.github.io/IO-Docking/media/io-dock.mp4"><strong>▶ 观看 27 秒演示</strong></a> &nbsp;·&nbsp;
   <a href="#快速上手">快速上手</a> &nbsp;·&nbsp;
-  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-0.3.0-beta.3.uf2">下载工具版 v0.3.0-beta.3</a> &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-0.4.0-beta.1.uf2">下载工具版 v0.4.0-beta.1</a> &nbsp;·&nbsp;
   <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2">下载标准版 v0.2.1</a> &nbsp;·&nbsp;
   <a href="Doc/Host_Protocol.md">通信协议</a>
 </p>
@@ -32,7 +32,7 @@
 
 ### 通过 USB 网卡打开板载控制台
 
-1. 首次使用时，按本文的[烧录步骤](#烧录固件)安装工具版 **v0.3.0-beta.3**。4、8、16 MiB 板卡共用一个 UF2，功能相同。
+1. 首次使用时，按本文的[烧录步骤](#烧录固件)安装工具版 **v0.4.0-beta.1**。4、8、16 MiB 板卡共用一个 UF2，功能相同。
 2. 用 USB-C 数据线连接板卡，等待电脑识别 CDC-NCM 网卡并通过 DHCP 获取地址。
 3. 在浏览器输入 **`http://iodock.local/`**。页面从板卡加载并自动连接，打开「ADC」后点击「温度」即可读取片上温度。
 
@@ -40,15 +40,30 @@
 
 板卡通过 DHCP 分配 `192.168.77.2/30`，DNS 为 `192.168.77.1`，仅建立直连网段的路由。Windows 10 实测使用系统自带的 `UsbNcm`、`usbser` 和 `WinUSB` 驱动。控制台一次接受一个网页会话，串口程序打开并置位 DTR 后会接管控制。关闭串口程序后可点击网页的「连接板卡」。
 
-### 使用工具版的三个新页签
+### 嵌入式调试工作台
+
+打开工作台后，先看「引脚与资源」确认各路 IO 的方向、电平和占用，再点击对应行进入仪器。首页仅在前台且 ADC 空闲时轮询三路电压，显示最近 30 秒的读数。会话记录支持标记和筛选，最多保留最近 1,000 条，可按筛选结果导出 CSV。
 
 | 页签 | 第一次使用 |
 | --- | --- |
+| 示波器 | 从 ADC0–2 选一路，输入 0–3.3 V 并共地。先用「立即采集」确认幅值，再设置边沿、阈值和预触发。用 A/B 游标读时间差和电压差，或切到 FFT 频谱。 |
+| ADC 采集 | 选择「高速 50,000 点」，确认勾选板端缓存，点击「开始」。采完 100 ms 后整段回传，点击「示波器回看」分析或导出 CSV。 |
+| 频率与脉宽 | 六路同步统计频率、周期、高低脉宽、占空比、峰峰抖动和相对上升延迟。测 1 Hz 选「低频」，用「查看原始波形」定位异常。 |
+| 双串口 | 分别设置行尾、校验和定时发送间隔。离开双串口页或隐藏网页会停止定时发送。可按关键字筛选并导出当前日志。 |
+| 开发工具箱 | 计算 CRC-16/Modbus、CRC-16/CCITT-FALSE、CRC-32、CRC-8/SMBUS、SUM-8 或 XOR-8，将完整 HEX 填入指定串口再发送。寄存器工具支持逐位修改、字节序和 Float32 互转。 |
 | 逻辑分析仪 | 将 3.3 V 逻辑信号接到 IO1–IO6 并共地。选择协议，核对通道，点击「单次采集」。点击结果行可放大对应波形。 |
-| MicroPython | 点击「运行」试用编辑器中的温度和 ADC 示例。需要脱机运行时，依次点击「保存到板卡」和「启用开机运行」。只给板卡供电时也会执行已保存的 `main.py`。 |
+| MicroPython | 选择示例后点击「载入」和「运行」。可操作 IO、PWM、ADC、UART、I²C 和 SPI。「本地另存」保存在当前浏览器和访问地址下。需要脱机运行时，依次点击「保存到板卡」和「启用开机运行」。只给板卡供电时也会执行已保存的 `main.py`。 |
 | SWD 调试 | 目标板独立供电并共地，采用 3.3 V 信号。IO5 接 SWCLK，IO6 接 SWDIO，IO4 可选接 nRESET。在调试软件中选择 CMSIS-DAP v2 和 SWD，网页可查看请求数量或释放调试引脚。 |
 
 逻辑分析仪、脚本执行、SWD 和动作序列共用板卡资源，切换前请结束当前任务。逻辑分析仪采集时临时接管六路 IO，结束后恢复原引脚配置。开启脚本自启动前，请先关闭 SEQ 开机运行并保存配置。详见[工具版命令与资源限制](Doc/Host_Protocol.md#12-工具版扩展)。
+
+### 捕捉偶发故障
+
+- **数字毛刺**　将信号接 IO1，选择 1 MHz、16,384 点、短低脉冲，脉宽上限填 10 点，预触发选 50%。低脉冲持续不超过 10 个采样点时，波形上的 T 对准脉冲结束沿。要同时判断多个信号，选择「组合电平」，例如 `10xxxx` 表示 IO1 高且 IO2 低。
+- **模拟跌落**　在示波器中选择下降沿和阈值，预触发选 75%，可查看阈值前的变化。单次触发最多 4,096 点。选择「连续刷新」时，窗口之间有回传间隔。频谱使用去直流的 Hann 窗，读数为电压峰值估计。
+- **波形复查**　示波器可重新打开导出的模拟 CSV。六通道数字 CSV 可从频率计或逻辑分析仪打开。串口波形可用「估算波特率」尝试匹配常用速率，再核对帧内容和校验。
+
+普通数字采集最高请求 24 MHz、65,536 点。启用预触发、短脉冲或组合电平后，最高 1 MHz、16,384 点。网页自动限制可选范围。选择板端缓存时，ADC 与逻辑分析仪及脚本共用内存，采集前请先保存需要留存的波形。
 
 ### 用逻辑分析仪读协议
 
@@ -138,7 +153,7 @@ OK SEQ RUN
 | UART | 2 路串口，波特率、数据位、校验和停止位可配，支持接收透传。 |
 | I²C | 1 路主机，支持总线扫描和寄存器读写，速率可选 100 kHz、400 kHz 或 1 MHz。 |
 | SPI | 1 路全双工，支持配置模式、位序和位宽。 |
-| ADC | 3 路 12 位输入，支持单次读取、连续采样和片上温度。「高速短采」预设为 500 kSPS、10 ms。高速长窗口可能丢样，请在控制台核对实收点数。 |
+| ADC | 3 路 12 位输入，支持单次读取、连续采样和片上温度。工具版支持板端缓存 50,000 点。使用流式回传时，请核对实收点数。 |
 | 动作序列 | 按时间编排 IO、PWM 和等待动作，可重复执行，用于上电时序、按键模拟或批量验证。 |
 | 事件上报 | 板卡主动报告 IO 电平变化、串口接收、ADC 越过阈值和序列完成事件。 |
 
@@ -155,7 +170,7 @@ OK SEQ RUN
 
 | 固件 | 用途 | SHA-256 |
 | --- | --- | --- |
-| [工具版 v0.3.0-beta.3](https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-0.3.0-beta.3.uf2) | 4 / 8 / 16 MiB 通用，含 USB 网卡与板载网页、CMSIS-DAP v2、六通道采集与协议解码、MicroPython 和原有串口功能 | `af40d795d40ca56276523ad6e70dc229fe91054d86749b0255515b95a753ee26` |
+| [工具版 v0.4.0-beta.1](https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-0.4.0-beta.1.uf2) | 4 / 8 / 16 MiB 通用，含 USB 网卡与板载工作台、示波器、六路计量与协议解码、MicroPython、CMSIS-DAP v2 和原有串口功能 | `5502255f95478f6d78565f89076221071ee6c40a08ef64572f29e9830d69f2f9` |
 | [标准版 v0.2.1](https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2) | 通过 USB 串口使用标准版控制台与 SDK | `0eda504a98ef415805a5961efde6059a032c4f6bdcc83462acc9bd5aa10c0f8e` |
 
 先下载所需的 UF2，再任选一种方式进入烧写模式。
@@ -164,24 +179,24 @@ OK SEQ RUN
 - 通过串口发送 `BOOTLOADER`。
 - 按住板载 BOOT 键再上电。
 
-将 `.uf2` 复制到 `RPI-RP2` 盘，等待板卡重启。工具版可直接访问 `http://iodock.local/`，在「系统」页核对版本与 Flash 容量。也可以发送 `PING`，工具版返回 `OK PING PONG 0.3.0-beta.3`。
+将 `.uf2` 复制到 `RPI-RP2` 盘，等待板卡重启。工具版可直接访问 `http://iodock.local/`，在「系统」页核对版本与 Flash 容量。也可以发送 `PING`，工具版返回 `OK PING PONG 0.4.0-beta.1`。
 
 ### 4 MiB 板卡的 Flash 占用
 
-工具版启动时读取 Flash 的 JEDEC 容量，自动选择脚本和配置区。v0.3.0-beta.3 在 4 MiB 板上的布局如下。
+工具版启动时读取 Flash 的 JEDEC 容量，自动选择脚本和配置区。v0.4.0-beta.1 在 4 MiB 板上的布局如下。
 
 | 用途 | Flash 偏移 | 容量 |
 | --- | --- | ---: |
-| 固件、MicroPython 和板载网页 | `0x000000–0x059FFF` | 360 KiB |
-| 未分配空间 | `0x05A000–0x3F3FFF` | 3,688 KiB |
+| 固件、MicroPython 和板载网页 | `0x000000–0x06DFFF` | 440 KiB |
+| 未分配空间 | `0x06E000–0x3F3FFF` | 3,608 KiB |
 | MicroPython 脚本双槽 | `0x3F4000–0x3FDFFF` | 40 KiB |
 | 设备配置双槽 | `0x3FE000–0x3FFFFF` | 8 KiB |
 
-UF2 文件包含块头和填充。实际程序为 367,552 字节，按 4 KiB 扇区计算占用 360 KiB。加上脚本和配置预留的 48 KiB，合计占 9.96%，剩余约 3.60 MiB。单个脚本上限为 16 KiB。系统页显示当前板卡容量和分区占用，第三方许可可从板卡的 `/licenses.txt` 查看。
+UF2 文件包含块头和填充。实际程序为 450,560 字节，按 4 KiB 扇区计算占用 440 KiB。加上脚本和配置预留的 48 KiB，合计占 11.91%，剩余约 3.52 MiB。单个脚本上限为 16 KiB。系统页显示当前板卡容量和分区占用，第三方许可可从板卡的 `/licenses.txt` 查看。
 
-**实板验证**　4 MiB RP2040 已从完整 UF2 启动。16 KiB 脚本保存后可在复位时自动运行，读回内容与原文件一致。已验证设备配置恢复、USB 网卡自动获取地址和 DNS、WinUSB 的 SWD 连接与断开、六路 IO、四路 PWM 逐路 1 Hz、两路 UART、I²C 空总线、SPI、ADC、序列和时序。Chrome 和 Edge 均通过板载网页完成 65,536 点采集与重连。八种分析模式用已知波形验证，UART 另用片内信号走通采样、传输和解码。
+**实板验证**　4 MiB RP2040 已从完整 UF2 启动。16 KiB 脚本保存后可在复位时自动运行，读回内容与原文件一致。已验证设备配置恢复、USB 网卡自动获取地址和 DNS、WinUSB 的 SWD 连接与断开、六路 IO、四路 PWM 逐路 1 Hz、两路 UART、I²C 空总线、SPI、ADC、序列和时序。Chrome 和 Edge 均通过板载网页完成 65,536 点采集与重连。八种分析模式用已知波形验证。片内回环和引脚测试覆盖双 UART、SPI、串口波形解码、预触发缓冲绕回、短高/低脉冲和组合电平。
 
-**测试边界**　二进制串口实测 ADC 在 100 kSPS 下连续 5 秒收齐 500,000 点，板载网页在 500 kSPS 下采集 10 ms 收齐 5,000 点。250–500 kSPS 延长采集时间后可能丢样，控制台会显示缺失点数。4、8、16 MiB 双槽的模拟掉电测试覆盖了 210 个中断位置。8 和 16 MiB 板卡、物理断电重上电、外接 SWD 目标读写、外部信号源和采样时钟精度仍待实测。
+**测试边界**　二进制串口实测 ADC 在 100 kSPS 下连续 5 秒收齐 500,000 点，三路 ADC 逐路在 500 kSPS 下使用板端缓存，100 ms 收齐 50,000 点。直接流式回传在 250–500 kSPS 下延长窗口可能丢样，控制台会显示缺失点数。4、8、16 MiB 双槽的模拟掉电测试覆盖了 210 个中断位置。8 和 16 MiB 板卡、物理断电重上电、外接 SWD 目标读写、外部信号源和采样时钟精度仍待实测。
 
 ## 目录结构
 
@@ -193,5 +208,5 @@ UF2 文件包含块头和填充。实际程序为 367,552 字节，按 4 KiB 扇
 | [MPU-6050](demo/demo_mpu6050_iic.html) · [多路 PWM 同步](demo/demo_lvi_handle.html) | 查看六轴数据采集、曲线绘制与多路触发示例。 |
 | [引脚定义](Doc/RP2040_IO.md) · [Fast-LIVO 指南](Doc/fast_livo_guide.md) | 对照引脚接线，配置校时与开机运行。 |
 | [外壳底座](enclosure/io-dock-base.stl) · [亚克力上盖](enclosure/io-dock-acrylic-cover.stl) | STL 模型，底座 61 × 41 × 12 mm，上盖 62 × 41 × 3 mm。 |
-| [工具版 UF2](firmware/io_dock-tools-0.3.0-beta.3.uf2) · [所有固件](firmware/) | 下载 UF2 文件。 |
+| [工具版 UF2](firmware/io_dock-tools-0.4.0-beta.1.uf2) · [所有固件](firmware/) | 下载 UF2 文件。 |
 | [GitHub Pages 部署](.github/workflows/pages.yml) | 从 `web/` 发布网页控制台和演示视频。 |
