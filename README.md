@@ -33,18 +33,20 @@
   <a href="Doc/Guide.md#嵌入式调试工作台">使用指南</a> · <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-tools-1.3.2.uf2" title="下载 IO Dock v1.3.2 固件（UF2）">固件 v1.3.2</a> · <a href="Doc/Guide.md#烧录固件">安装说明</a>
 </p>
 
-### 八种用法　<sub>[查看操作步骤 →](Doc/Guide.md#八种用法)</sub>
+### 按任务选工具　<sub>[接线示例 →](Doc/Guide.md#外设接线示例)</sub>
 
 <p align="center">
-  <a href="Doc/Guide.md#八种用法">
-    <picture>
-      <source media="(max-width: 640px), (min-width: 768px) and (max-width: 920px)" srcset="assets/applications-mobile.webp">
-      <img src="assets/applications.webp" width="100%" alt="查看八种用法的操作步骤，包括陀螺仪曲线、旋钮测压、按键检测、呼吸灯渐变、灯带配色、双串口收发、读取芯片 ID、雷达与相机同步。">
-    </picture>
-  </a>
+  <a href="Doc/Guide.md#信号测量"><img src="assets/tasks/measure.webp" width="272" alt="信号测量，用示波器捕捉电压跌落，用逻辑分析仪解码总线信号。"></a>
+  <a href="Doc/Guide.md#外设通信"><img src="assets/tasks/communication.webp" width="272" alt="外设通信，对照双串口收发记录，通过 I²C 和 SPI 读写外设。"></a>
+  <a href="Doc/Guide.md#引脚与时序"><img src="assets/tasks/timing.webp" width="272" alt="引脚与时序，检测 IO 电平变化，输出 PWM，同步启动多路脉冲。"></a>
+  <a href="Doc/Guide.md#脚本与测试"><img src="assets/tasks/automation.webp" width="272" alt="脚本与测试，上电自动运行 MicroPython 脚本，执行脱机测试，导出报告。"></a>
+  <a href="Doc/Guide.md#swd-调试"><img src="assets/tasks/debug.webp" width="272" alt="SWD 调试，在网页中检查目标板应答，在 IDE 中使用 CMSIS-DAP v2。"></a>
+  <a href="Doc/Guide.md#工程管理"><img src="assets/tasks/projects.webp" width="272" alt="工程管理，保存配置、脚本和参考波形，换台电脑，从板卡打开工程。"></a>
 </p>
 
-**激光雷达与相机同步**　每秒给雷达授时一次，每 100 毫秒触发一次相机。
+### 典型应用 · 雷达与相机同步
+
+相机每秒触发 10 次，每秒首次触发与激光雷达的授时脉冲对齐。
 
 [打开同步示例 →](https://qinmotech.github.io/IO-Docking/#timing) · [接线与校时](Doc/fast_livo_guide.md)
 
