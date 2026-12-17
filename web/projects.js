@@ -134,6 +134,7 @@
     dockOffline.restore(offline);
     dockReview.controls();
     setStatus('projectStatus','已打开 · '+data.name+' · 参数尚未下发');
+    return true;
   }
   function handle(task) {
     return async () => {

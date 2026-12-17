@@ -137,7 +137,10 @@
       return;
     }
     const obj = JSON.parse(text);
-    if (f.name.endsWith(suffix.project)) { dockProjects.apply(obj); return; }
+    if (f.name.endsWith(suffix.project)) {
+      if (dockProjects.apply(obj)) dockBench.go('projects');
+      return;
+    }
     if (obj.format==='io-dock/plan/1' && f.name.endsWith(suffix.plan)) {
       const plan = dockOffline.validate(obj);
       if (!plan.repeat || !plan.steps.length) throw Error('未找到有效方案');
@@ -149,7 +152,10 @@
     }
     if (obj.format==='io-dock/dashboard/1' && f.name.endsWith(suffix.dashboard)) {
       const next = validate(obj.cards);
-      if (confirm('将此仪表盘应用到当前浏览器？')) restore(next);
+      if (confirm('将此仪表盘应用到当前浏览器？')) {
+        restore(next);
+        dockBench.go('home');
+      }
       return;
     }
     throw Error('文件类型与内容不匹配');
@@ -164,12 +170,11 @@
   });
   $('fileList').onchange = fileControls;
   $('fileRefresh').onclick = refresh;
-  $('library').ontoggle = () => { if ($('library').open) refresh(); };
+  const filesVisible = () => $('tab-files').classList.contains('active');
+  $('tabs').addEventListener('click',() => { if (filesVisible()) refresh(); });
   function library(kind) {
-    dockBench.go('home');
     $('fileKind').value = kind; suggest();
-    $('library').open = true;
-    $('library').scrollIntoView({block:'center'});
+    dockBench.go('files');
   }
   $('planFiles').onclick = () => library('plan');
   $('pyFiles').onclick = () => library('script');
@@ -203,7 +208,8 @@
   }
   function render() {
     const editing = !$('cardEditor').hidden;
-    $('editCards').textContent = editing?'完成':cards.length?'编辑仪表盘':'添加控件';
+    $('dashboard').hidden = !editing && !cards.length;
+    $('editCards').textContent = editing?'完成':cards.length?'编辑仪表盘':'自定义仪表盘';
     $('editCards').setAttribute('aria-expanded',String(editing));
     $('cardAdd').disabled = cards.length>=12;
     views = cards.map(({source,type,name},i) => {
@@ -253,7 +259,7 @@
     if (data.length>60) data.shift();
     const ctx = view.canvas.getContext('2d');
     ctx.clearRect(0,0,440,90);
-    ctx.strokeStyle = '#008977'; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.strokeStyle = '#0071e3'; ctx.lineWidth = 3; ctx.beginPath();
     ctx.moveTo(2,84-78*data[0]/max);
     data.forEach((v,i) => ctx.lineTo(data.length===1 ? 438 : 2+436*i/(data.length-1),84-78*v/max));
     ctx.stroke();
@@ -298,7 +304,7 @@
     $('fileSpace').textContent = supported()?'':board?'需要工具版 1.3':'未连接';
     $('fileList').replaceChildren(new Option('暂无板载文件',''));
     setStatus('fileStatus',''); fileControls(); render();
-    if (supported() && $('library').open) refresh();
+    if (supported() && filesVisible()) refresh();
   }
   try { cards = validate(JSON.parse(lsGet(key,'[]'))); } catch (e) { toast(e.message,'error'); }
   window.dockStudio = {connection,validate,restore,cards:()=>cards,

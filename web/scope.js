@@ -16,6 +16,7 @@
     $('scopeImport').disabled = $('scopeDemo').disabled = run;
     for (const el of $('scopeConfig').querySelectorAll('select,input')) el.disabled = run;
     $('scopeLevel').disabled = $('scopePre').disabled = run || mode() === 'NOW';
+    $('scopeLevel').parentElement.hidden = $('scopePre').parentElement.hidden = mode() === 'NOW';
     const period = duration($('scopeDepth').value / $('scopeRate').value);
     $('scopePlan').textContent = chart.channel ? '请先停止 ADC 连续采样' : `${period} / 窗口${mode() === 'NOW' ? '' : ' · 等待触发上限 10 s'}`;
     for (const id of ['timeView','fftView','scopeExport','scopeFit','scopeIn','scopeOut','scopePan','scopeScale']) $(id).disabled = !trace;
@@ -184,13 +185,13 @@
     ctx.textAlign = 'right';
     for (let i = 0; i <= 6; i++) {
       const v = lo+(hi-lo)*i/6;
-      ctx.fillStyle = '#284a5a'; ctx.fillRect(52,Math.round(y(v)),w,1);
+      ctx.fillStyle = '#2b384d'; ctx.fillRect(52,Math.round(y(v)),w,1);
       ctx.fillStyle = '#a6c5ce'; ctx.fillText(v.toFixed(3)+' V',46,y(v)+4);
     }
     const divisions = Math.max(2,Math.floor(w/98));
     for (let i = 0; i <= divisions; i++) {
       const pos = 52+w*i/divisions;
-      ctx.fillStyle = '#284a5a'; ctx.fillRect(Math.round(pos),16,1,h);
+      ctx.fillStyle = '#2b384d'; ctx.fillRect(Math.round(pos),16,1,h);
       ctx.textAlign = i === 0 ? 'left' : i === divisions ? 'right' : 'center';
       ctx.fillStyle = '#a6c5ce';
       if (trace) ctx.fillText(format(xValue(start+(span-1)*i/divisions)),pos,height-10);
@@ -271,7 +272,7 @@
   $('timeView').onclick = () => toggle(false);
   $('fftView').onclick = () => toggle(true);
   $('scopeDemo').onclick = () => {
-    const raw = Uint16Array.from({length:2048}, (_,i) => Math.round(2048+1200*Math.sin(i*Math.PI/32)+220*Math.sin(i*Math.PI*3/32)));
+    const raw = Uint16Array.from({length:2048}, (_,i) => dockTools.demoSample(i));
     show({raw,rate:64000,ch:0,index:-1},'示例信号 · 1 kHz');
   };
   $('scopeExport').onclick = () => exportTrace(trace);

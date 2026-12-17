@@ -61,7 +61,9 @@
     const pulse = kind.startsWith('SHORT_'), pattern = kind === 'MATCH';
     $('laWidth').parentElement.hidden = !pulse;
     $('laPattern').parentElement.hidden = !pattern;
-    $('laPin').parentElement.hidden = pattern;
+    $('laPin').parentElement.hidden = pattern || kind === 'NOW';
+    $('laTimeout').parentElement.hidden = kind === 'NOW';
+    $('laPre').parentElement.hidden = !advanced || kind === 'NOW';
     const history = pulse || pattern || Number($('laPre').value) > 0;
     for (const [id, limit] of [['laRate',1000000],['laDepth',16384]]) {
       for (const opt of $(id).options) opt.disabled = history && Number(opt.value) > limit;
@@ -362,7 +364,7 @@
       ctx.fillRect(a, 30, Math.max(1, b - a - 2), 20);
       if (b - a < 27) continue;
       const label = f.error || f.value;
-      ctx.fillStyle = '#102f3d';
+      ctx.fillStyle = '#151d2b';
       const chars = Math.floor((b - a - 8) / 7.3);
       const short = label.length > chars ? label.slice(0, chars - 1) + '…' : label;
       ctx.fillText(short, a + 4, 40, b - a - 8);
@@ -439,7 +441,7 @@
     ctx.textBaseline = 'middle';
     for (let i = 0; i <= divisions; i++) {
       const x = left + width * i / divisions;
-      ctx.fillStyle = '#2a4a57';
+      ctx.fillStyle = '#2b384d';
       ctx.fillRect(Math.round(x), 28, 1, h-40);
       ctx.fillStyle = '#b6d0d9';
       ctx.textAlign = i === divisions ? 'right' : i === 0 ? 'left' : 'center';
@@ -453,7 +455,7 @@
       const signal = signalNames[ch] || window.dockProjects?.alias('IO'+(ch+1));
       ctx.fillText(`IO${ch+1}`, 14, y + lane/2 - (signal ? 7 : 0));
       if (signal) ctx.fillText(signal, 9, y + lane/2 + 8, 43);
-      ctx.fillStyle = '#254650';
+      ctx.fillStyle = '#2b384d';
       ctx.fillRect(left, y, width, 1);
       if (!capture) return;
       const {data} = capture;
@@ -840,7 +842,8 @@
     if (document.hidden && busy === 'la' && meterRepeating) stopCapture = true;
   });
   new ResizeObserver(draw).observe($('traces'));
-  window.dockTools = {connection, fields, download, bytesFrom, crc32, duration, frequency, wait, setStatus, colors,
+  const demoSample = i => Math.round(2048+1200*Math.sin(i*Math.PI/32)+220*Math.sin(i*Math.PI*3/32));
+  window.dockTools = {demoSample, connection, fields, download, bytesFrom, crc32, duration, frequency, wait, setStatus, colors,
     showWave, view, draw, decode, options, controls, current:() => capture, busy:() => busy,
     sample:() => captureDigital(false,false), stop:() => { stopCapture = true; }};
   connection(conn && !connecting, device);

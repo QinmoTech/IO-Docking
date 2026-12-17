@@ -76,6 +76,7 @@
   function controls() {
     const total = steps.length * +$('checkRepeat').value;
     const running = status?.state==='RUN';
+    $('offlinePanel').classList.toggle('stored',+status?.steps>0);
     const locked = busy || running || !supported() || !status || dockReview.busy();
     const invalid = !steps.length || !integer(total,1,1000);
     $('planSummary').textContent = steps.length ? `${steps.length} 步 × ${$('checkRepeat').value} 轮 · ${total} 次读数${total>1000?'，最多 1000 次':''}` : '从上方选择引脚电平、ADC 单点或 I²C 寄存器，加入方案。';

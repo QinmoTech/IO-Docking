@@ -4,36 +4,41 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IO Dock · 嵌入式调试工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230078ee'/%3E%3Cpath d='M5 16h6l3-10 4 20 3-10h6' fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.3'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#f2f6f7; --card:#fff; --ink:#183747; --muted:#536c77; --line:#d9e4e8;
-  --primary:#00756e; --primary-soft:#e5f5f2; --mint:#00756e; --mint-soft:#e5f5f2;
-  --peach-soft:#fff5df; --coral:#ad3e37; --coral-soft:#fff1ef;
-  --sky:#226286; --sky-soft:#e9f4fa; --radius:14px; --shadow:0 2px 4px #18374705;
+  --bg:#f5f5f7; --card:#fff; --ink:#1d1d1f; --muted:#686870; --line:#e4e5e9;
+  --primary:#0668d5; --primary-soft:#eaf3ff; --mint:#087b52; --mint-soft:#e4f7ed;
+  --peach-soft:#fff5df; --coral:#bd3231; --coral-soft:#fff0ee;
+  --sky:var(--primary); --sky-soft:var(--primary-soft); --radius:18px;
+  --shadow:0 2px 6px #15233806,0 1px 2px #15233804;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  accent-color:var(--primary);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font:14px/1.5 'Segoe UI','PingFang SC','Microsoft YaHei',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-.wrap{max-width:1170px;margin:0 auto;padding:26px 22px 56px}
-header,.brand,.conn{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
-.logo{width:42px;height:42px;border-radius:12px;background:#103a47;color:#fff;display:grid;place-items:center;font:bold 21px Consolas,monospace;box-shadow:inset 0 -4px #30b9a2}
-.brand h1{font-size:20px;letter-spacing:.2px}
-.brand p{color:var(--muted);font-size:13px}
-.conn{margin-left:auto;gap:10px}
+body{font:14px/1.5 var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+body:has(dialog[open],#sidebar.open){overflow:hidden}
+:focus-visible{outline:3px solid #007aff80;outline-offset:3px}
+#pageName:focus{outline:none}
+button{font:inherit;cursor:pointer;color:inherit}
+svg{flex:none;width:20px;height:20px}
+input[type=checkbox]{width:16px;height:16px;vertical-align:-3px;cursor:pointer}
+input[type=range]:focus-visible{outline:3px solid #007aff80}
 a{color:var(--primary);text-underline-offset:3px}
 select,input[type=number],input[type=text],textarea{font:inherit;color:var(--ink);background:#fff;
-  border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;outline:none;transition:.15s}
+  border:1px solid #d5d6db;border-radius:9px;padding:8px 10px;outline:none;transition:border-color .15s,box-shadow .15s}
 select:focus,input:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
 textarea{resize:vertical;width:100%;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 /* ---------- buttons ---------- */
-.btn{font:inherit;font-weight:600;border:1px solid transparent;border-radius:8px;padding:8px 14px;
+.btn{font:inherit;font-weight:550;border:1px solid transparent;border-radius:10px;padding:8px 15px;transition:background .15s,transform .15s;
   background:var(--primary-soft);color:var(--primary);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn:enabled:hover,.chip:enabled:hover{filter:brightness(.95);border-color:currentColor}
+.btn:enabled:hover,.chip:enabled:hover{filter:brightness(.96)}
 .btn:enabled:active{transform:translateY(1px)}
-button:disabled{opacity:.55;cursor:not-allowed}
+button:disabled{opacity:.48;cursor:default}
 .btn.primary,.btn.mint{background:var(--primary);color:white}
 .btn.coral{background:var(--coral-soft);color:var(--coral)}
-.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
-.btn.sm{padding:5px 10px;font-size:13px;min-height:32px}
+.btn.ghost{background:#f1f2f5;color:#343439}
+.btn.sm{padding:6px 11px;font-size:13px;min-height:33px}
 .status{font-weight:600;color:var(--muted)}
 .status.on{color:var(--mint)}
 /* ---------- tabs ---------- */
@@ -51,15 +56,13 @@ a.tab{margin-left:auto}
 .grid>*{min-width:0}
 #pwmGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,445px),1fr))}
 #tab-i2c>.card{margin-top:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;
-  box-shadow:var(--shadow);transition:.2s}
+.card{background:var(--card);border:1px solid #1616270a;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
 
-.card h3{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3{font-size:16px;font-weight:650;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h3 .tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--primary-soft);
   color:var(--primary)}
 .card .desc{color:var(--muted);font-size:12px;margin-bottom:12px}
 .section-title{font-size:15px;font-weight:700;margin:18px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.section-title::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--primary)}
 /* ---------- controls ---------- */
 .ctl{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
 .ctl label{color:var(--muted);font-size:12.5px;min-width:70px}
@@ -133,7 +136,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .chip:hover{background:#d1fae5}
 .empty-hint{color:var(--muted);font-size:12.5px;padding:8px 0}
 /* ---------- toast ---------- */
-.toasts{position:fixed;bottom:18px;right:18px;pointer-events:none;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toasts{position:fixed;bottom:56px;right:18px;pointer-events:none;z-index:999;display:flex;flex-direction:column;gap:8px}
 .toast{background:#fff;border-radius:12px;padding:11px 16px;box-shadow:0 8px 24px rgba(30,41,59,.16);
   display:flex;align-items:center;gap:10px;animation:slide .25s ease;max-width:min(320px,90vw);overflow-wrap:anywhere;border-left:4px solid var(--primary)}
 .toast.success{border-left-color:var(--mint)}
@@ -210,35 +213,48 @@ select,input{max-width:100%}
 <div class="wrap">
   <header>
     <div class="brand">
-      <button id="menu" aria-label="工作台导航" aria-expanded="false" aria-controls="rail">☰</button>
-      <div>
-        <h1 id="pageName">概览</h1>
-        <p id="deviceSummary">使用 Chrome 或 Edge 连接 USB 串口</p>
-      </div>
+      <button id="menu" class="icon-button" data-icon="menu" aria-label="工作台导航" aria-expanded="false" aria-controls="sidebar"></button>
+      <h1 id="pageName" tabindex="-1">概览</h1>
     </div>
-    <button class="btn ghost sm" id="settings">设置</button>
     <div class="conn">
-      <span class="status" id="status" role="status">未连接</span>
-      <select id="baud" aria-label="串口波特率"><option>115200</option><option>921600</option></select>
-      <button class="btn primary" id="btn-connect" onclick="connect()">连接板卡</button>
+      <button class="icon-button" data-search data-icon="search" aria-label="搜索工具" aria-haspopup="dialog"></button>
+      <span class="status" id="status" role="status" aria-describedby="deviceSummary">未连接</span>
+      <button class="btn primary" id="btn-connect" data-icon="usb" onclick="connect()">连接板卡</button>
       <button class="btn ghost" onclick="disconnect()" id="btn-disc" hidden>断开连接</button>
+      <button class="icon-button" id="settings" data-icon="sys" aria-label="系统设置" title="系统设置"></button>
     </div>
+    <p id="deviceSummary" role="status"></p>
   </header>
-
-  <nav id="rail" aria-label="工作区">
-    <div class="bench-brand"><span>IO</span>IO Dock</div>
-    <button class="tab active" data-space="home">概览</button>
-    <button class="tab" data-space="measure">测量</button>
-    <button class="tab" data-space="comm">通信</button>
-    <button class="tab" data-space="pins">引脚</button>
-    <button class="tab" data-space="auto">自动化</button>
-    <button class="tab" data-space="dap">SWD 调试</button>
-    <div class="rail-foot"><span>IO Dock 1.3</span><span id="railLink">离线工作台</span></div>
-  </nav>
+  <aside id="sidebar" aria-label="工作台导航">
+    <div class="bench-brand"><span data-icon="scope"></span>IO Dock<button id="menuClose" class="icon-button" aria-label="关闭导航" data-icon="close"></button></div>
+    <button id="toolSearch" data-search data-icon="search" aria-haspopup="dialog">搜索工具<kbd>Ctrl K</kbd></button>
+    <nav id="rail" aria-label="工作区">
+      <h2>工作区</h2>
+      <button class="tab active" data-space="home" aria-current="page">概览</button>
+      <button class="tab" data-space="measure">测量</button>
+      <button class="tab" data-space="comm">通信</button>
+      <button class="tab" data-space="pins">引脚</button>
+      <button class="tab" data-space="auto">自动化</button>
+      <button class="tab" data-space="dap">SWD 调试</button>
+    </nav>
+    <nav aria-label="资料库">
+      <h2>资料库</h2>
+      <button class="tab" data-space="projects">本机工程</button>
+      <button class="tab" data-space="files">板载文件</button>
+    </nav>
+    <div class="rail-foot"><strong>IO Dock 1.3.1</strong><span id="railLink">离线工作台</span></div>
+  </aside>
+  <dialog id="finder" aria-label="搜索工具">
+    <div class="find-bar" data-icon="search">
+      <input type="text" id="findInput" inputmode="search" placeholder="搜索工具、协议或引脚" aria-label="搜索工具、协议或引脚" autocomplete="off" spellcheck="false" autofocus>
+      <button id="findClose" class="icon-button" aria-label="关闭搜索" data-icon="close"></button>
+    </div>
+    <div id="findResults"></div>
+  </dialog>
   <nav id="tabs" aria-label="工作区工具">
     <button class="tab active" data-group="home" data-tab="home" hidden>概览</button>
-    <button class="tab" data-group="measure" data-tab="la" hidden>数字波形</button>
-    <button class="tab" data-group="measure" data-tab="scope" hidden>模拟波形</button>
+    <button class="tab" data-group="measure" data-tab="la" hidden>逻辑分析仪</button>
+    <button class="tab" data-group="measure" data-tab="scope" hidden>示波器</button>
     <button class="tab" data-group="comm" data-tab="uart" hidden>双串口</button>
     <button class="tab" data-group="comm" data-tab="i2c" hidden>I²C</button>
     <button class="tab" data-group="comm" data-tab="spi" hidden>SPI</button>
@@ -251,52 +267,45 @@ select,input{max-width:100%}
     <button class="tab" data-group="auto" data-tab="seq" hidden>动作序列</button>
     <button class="tab" data-group="dap" data-tab="dap" hidden>SWD 调试</button>
     <button class="tab" data-group="sys" data-tab="sys" hidden>系统设置</button>
+    <button class="tab" data-group="projects" data-tab="projects" hidden>本机工程</button>
+    <button class="tab" data-group="files" data-tab="files" hidden>板载文件</button>
   </nav>
   <div id="scrim" hidden></div>
   <main>
   <section class="tab-pane active" id="tab-home">
-    <section class="card project">
-      <div class="row"><h2>工程</h2><input type="text" id="projectName" placeholder="工程名称" aria-label="工程名称" maxlength="48"><button class="btn sm primary" data-local id="projectSave">保存到本机</button>
-        <select id="projectList" aria-label="最近工程"></select><button class="btn sm" data-local id="projectLoad">打开</button><button class="btn sm ghost" data-local id="projectDelete">删除</button>
-        <button class="btn sm ghost" data-local id="projectExport">导出</button><button class="btn sm ghost" data-local id="projectImport">导入工程</button><input type="file" id="projectFile" accept=".json" hidden></div>
-      <details><summary>引脚别名与工程内容</summary><div class="note">保存采集参数、波形与参考、检查规则、通信参数、脚本草稿和引脚别名、仪表盘和脱机方案。打开后可离线分析，输出和脚本需手动启动。</div><div class="acquire" id="aliases"></div></details>
-      <output id="projectStatus" role="status"></output>
-    </section>
-    <details class="fold" id="library">
-      <summary>板载文件 <span id="fileSpace"></span></summary>
-      <div class="card">
-        <div class="row"><select aria-label="保存内容" id="fileKind"><option value="project">当前工程</option><option value="script">脚本草稿</option><option value="plan">脱机方案</option><option value="dashboard">仪表盘</option></select>
-          <input type="text" id="fileName" maxlength="60" placeholder="文件名" aria-label="板载文件名">
-          <button class="btn primary" id="fileSave">保存到板卡</button><button class="btn ghost" id="fileUpload">上传文件</button><input id="filePicker" type="file" hidden>
-        </div>
-        <div class="row"><select id="fileList" aria-label="板载文件列表"></select><button class="btn" id="fileOpen">打开</button><button class="btn ghost" id="fileGet">下载</button><button class="btn ghost" id="fileDelete">删除</button><button class="btn ghost" id="fileRefresh">刷新</button></div>
-        <progress id="fileProgress" hidden></progress><output id="fileStatus" role="status"></output>
-      </div>
-    </details>
-    <section class="card" id="dashboard">
-      <div class="section-head"><h2>我的仪表盘</h2><button class="btn sm ghost" data-local id="editCards" aria-expanded="false">添加控件</button></div>
-      <div class="row" id="cardEditor" hidden><select id="cardSource" aria-label="数据源"></select><select id="cardType" aria-label="控件类型"></select><input type="text" id="cardName" maxlength="20" aria-label="控件标题" placeholder="控件名称（可选）"><button class="btn sm primary" data-local id="cardAdd">添加</button></div>
-      <div id="cardGrid"></div>
-    </section>
     <div class="home-top">
       <article class="card board-profile">
-        <div class="board-top"><span class="kicker">RP2040</span><h2>IO Dock</h2><div id="boardIdentity">USB-C · 3.3 V 逻辑电平</div></div>
+        <div class="board-top">
+          <span class="kicker" data-icon="dap">RP2040</span>
+          <h2>IO Dock</h2>
+          <div id="boardIdentity">USB-C · 3.3 V 逻辑电平</div>
+          <button data-local data-go="sys" class="link-button">设备详情</button>
+        </div>
         <img src="media/board.webp" width="642" height="490" alt="IO Dock 实物与双排引脚">
         <div class="board-facts"><div>固件版本<strong id="boardFW">—</strong></div><div>运行时间<strong id="boardUptime">—</strong></div><div>可用 Flash<strong id="boardFree">—</strong></div></div>
       </article>
-      <article class="overview-signal">
-        <div class="section-head"><h2>模拟输入</h2><button data-local data-go="scope">打开示波器 ↗</button></div>
-        <div class="overview-values" id="liveValues"></div>
+      <article class="card overview-signal">
+        <div class="section-head"><h2>模拟输入</h2><button data-local data-go="scope" class="link-button" id="openScope">打开示波器</button></div>
+        <div class="overview-values" id="liveValues" hidden></div>
+        <div id="previewDemo" hidden><span>示例信号</span><strong>1 kHz</strong></div>
         <canvas id="preview" aria-label="三个 ADC 通道的最近电压读数"></canvas>
-        <div class="plot-foot"><span id="sampleState">连接后显示板卡读数</span><span id="sampleSpan"></span></div>
+        <div class="plot-foot"><span id="sampleState">连接后显示 3 路 ADC 实时电压</span><span id="sampleSpan"></span></div>
       </article>
     </div>
+    <div class="section-head quick-heading"><h2>常用工具</h2><button id="editCards" class="link-button" data-local aria-expanded="false" aria-controls="dashboard">自定义仪表盘</button></div>
     <div class="shortcut-strip" id="shortcuts">
-      <button data-local data-go="la">采集数字波形</button>
-      <button data-local data-go="uart">调试串口</button>
-      <button data-local data-go="i2c">查看 I²C 设备</button>
-      <button data-local data-go="py">运行脚本</button>
+      <button data-local data-go="la">逻辑分析仪</button>
+      <button data-local data-go="scope">示波器</button>
+      <button data-local data-go="uart">串口助手</button>
+      <button data-local data-go="i2c">I²C 总线</button>
+      <button data-local data-go="pwm">PWM 输出</button>
+      <button data-local data-go="py">MicroPython</button>
     </div>
+    <section class="card" id="dashboard" hidden>
+      <h2>我的仪表盘</h2>
+      <div class="row" id="cardEditor" hidden><select id="cardSource" aria-label="数据源"></select><select id="cardType" aria-label="控件类型"></select><input type="text" id="cardName" maxlength="20" aria-label="控件标题" placeholder="控件名称（可选）"><button class="btn sm primary" data-local id="cardAdd">添加</button></div>
+      <div id="cardGrid"></div>
+    </section>
     <div class="home-bottom">
       <article class="card pin-card">
         <div class="section-head"><h2>引脚与资源</h2><span id="resourceStatus" role="status">等待连接</span></div>
@@ -305,15 +314,44 @@ select,input{max-width:100%}
       </article>
       <article class="card session-card">
         <div class="section-head"><h2>会话记录</h2><button class="btn ghost sm" id="logExport" data-local>导出 CSV</button></div>
-        <div class="row"><select id="logFilter" aria-label="筛选记录"><option value="">全部活动</option><option>错误</option><option>串口</option><option>事件</option><option>测量</option><option>连接</option><option>命令</option></select><button class="btn ghost sm" id="logMark" data-local>加标记</button><button class="btn ghost sm" id="logClear" data-local>清空</button></div>
+        <div class="row"><select id="logFilter" aria-label="筛选记录"><option value="">全部活动</option><option>错误</option><option>串口</option><option>事件</option><option>测量</option><option>连接</option><option>命令</option></select><button class="btn ghost sm" id="logMark" data-local>添加标记</button><button class="btn ghost sm" id="logClear" data-local>清空</button></div>
         <div id="sessionRows"></div>
+        <div id="sessionEmpty" data-icon="history" hidden>命令和设备事件会显示在这里</div>
         <div class="note" id="logInfo"></div>
       </article>
     </div>
   </section>
+  <section class="tab-pane" id="tab-projects">
+    <section class="card project">
+      <h2>当前工程</h2>
+      <div class="row"><input type="text" id="projectName" placeholder="工程名称" aria-label="工程名称" maxlength="48"><button class="btn primary" data-local id="projectSave">保存到本机</button>
+        <button class="btn ghost" data-local id="projectExport">导出 JSON</button></div>
+      <details><summary>引脚别名与工程内容</summary><div class="note">保存采集参数、波形与参考、检查规则、通信参数、脚本草稿、引脚别名、仪表盘和脱机方案。打开后可离线分析，输出和脚本需手动启动。</div><div class="acquire" id="aliases"></div></details>
+      <div class="hr"></div>
+      <h2>最近工程</h2>
+      <div class="row"><select id="projectList" aria-label="最近工程"></select><button class="btn" data-local id="projectLoad">打开</button>
+        <button class="btn ghost" data-local id="projectImport">导入工程</button><input type="file" id="projectFile" accept=".json" hidden>
+        <button class="btn coral" data-local id="projectDelete">删除</button></div>
+      <output id="projectStatus" role="status"></output>
+    </section>
+  </section>
+  <section class="tab-pane" id="tab-files">
+    <div class="card" id="library">
+      <div class="section-head"><h2>文件列表</h2><button class="btn ghost sm" id="fileRefresh">刷新</button></div>
+      <div id="fileSpace"></div>
+      <div class="row"><select id="fileList" aria-label="板载文件列表"></select><button class="btn" id="fileOpen">打开</button><button class="btn ghost" id="fileGet">下载</button><button class="btn coral" id="fileDelete">删除</button></div>
+      <div class="hr"></div>
+      <h2>保存到板卡</h2>
+        <div class="row"><select aria-label="保存内容" id="fileKind"><option value="project">当前工程</option><option value="script">脚本草稿</option><option value="plan">脱机方案</option><option value="dashboard">仪表盘</option></select>
+          <input type="text" id="fileName" maxlength="60" placeholder="文件名" aria-label="板载文件名">
+          <button class="btn primary" id="fileSave">保存到板卡</button><button class="btn ghost" id="fileUpload">上传文件</button><input id="filePicker" type="file" hidden>
+        </div>
+      <progress id="fileProgress" hidden></progress><output id="fileStatus" role="status"></output>
+    </div>
+  </section>
   <section class="tab-pane dock-tools" id="tab-scope">
     <div class="card">
-      <div class="tool-title"><h3>模拟波形</h3><button class="btn sm ghost" data-local id="jumpAdc">连续采样与阈值 ↓</button><span id="scopeStatus" role="status">等待连接</span></div>
+      <div class="tool-title"><h3>模拟波形</h3><span id="scopeStatus" role="status">等待连接</span><div class="tool-actions"><button class="btn sm ghost" id="scopeDemo" data-local>示例信号</button><input type="file" id="scopeFile" accept=".csv" hidden><button class="btn sm ghost" id="scopeImport" data-local>打开 CSV</button><button class="btn sm ghost" data-local id="jumpAdc">连续采样与阈值 ↓</button></div></div>
       <div class="acquire" id="scopeConfig">
         <label>输入通道<select id="scopePin"><option value="0">ADC0 · GP26</option><option value="1">ADC1 · GP27</option><option value="2">ADC2 · GP28</option></select></label>
         <label>采样率<select id="scopeRate"><option value="1000">1 kSPS</option><option value="10000">10 kSPS</option><option value="50000">50 kSPS</option><option value="100000" selected>100 kSPS</option><option value="250000">250 kSPS</option><option value="500000">500 kSPS</option></select></label>
@@ -338,7 +376,7 @@ select,input{max-width:100%}
         <details><summary>电压校准</summary><div class="row"><label>增益 <input type="number" id="voltGain" step="any" min="0.01" max="5" value="1"></label><label>偏移 (mV) <input type="number" id="voltOffset" step="any" min="-3300" max="3300" value="0"></label><span>影响时域、频谱与检查。CSV 保留原始电压。</span></div></details>
       </div>
 
-      <div class="row"><span class="tool-note" id="scopeCursors">单击波形放置 A / B 游标</span><div class="tool-actions"><button class="btn sm ghost" id="scopeDemo" data-local>示例信号</button><input type="file" id="scopeFile" accept=".csv" hidden><button class="btn sm ghost" id="scopeImport" data-local>打开 CSV</button><button class="btn sm ghost" id="scopeExport" data-local>导出 CSV</button></div></div>
+      <div class="row"><span class="tool-note" id="scopeCursors">单击波形放置 A / B 游标</span><div class="tool-actions"><button class="btn sm ghost" id="scopeExport" data-local>导出 CSV</button></div></div>
     </div>
     <details id="tab-adc" class="fold"><summary>ADC 多通道读数、连续采样与阈值</summary>
     <div class="section-title">ADC <small>12 位 · 输入范围 0–3300 mV · 采样率 1–500 kSPS</small></div>
@@ -536,31 +574,28 @@ select,input{max-width:100%}
   </section>
   <!-- ================= UART ================= -->
   <section class="tab-pane" id="tab-uart">
-    <div class="section-title">串口 <small>USART1 · TX GPIO0 / RX GPIO1　 USART2 · TX GPIO4 / RX GPIO5</small></div>
-    <div class="card" id="serialPanel"><div class="row"><h3>接收分析</h3><select id="serialPort" aria-label="分析串口"><option value="1">USART1</option><option value="2">USART2</option></select><select id="serialMode" aria-label="接收格式"><option value="line">换行分帧 · 数值绘图</option><option value="fixed">固定字节</option><option value="modbus">Modbus RTU · 03 / 04</option></select><label id="serialLengthLabel">帧长 <input type="number" id="serialLength" min="1" max="256" value="8"></label><button class="btn sm" id="serialStream">打开透传</button><button class="btn sm ghost" id="serialClear" data-local>清空</button><button class="btn sm ghost" id="serialCsv" data-local>导出 CSV</button></div>
-      <div class="row" id="modbusControls" hidden><label>站号 <input type="number" id="mbAddress" min="1" max="247" value="1"></label><select aria-label="功能码" id="mbFunction"><option value="3">03 保持寄存器</option><option value="4">04 输入寄存器</option></select><label>起始地址 <input type="number" id="mbStart" min="0" max="65535" value="0"></label><label>数量 <input type="number" id="mbCount" min="1" max="125" value="1"></label><button class="btn" id="mbFill" data-local>填入读取报文</button></div>
+    <div class="card" id="serialPanel"><div class="row"><h3>当前串口</h3><select id="serialPort" aria-label="当前串口与引脚"><option value="1">USART1 · TX GP0 / RX GP1</option><option value="2">USART2 · TX GP4 / RX GP5</option></select><select id="serialMode" aria-label="接收格式"><option value="line">换行分帧 · 数值绘图</option><option value="fixed">固定字节</option><option value="modbus">Modbus RTU · 03 / 04</option></select><label id="serialLengthLabel">帧长 <input type="number" id="serialLength" min="1" max="256" value="8"></label><button class="btn sm" id="serialStream">打开透传</button><button class="btn sm ghost" id="serialClear" data-local>清空</button><button class="btn sm ghost" id="serialCsv" data-local>导出 CSV</button><label class="uart-both"><input type="checkbox" id="bothPorts"> 同时显示双口</label></div>
+      <div class="row" id="modbusControls" hidden><label>站号 <input type="number" required id="mbAddress" min="1" max="247" value="1"></label><select aria-label="功能码" id="mbFunction"><option value="3">03 保持寄存器</option><option value="4">04 输入寄存器</option></select><label>起始地址 <input type="number" required id="mbStart" min="0" max="65535" value="0"></label><label>数量 <input type="number" required id="mbCount" min="1" max="125" value="1"></label><button class="btn" id="mbFill" data-local>填入读取报文</button></div>
       <div class="note" id="serialHint"></div><canvas id="serialPlot" height="150" hidden></canvas><div id="serialRows" class="serial-rows"></div></div>
-    <div class="grid three">
+    <div class="grid three" id="uart1">
       <div class="card">
         <h3>配置 <span class="tag">USART1 · UART0</span></h3>
-        <div class="ctl"><label>波特率</label><input type="number" id="u1baud" value="115200" min="1200" max="7800000"></div>
-        <div class="ctl"><label>数据位</label>
+        <div class="ctl"><label for="u1baud">波特率</label><input type="number" id="u1baud" value="115200" min="1200" max="7800000"></div>
+        <div class="ctl"><label for="u1db">数据位</label>
           <select id="u1db"><option>8</option><option>7</option><option>6</option><option>5</option></select></div>
-        <div class="ctl"><label>校验</label>
+        <div class="ctl"><label for="u1par">校验</label>
           <select id="u1par"><option value="N">无</option><option value="O">奇</option><option value="E">偶</option></select></div>
-        <div class="ctl"><label>停止位</label>
+        <div class="ctl"><label for="u1sb">停止位</label>
           <select id="u1sb"><option>1</option><option>2</option></select></div>
-        <button class="btn primary sm" onclick="action(uartCfg(1))">应用配置</button>
         <div class="row">
-          <button class="btn mint sm" onclick="action(uartStream(1,1))">开启透传</button>
-          <button class="btn ghost sm" onclick="action(uartStream(1,0))">关闭透传</button>
+          <button class="btn primary sm" onclick="action(uartCfg(1))">应用配置</button>
           <button class="btn ghost sm" onclick="action(uartStat(1))">状态</button>
           <output id="u1stat" class="note"></output>
         </div>
       </div>
       <div class="card">
         <h3>USART1 发送</h3>
-        <textarea id="u1tx" rows="3" placeholder="要发送的文本…"></textarea>
+        <textarea id="u1tx" aria-label="USART1 发送内容" rows="3" placeholder="要发送的文本…"></textarea>
         <div class="row"><label>文本行尾 <select id="u1end"><option value="">无</option><option>CRLF</option><option>LF</option><option>CR</option></select></label><select id="u1crc" aria-label="追加校验"><option value="">不追加校验</option><option>Modbus CRC</option><option>SUM-8</option><option>XOR-8</option></select></div>
         <div class="row">
           <button class="btn mint sm" onclick="action(uartTx(1,'txt'))">发送文本</button>
@@ -571,7 +606,7 @@ select,input{max-width:100%}
         <h3>USART1 接收</h3>
         <div class="row">
           <button class="btn sky sm" onclick="action(uartRx(1))">读取缓冲</button>
-          <button class="btn ghost sm" onclick="action(uartFlush(1))">清空</button>
+          <button class="btn ghost sm" onclick="action(uartFlush(1))">清空缓冲</button>
         </div>
         <div class="result" id="u1rx">-</div>
       </div>
@@ -580,26 +615,26 @@ select,input{max-width:100%}
         <div class="row log-bar"><input type="text" placeholder="筛选关键字" id="u1filter" aria-label="筛选 USART1 日志"><button class="btn sm ghost" data-local id="u1export">导出</button><button class="btn sm ghost" data-local id="u1clear">清空</button></div>
         <div class="log" id="u1log" style="height:310px"><div class="dim">收发与事件记录…</div></div>
       </div>
+    </div>
+    <div class="grid three" id="uart2">
       <div class="card">
         <h3>配置 <span class="tag">USART2 · UART1</span></h3>
-        <div class="ctl"><label>波特率</label><input type="number" id="u2baud" value="115200" min="1200" max="7800000"></div>
-        <div class="ctl"><label>数据位</label>
+        <div class="ctl"><label for="u2baud">波特率</label><input type="number" id="u2baud" value="115200" min="1200" max="7800000"></div>
+        <div class="ctl"><label for="u2db">数据位</label>
           <select id="u2db"><option>8</option><option>7</option><option>6</option><option>5</option></select></div>
-        <div class="ctl"><label>校验</label>
+        <div class="ctl"><label for="u2par">校验</label>
           <select id="u2par"><option value="N">无</option><option value="O">奇</option><option value="E">偶</option></select></div>
-        <div class="ctl"><label>停止位</label>
+        <div class="ctl"><label for="u2sb">停止位</label>
           <select id="u2sb"><option>1</option><option>2</option></select></div>
-        <button class="btn primary sm" onclick="action(uartCfg(2))">应用配置</button>
         <div class="row">
-          <button class="btn mint sm" onclick="action(uartStream(2,1))">开启透传</button>
-          <button class="btn ghost sm" onclick="action(uartStream(2,0))">关闭透传</button>
+          <button class="btn primary sm" onclick="action(uartCfg(2))">应用配置</button>
           <button class="btn ghost sm" onclick="action(uartStat(2))">状态</button>
           <output id="u2stat" class="note"></output>
         </div>
       </div>
       <div class="card">
         <h3>USART2 发送</h3>
-        <textarea id="u2tx" rows="3" placeholder="要发送的文本…"></textarea>
+        <textarea id="u2tx" aria-label="USART2 发送内容" rows="3" placeholder="要发送的文本…"></textarea>
         <div class="row"><label>文本行尾 <select id="u2end"><option value="">无</option><option>CRLF</option><option>LF</option><option>CR</option></select></label><select id="u2crc" aria-label="追加校验"><option value="">不追加校验</option><option>Modbus CRC</option><option>SUM-8</option><option>XOR-8</option></select></div>
         <div class="row">
           <button class="btn mint sm" onclick="action(uartTx(2,'txt'))">发送文本</button>
@@ -610,7 +645,7 @@ select,input{max-width:100%}
         <h3>USART2 接收</h3>
         <div class="row">
           <button class="btn sky sm" onclick="action(uartRx(2))">读取缓冲</button>
-          <button class="btn ghost sm" onclick="action(uartFlush(2))">清空</button>
+          <button class="btn ghost sm" onclick="action(uartFlush(2))">清空缓冲</button>
         </div>
         <div class="result" id="u2rx">-</div>
       </div>
@@ -821,7 +856,7 @@ select,input{max-width:100%}
         <button class="btn sm ghost" id="laImport" data-local>打开波形 CSV</button>
         <input type="file" id="laFile" accept=".csv,text/csv" hidden>
       </div>
-      <div class="acquire decode-options">
+      <div class="acquire" id="laConfig">
         <label>协议解码<select id="laProtocol">
           <option value="">仅波形</option><option value="uart">UART</option><option value="modbus">Modbus RTU</option>
           <option value="i2c">I²C</option><option value="spi">SPI</option><option value="oneWire">1-Wire</option>
@@ -831,8 +866,6 @@ select,input{max-width:100%}
         <datalist id="baudOptions"><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option><option>460800</option><option>921600</option><option>1000000</option></datalist>
         <button class="btn sm ghost" id="laBaud" data-local hidden>估算波特率</button>
         <button class="btn sm" id="laPreset" data-local hidden>推荐采样</button>
-      </div>
-      <div class="acquire">
         <label>采样率<select id="laRate"><option value="10000">10 kHz</option><option value="100000">100 kHz</option><option value="1000000" selected>1 MHz</option><option value="2000000">2 MHz</option><option value="5000000">5 MHz</option><option value="10000000">10 MHz</option><option value="24000000">24 MHz</option></select></label>
         <label>采样点数<select id="laDepth"><option>1024</option><option>4096</option><option selected>16384</option><option>32768</option><option>65536</option></select></label>
         <label>触发方式<select id="laTrigger"><option value="NOW">立即采集</option><option value="RISE">上升沿</option><option value="FALL">下降沿</option><option value="HIGH">高电平</option><option value="LOW">低电平</option><option value="SHORT_H">短高脉冲</option><option value="SHORT_L">短低脉冲</option><option value="MATCH">组合电平</option></select></label>
@@ -898,24 +931,24 @@ select,input{max-width:100%}
   </section>
 
   <section class="tab-pane" id="tab-check">
-    <div class="card"><h3>循环验证</h3>
+    <div class="card"><h3>在线检查</h3>
       <div class="acquire" id="checkConfig"><label>检查内容<select id="checkKind"><option value="digital">数字周期</option><option value="analog">模拟电压范围</option><option value="io">引脚电平</option><option value="adc">ADC 单点电压</option><option value="i2c">I²C 寄存器</option></select></label>
       <label id="checkInput">通道<select id="checkChannel"></select></label><label id="checkLimit">预期值<input type="text" id="checkValue" value="1"></label>
       <label>次数<input type="number" id="checkRepeat" min="1" max="1000" value="5"></label><label>间隔 (ms)<input type="number" id="checkDelay" min="0" max="60000" value="200"></label></div>
       <div class="row"><label><input type="checkbox" id="checkFail" checked> 失败即停</label><span id="checkPlan"></span><button data-local class="btn sm ghost" id="checkEdit">编辑规则 ↗</button></div>
-      <div class="row"><button class="btn primary" id="checkRun">开始实测</button><button class="btn" id="checkReplay" data-local>回放当前波形</button><button class="btn coral" id="checkStop" data-local>取消</button><button class="btn ghost" id="checkPython" data-local>生成脚本</button><button data-local class="btn ghost" id="checkCsv">导出 CSV</button><button data-local class="btn ghost" id="checkReport">导出报告</button><button data-local class="btn" id="planAdd" hidden>加入脱机方案 ↓</button></div>
+      <div class="row"><button class="btn primary" id="checkRun">开始实测</button><button class="btn" id="checkReplay" data-local>回放当前波形</button><button class="btn coral" id="checkStop" data-local>取消</button><button class="btn ghost" id="checkPython" data-local>生成脚本</button><button data-local class="btn ghost" id="checkCsv">导出 CSV</button><button data-local class="btn ghost" id="checkReport">导出报告</button><button data-local class="btn" id="planAdd" hidden>加入脱机方案</button></div>
       <output id="checkResult" class="result" role="status">等待检查</output><div id="checkRows"></div>
     </div>
     <div class="card" id="offlinePanel">
-      <div class="section-head"><h3>脱机测试</h3><button class="btn sm ghost" data-local id="planFiles">板载方案库 ↗</button></div>
+      <div class="section-head"><h3>脱机测试</h3><button class="btn sm ghost" data-local id="planFiles">板载文件</button></div>
       <div class="row"><input type="text" id="planName" maxlength="48" placeholder="方案名（默认使用工程名称）" aria-label="脱机方案名"><span id="planSummary"></span></div>
       <ol id="planSteps"></ol>
-      <div class="row"><button class="btn primary" id="planRun">写入并运行</button><button class="btn" id="planSave">写入板卡</button><button class="btn" id="planStart">运行板上方案</button><button class="btn ghost" id="planLoad">读取方案</button><button class="btn ghost" id="planBoot">启用开机运行</button><button class="btn coral" id="planStop">停止测试</button><button class="btn ghost" id="planClear">清除板上方案</button></div>
+      <div class="row"><button class="btn primary" id="planRun">写入并运行</button><button class="btn" id="planSave">写入板卡</button><button class="btn" id="planStart">运行板上方案</button><button class="btn ghost" id="planLoad">读取方案</button><button class="btn ghost" id="planBoot">启用开机运行</button><button class="btn coral" id="planStop">停止测试</button><button class="btn coral" id="planClear">清除板上方案</button></div>
       <progress id="planProgress" hidden></progress><output id="planStatus" role="status"></output><output id="planNotice" role="status"></output>
     </div>
     <div class="card" id="runPanel">
       <div class="section-head"><h3>板载测试记录</h3><button class="btn sm ghost" id="runRefresh">刷新</button></div>
-      <div class="row"><select id="runList" aria-label="选择测试记录"></select><button class="btn" id="runOpen">查看记录</button><button class="btn ghost" id="runErase">清空记录</button></div>
+      <div class="row"><select id="runList" aria-label="选择测试记录"></select><button class="btn" id="runOpen">重新读取</button><button class="btn coral" id="runErase">清空记录</button></div>
       <div id="runDetail" hidden><div class="row"><strong id="runVerdict"></strong><button class="btn sm" data-local id="runReport">导出 HTML 报告</button><button class="btn sm ghost" data-local id="runCsv">导出 CSV</button><label><input type="checkbox" id="failuresOnly"> 只看失败</label></div><div id="runSummary"></div><div id="runRows"></div></div>
     </div>
   </section>
@@ -923,7 +956,7 @@ select,input{max-width:100%}
     <div class="py-grid">
       <div class="card">
         <div class="tool-title"><h3>main.py</h3><span id="pySize"></span></div>
-        <div class="row script-bar"><select id="pyLibrary" aria-label="示例与本地脚本"></select><button class="btn sm ghost" id="pyLoadLocal" data-local>载入</button><button class="btn sm ghost" id="pyStoreLocal" data-local>本地另存</button><button class="btn sm ghost" id="pyRemoveLocal" data-local>删除</button><button class="btn sm ghost" id="pyFiles" data-local>板载脚本库 ↗</button></div>
+        <div class="row script-bar"><select id="pyLibrary" aria-label="示例与本地脚本"></select><button class="btn sm ghost" id="pyLoadLocal" data-local>载入</button><button class="btn sm ghost" id="pyStoreLocal" data-local>本地另存</button><button class="btn sm ghost" id="pyRemoveLocal" data-local>删除</button><button class="btn sm ghost" id="pyFiles" data-local>板载文件</button></div>
         <textarea id="pySource" aria-label="MicroPython 脚本" spellcheck="false" autocapitalize="off" wrap="off">from iodock import ADC, temperature
 from time import sleep_ms
 
@@ -1021,6 +1054,7 @@ print(spi.transfer(b'\x55\xaa'))</pre></details>
     <div class="grid three">
       <div class="card">
         <h3>设备信息</h3>
+        <div class="ctl" id="serialSettings"><label for="baud">连接波特率</label><select id="baud" aria-label="串口波特率"><option>115200</option><option>921600</option></select></div>
         <div class="row">
           <button class="btn primary sm" onclick="action(sysPing())">PING</button>
         </div>
@@ -1035,7 +1069,7 @@ print(spi.transfer(b'\x55\xaa'))</pre></details>
       </div>
       <div class="card">
         <h3>烧录固件</h3>
-        <div class="desc">① 联网下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.3.0.uf2" download>工具版 v1.3.0</a>（4 / 8 / 16 MiB 通用）或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
+        <div class="desc">① 联网下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.3.1.uf2" download>工具版 v1.3.1</a>（4 / 8 / 16 MiB 通用）或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
         <div class="desc">② 点击「进入烧写模式」，把下载的 UF2 拖入 RPI-RP2，等待板卡重启。</div>
         <button class="btn coral sm" style="width:100%;margin-top:8px" onclick="action(sysRestart(true))">进入烧写模式</button>
       </div>
@@ -1043,16 +1077,16 @@ print(spi.transfer(b'\x55\xaa'))</pre></details>
         <h3>参数持久化</h3>
         <div class="desc">把当前参数(PWM/IO/UART/I2C/SPI/序列)保存到 flash,掉电重启自动恢复。</div>
         <div class="row">
-          <button class="btn mint sm" id="saveBtn" onclick="action(cfgSave())">SAVE 保存</button>
-          <button class="btn ghost sm" id="loadBtn" onclick="action(cfgLoad())">LOAD 恢复</button>
-          <button class="btn coral sm" onclick="action(cfgClear())">CFG CLEAR 清除</button>
+          <button class="btn mint sm" id="saveBtn" onclick="action(cfgSave())">保存配置</button>
+          <button class="btn ghost sm" id="loadBtn" onclick="action(cfgLoad())">恢复配置</button>
+          <button class="btn coral sm" onclick="action(cfgClear())">清除配置</button>
         </div>
         <div class="note" id="cfgHint"></div>
       </div>
     </div>
   </section>
   </main>
-  <footer id="dockBar"><button id="activity" title="查看引脚与资源">等待连接</button><button id="terminal" aria-expanded="false" aria-controls="tab-term">›_ 命令终端</button></footer>
+  <footer id="dockBar"><button id="activity" title="查看引脚与资源">等待连接</button><button id="terminal" data-icon="term" aria-expanded="false" aria-controls="tab-term">命令终端</button></footer>
 </div>
 
 <script src="transport.js"></script>
@@ -1070,7 +1104,7 @@ function toast(msg, type='info'){
 }
 function requireConn(){ if(!conn) {toast('请先连接板卡','error'); return false;} return true; }
 if(!window.dockUsb && !('serial' in navigator)){
-  toast('当前环境不支持 Web Serial。请用 Chrome/Edge,并通过 http://localhost 或 HTTPS 打开本页(直接打开 file:// 可能被拒绝)','error');
+  $('deviceSummary').textContent='串口连接需要 Chrome 或 Edge。也可以通过 USB 网卡打开板载网页。';
 }
 async function action(task){
   try{await task;}catch(error){if(conn)toast(error.message,'error');}
@@ -1106,6 +1140,9 @@ function connectionControls(){
   $('btn-connect').disabled=connecting||!!closing||!(window.dockUsb || navigator.serial);
   $('baud').disabled=ready||connecting||!!closing;
   $('status').classList.toggle('on',ready);
+  $('status').title=ready?$('deviceSummary').textContent:'';
+  $('btn-connect').setAttribute('aria-busy',String(connecting||!!closing));
+  $('btn-connect').title=window.dockUsb?'重新连接 USB 网卡':'选择 IO Dock 的 USB 串口';
   $('status').textContent=ready?'已连接':closing?'断开中…':connecting?'连接中…':'未连接';
   for(const button of document.querySelectorAll('.tab-pane button:not([data-local])'))button.disabled=!ready;
   window.dockTools?.connection(ready,device);
@@ -1130,7 +1167,7 @@ function clearReadings(){
   clearTimeout(tickProbeTimer);
   pwmTick=null;pwmReadings.fill(null);
   device=null;wledAvailable=false;wledCount=0;
-  $('deviceSummary').textContent=window.dockUsb?'通过 USB 网卡连接板卡':'使用 Chrome 或 Edge 连接 USB 串口';
+  $('deviceSummary').textContent='';
   for(const id of ['deviceInfo','flashInfo','wledResult','u1stat','u2stat'])$(id).textContent='';
   for(const id of ['sysResult','seqStatResult','seqListResult','adcAllResult','spiRx','u1rx','u2rx','i2cManualResult'])showResult(id,'—','');
   for(let i=0;i<6;i++){
@@ -1166,6 +1203,7 @@ function abortRequests(error){
 }
 async function connect(){
   if(conn||connecting||closing||!(window.dockUsb || navigator.serial))return;
+  $('deviceSummary').textContent='';
   connecting=true;
   connectionControls();
   try{
@@ -1201,7 +1239,7 @@ async function connect(){
     else if(pwmReadings.some(r=>r?.running&&r.duty===50))probePwmTick();
     else previousTick=null;
     conn=true;
-    $('deviceSummary').textContent=`${device.board} · ${device.mcu} · 固件 ${device.fw}${window.dockUsb?' · USB 网卡':''}`;
+    $('deviceSummary').textContent=`${device.board} · ${device.mcu} · 固件 ${device.fw} · ${window.dockUsb?'USB 网卡':'USB 串口'}`;
     $('deviceInfo').textContent=`${device.mcu} · ${Number(device.clk)/1e6} MHz · 固件 ${device.fw} · ${device.io} IO / ${device.pwm} PWM / ${device.uart} UART / ${device.i2c} I²C / ${device.spi} SPI / ${device.adc} ADC`;
     const capacity=Number(device.flash_mib),firmware=Number(device.fw_kib),reserved=Number(device.reserved_kib);
     const free=capacity*1024-firmware-reserved;
@@ -1521,6 +1559,15 @@ function renderPWM(){
         <input type="range" data-p="${i}" class="p-duty" min="0" max="100" step="0.1" value="50">
         <input type="number" data-p="${i}" id="dutyNum${i}" class="p-duty-num" min="0" max="100" step="0.1" value="50" style="width:64px">
         <span>%</span></div>
+      <div class="row">
+        <button class="btn sm p-apply" onclick="pwmAction(()=>pwmApply(${i}))">应用</button>
+        <button class="btn primary sm p-start" onclick="pwmAction(()=>pwmStart(${i}))">启动</button>
+        <button class="btn coral sm p-stop" onclick="pwmAction(()=>pwmStop(${i}))">停止</button>
+        <button class="btn ghost sm p-read" onclick="action(pwmRead(${i}))">读取</button>
+      </div>
+      <div class="p-hint"></div>
+      <div class="p-low" hidden>切回普通 PWM 可调占空比、极性和渐变。保存到 Flash 前请先停止低频输出。</div>
+      <details class="p-advanced"><summary>占空比范围、极性与渐变</summary>
       <div class="ctl p-normal"><label>范围</label>
         <input type="number" data-p="${i}" class="p-range-min" value="0" min="0" max="100" step="0.1" style="width:68px">
         <span style="color:var(--muted)">~</span>
@@ -1530,15 +1577,6 @@ function renderPWM(){
         <button class="btn ghost sm" data-local onclick="pwmRangePreset(${i},0,1)">0-1</button>
         <button class="btn ghost sm" data-local onclick="pwmRangePreset(${i},40,60)">40-60</button>
       </div>
-      <div class="row">
-        <button class="btn mint sm p-apply" onclick="pwmAction(()=>pwmApply(${i}))">应用</button>
-        <button class="btn sky sm p-start" onclick="pwmAction(()=>pwmStart(${i}))">启动</button>
-        <button class="btn coral sm p-stop" onclick="pwmAction(()=>pwmStop(${i}))">停止</button>
-        <button class="btn ghost sm p-read" onclick="action(pwmRead(${i}))">读取</button>
-      </div>
-      <div class="p-hint"></div>
-      <div class="hr"></div>
-      <div class="p-low" hidden>切回普通 PWM 可调占空比、极性和渐变。保存到 Flash 前请先停止低频输出。</div>
       <div class="ctl p-normal"><label>极性</label>
         <button class="btn ghost sm" onclick="pwmAction(()=>pwmPol(${i},1))">反转</button>
         <button class="btn ghost sm" onclick="pwmAction(()=>pwmPol(${i},0))">正常</button>
@@ -1549,7 +1587,7 @@ function renderPWM(){
         <input type="number" data-p="${i}" class="p-sw-to" value="100" min="0" max="100" style="width:60px">
         <input type="number" data-p="${i}" class="p-sw-step" value="10" min="1" max="65535" style="width:74px"> ms / 步
         <button class="btn peach sm" onclick="pwmAction(()=>pwmSweep(${i}))">循环渐变</button>
-      </div>`;
+      </div></details>`;
     g.appendChild(card);
     const duty=card.querySelector('.p-duty');
     const dutyNum=card.querySelector('.p-duty-num');
@@ -1859,10 +1897,14 @@ function updatePwmControls(){
     state.classList.toggle('on',!!pwmReadings[i]?.running||!!window.dockWork?.running(i));
     for(const row of card.querySelectorAll('.p-normal'))row.hidden=low&&!(device?.gen&&row.querySelector('.p-duty-num,.p-range-min'));
     for(const row of card.querySelectorAll('.p-low'))row.hidden=!low||!!device?.gen;
+    const advanced=card.querySelector('.p-advanced');
+    advanced.hidden=low&&!device?.gen;
+    advanced.querySelector('summary').textContent=low?'占空比范围':'占空比范围、极性与渐变';
     if(low)card.querySelector('.p-period').textContent=`周期 ${+(1000/pwmFreq(i)).toFixed(2)} ms`;
     card.querySelector('.p-hint').textContent=conflict||(low&&device?.gen?'独立低频脉冲 · 可调占空比，断开自动停止。':'');
     const apply=card.querySelector('.p-apply'),start=card.querySelector('.p-start');
-    apply.textContent=low?'应用并启动':'应用';
+    apply.textContent=low?'应用并启动':'应用配置';
+    apply.classList.toggle('primary',low);
     start.textContent=pwmEdited[i]||!pwmReadings[i]?.hz?'应用并启动':'启动';
     start.hidden=low;
     apply.disabled=start.disabled=locked||!!conflict;
@@ -3474,8 +3516,7 @@ window.addEventListener('resize',()=>{
 <script src="studio.js"></script>
 <script>
 if(window.dockUsb){
-  $('baud').hidden=true;
-  $('deviceSummary').textContent='通过 USB 网卡连接板卡';
+  $('serialSettings').hidden=true;
   window.addEventListener('pagehide',()=>void disconnect());
   window.addEventListener('pageshow',async()=>{await closing;await connect();});
 }

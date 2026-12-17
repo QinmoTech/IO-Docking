@@ -133,6 +133,7 @@
       el('tx').value = $('kitFrame').value;
       el('crc').selectedIndex = 0;
       el('kind').value = 'hex';
+      $('serialPort').value = n;
       dockBench.go('uart');
       el('tx').focus();
       toast('已填入完整报文，点击「发送 HEX」发送');

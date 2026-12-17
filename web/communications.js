@@ -88,7 +88,14 @@
       ctx.stroke();
     });
   }
+  function showPorts() {
+    for (const n of [1,2]) {
+      const hide = !$('bothPorts').checked && n !== +$('serialPort').value;
+      $('uart'+n).classList.toggle('inactive-port',hide);
+    }
+  }
   function render() {
+    showPorts();
     paint = 0;
     const p = port();
     $('serialStream').textContent = p.stream ? '关闭透传' : '打开透传';
@@ -109,6 +116,7 @@
   function clear(p) { p.buffer.length = p.rows.length = p.values.length = p.dropped = 0; }
   $('serialMode').onchange = $('serialLength').onchange = () => { ports.forEach(clear); render(); };
   $('serialPort').onchange = render;
+  $('bothPorts').onchange = showPorts;
   $('serialClear').onclick = () => { clear(port()); render(); };
   $('serialCsv').onclick = () => {
     const rows = port().rows.map(row => [row.time,row.hex,row.description].map(s => '"'+s.replace(/^(\s*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(','));
@@ -116,11 +124,14 @@
   };
   $('serialStream').onclick = () => action(uartStream(+$('serialPort').value,!port().stream));
   $('mbFill').onclick = () => {
-    const address = numberValue('mbAddress'), first = numberValue('mbStart'), count = numberValue('mbCount');
+    if (!['mbAddress','mbStart','mbCount'].every(id => $(id).reportValidity())) return;
+    const address = +$('mbAddress').value, first = +$('mbStart').value, count = +$('mbCount').value;
     if (first+count > 65536) return toast('寄存器范围超过 65535','error');
     const bytes = Uint8Array.of(address,+$('mbFunction').value,first>>8,first,count>>8,count);
     const n = $('serialPort').value;
+    if ($('u'+n+'tx').disabled) return toast('请先停止定时发送','error');
     $('u'+n+'tx').value = spaced(hex(bytes)+crc(bytes));
+    $('u'+n+'kind').value = 'hex';
     $('u'+n+'crc').value = $('u'+n+'end').value = '';
     $('u'+n+'tx').focus();
     toast('已填入含 CRC 的报文，使用 HEX 发送');

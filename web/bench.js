@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const {fields, download, duration, frequency, colors} = dockTools;
+  const {fields, download, duration, frequency} = dockTools;
   const visible = tab => $('tab-' + tab).classList.contains('active');
   function go(name) {
     const target = {adc:'scope',meter:'la'}[name] || name;
@@ -17,7 +17,7 @@
   $('tab-adc').ontoggle = drawChart;
   $('settings').onclick = () => go('sys');
   $('activity').onclick = () => { go('home'); $('pinGroups').scrollIntoView({block:'center'}); };
-  const lastTool = {home:'home',measure:'la',pins:'io',comm:'uart',auto:'check',dap:'dap'};
+  const lastTool = {home:'home',measure:'la',pins:'io',comm:'uart',auto:'check',dap:'dap',projects:'projects',files:'files'};
   for (const btn of document.querySelectorAll('[data-space]')) {
     btn.onclick = () => go(lastTool[btn.dataset.space]);
   }
@@ -42,43 +42,147 @@
     dap:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',
     py:'M7 6l-5 6 5 6M17 6l5 6-5 6M14 3l-4 18', seq:'M3 3h6v6H3zM15 15h6v6h-6zM6 9v6q0 3 3 3h6M9 6h8l-2-2m2 2-2 2',
     timing:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2', term:'M3 4h18v16H3zM7 9l3 3-3 3M13 15h4',
-    kit:'M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2', sys:'M5 4h14v6H5zM5 14h14v6H5zM8 7h1M8 17h1'
+    kit:'M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2',
+    sys:'M9.6 3.8 10.3 2h3.4l.7 1.8 2.4 1.4 1.9-.3 1.8 3-1.3 1.5v3l1.3 1.6-1.8 3-2-.3-2.3 1.4-.7 2h-3.4l-.7-2-2.4-1.4-1.9.3-1.8-3 1.3-1.6v-3L3.5 8l1.8-3 2 .3zM15 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    projects:'M2.5 6a2 2 0 0 1 2-2h5l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2zM3 10h18',
+    files:'M3 13l2.8-8h12.4l2.8 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 13h18M15 16.5h2.5',
+    check:'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6',
+    menu:'M3 6h18M3 12h18M3 18h18',close:'M6 6l12 12M6 18 18 6',
+    search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6',
+    usb:'M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
+    history:'M3 5v5h5M3 10a9 9 0 1 1 1.5 7M12 7v5l3 2'
   };
-  for (const el of document.querySelectorAll('#rail .tab, [data-go]')) {
-    const d = icons[({measure:'scope',comm:'uart',pins:'io',auto:'seq'})[el.dataset.space] || el.dataset.space || el.dataset.go];
-    el.insertAdjacentHTML('afterbegin', `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`);
-    if (el.dataset.go) el.onclick = () => go(el.dataset.go);
+  function icon(name) {
+    return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[name]}"/></svg>`;
+  }
+  const spaceIcons = {measure:'scope',comm:'uart',pins:'io',auto:'seq'};
+  for (const el of document.querySelectorAll('[data-space], [data-go], [data-icon]')) {
+    const {space,go:target,icon:name} = el.dataset;
+    if (!el.matches('.link-button')) el.insertAdjacentHTML('afterbegin',icon(name || spaceIcons[space] || space || target));
+    if (target) el.onclick = () => go(target);
   }
   const compact = matchMedia('(max-width: 900px)');
   function menu(open) {
-    $('rail').classList.toggle('open', open);
-    $('rail').inert = compact.matches && !open;
+    $('sidebar').classList.toggle('open',open);
+    $('sidebar').inert = compact.matches && !open;
+    for (const el of document.querySelectorAll('header, main, #tabs, #dockBar')) el.inert = open;
     $('scrim').hidden = !open;
-    $('menu').setAttribute('aria-expanded', open);
-    if (open) ($('rail').querySelector('.active') || $('rail').querySelector('button')).focus();
+    $('menu').setAttribute('aria-expanded',open);
+    if (open) ($('sidebar').querySelector('.active') || $('rail').querySelector('button')).focus();
   }
   menu(false);
   compact.onchange = () => menu(false);
   $('menu').onclick = () => menu(true);
-  $('scrim').onclick = () => menu(false);
+  $('scrim').onclick = $('menuClose').onclick = () => { menu(false); $('menu').focus(); };
+
+  const finder = $('finder'), input = $('findInput'), results = $('findResults');
+  const pages = Array.from($('tabs').children);
+  const keywords = {
+    home:'工作台 仪表盘 会话记录 引脚资源', la:'数字波形 触发 协议解码 UART Modbus RTU SPI I2C PWM NEC 1-Wire WS2812',
+    scope:'模拟波形 电压 FFT 频谱', uart:'串口助手 UART UART1 UART2 USART1 USART2 Modbus 透传 绘图', i2c:'IIC 扫描 寄存器',
+    kit:'校验 CRC 进制转换', io:'GPIO 电平 IO1 IO2 IO3 IO4 IO5 IO6 灯带 WS2812',
+    pwm:'PWM1 PWM2 PWM3 PWM4 低频 1Hz 扫频 占空比', timing:'PPS NMEA UTC 校时',
+    check:'在线检查 脱机方案 测试记录 报告', py:'脚本 Python main.py', seq:'序列脚本', dap:'CMSIS-DAP 探针',
+    sys:'固件 烧录 配置 波特率 设备信息', projects:'本地 保存 导入 导出 引脚别名', files:'文件库 板载脚本 方案库 上传 下载'
+  };
+  const destinations = pages.map(({dataset,textContent}) => ({
+    id:dataset.tab, name:textContent, group:document.querySelector('[data-space="'+dataset.group+'"]')?.textContent
+  }));
+  destinations.push({id:'adc',name:'ADC 连续采样与阈值',group:'测量'},
+    {id:'meter',name:'六通道计量 · 频率与脉宽',group:'测量'},{id:'term',name:'命令终端'});
+  const recent = lsGet('iodock.recent','').split(',').filter(id => destinations.some(item => item.id === id));
+  const normalize = s => s.normalize('NFKC').toLowerCase().replace(/[\s-]/g,'');
+  function search() {
+    const q = normalize(input.value);
+    results.replaceChildren();
+    const matches = destinations.filter(({id,name,group}) =>
+      [name,id,group,keywords[id]].some(text => text && normalize(text).includes(q)));
+    const rank = item => {
+      if (q) return normalize(item.name).includes(q) || item.id === q ? 0 : 1;
+      return recent.includes(item.id) ? recent.indexOf(item.id) : recent.length;
+    };
+    for (const {id,name,group} of matches.sort((a,b) => rank(a)-rank(b))) {
+      const button = document.createElement('button');
+      const hint = !q && recent.includes(id) ? '最近使用' : group !== name ? group : '';
+      button.innerHTML = icon(id);
+      const detail = document.createElement('small');
+      detail.textContent = hint || '';
+      button.append(name,detail);
+      button.onclick = () => {
+        finder.close();
+        if (id === 'uart' && /^us?art[12]$/.test(q)) $('serialPort').value = q.at(-1);
+        if (id === 'term') terminal(true);
+        else go(id);
+      };
+      results.append(button);
+    }
+    if (!matches.length) results.innerHTML = '<p>没有匹配的工具，试试「串口」或「ADC」</p>';
+    results.scrollTop = 0;
+  }
+  function openFinder() {
+    if (!$('scrim').hidden) { menu(false); $('menu').focus(); }
+    input.value = '';
+    search();
+    finder.showModal();
+    input.focus();
+  }
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) $('toolSearch').querySelector('kbd').textContent = '⌘ K';
+  for (const trigger of document.querySelectorAll('[data-search]')) trigger.onclick = openFinder;
+  $('findClose').onclick = () => finder.close();
+  finder.onclick = e => { if (e.target === finder) finder.close(); };
+  input.oninput = search;
+  finder.onkeydown = e => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter' && e.target === input) {
+      e.preventDefault();
+      results.querySelector('button')?.click();
+      return;
+    }
+    if (!['ArrowDown','ArrowUp'].includes(e.key)) return;
+    e.preventDefault();
+    const items = [input,...results.querySelectorAll('button')];
+    const i = items.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
+    items[(i+items.length)%items.length].focus();
+  };
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && visible('term')) terminal(false);
-    if (e.key === 'Escape' && !$('scrim').hidden) { menu(false); $('menu').focus(); }
+    if (e.isComposing) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (!finder.open) openFinder();
+      return;
+    }
+    if (finder.open || e.key !== 'Escape') return;
+    if (!$('scrim').hidden) $('scrim').click();
+    else if (visible('term')) terminal(false);
   });
   $('tabs').addEventListener('click', e => {
     const btn = e.target.closest('[data-tab]');
     if (!btn) return;
-    const group = btn.dataset.group;
-    lastTool[group] = btn.dataset.tab;
-    const active = document.querySelector('[data-space="' + group + '"]');
-    for (const item of document.querySelectorAll('[data-space]')) item.classList.toggle('active', item === active);
-    for (const tool of $('tabs').children) {
-      tool.hidden = tool.dataset.group !== group || ['home','dap','sys'].includes(group);
+    const {group,tab} = btn.dataset;
+    lastTool[group] = tab;
+    if (tab !== 'home' && recent[0] !== tab) {
+      const index = recent.indexOf(tab);
+      if (index >= 0) recent.splice(index,1);
+      recent.unshift(tab);
+      recent.splice(4);
+      lsSet('iodock.recent',recent.join(','));
+    }
+    const active = document.querySelector('[data-space="'+group+'"]');
+    for (const item of document.querySelectorAll('[data-space], #settings')) {
+      const selected = item === (active || $('settings'));
+      item.classList.toggle('active',selected);
+      if (selected) item.setAttribute('aria-current','page');
+      else item.removeAttribute('aria-current');
+    }
+    const single = pages.filter(item => item.dataset.group === group).length === 1;
+    for (const tool of pages) {
+      tool.hidden = single || tool.dataset.group !== group;
       tool.setAttribute('aria-pressed', tool === btn);
     }
     $('pageName').textContent = (active || btn).textContent;
     menu(false);
-    window.scrollTo(0, 0);
+    window.scrollTo(0,0);
+    if (!btn.matches(':focus')) $('pageName').focus({preventScroll:true});
     if (visible('home')) { renderLog(); drawPreview(); }
     schedule(0);
   });
@@ -114,7 +218,10 @@
       el.dataset.type = item.type;
       list.append(el);
     }
-    if (!rows.length) list.textContent = history.length ? '没有匹配的记录' : '连接、操作和设备事件会在此显示';
+    const empty = history.length === 0;
+    list.hidden = $('logInfo').hidden = $('logExport').hidden = $('logFilter').hidden = $('logClear').hidden = empty;
+    $('sessionEmpty').hidden = !empty;
+    if (!rows.length && !empty) list.textContent = '没有匹配的记录';
     $('logInfo').textContent = `显示 ${Math.min(rows.length,60)} / ${rows.length} 条 · 导出当前筛选结果${dropped ? ` · 已滚动移除 ${dropped} 条` : ''}`;
     $('logExport').disabled = !rows.length;
   }
@@ -134,36 +241,72 @@
   const channels = [0,1,2], samples = [];
   let board = null, timer, polling = false, epoch = 0;
   const active = () => board?.bench === '1' && !document.hidden;
-  $('liveValues').innerHTML = channels.map(i => `<div style="color:${colors[i]}">ADC${i} <strong>—</strong></div>`).join('');
+  const traceColors = ['#0071e3','#9654da','#ce6800'];
+  $('liveValues').innerHTML = channels.map(i =>
+    '<div style="--trace:'+traceColors[i]+'">ADC'+i+'<strong>—</strong></div>').join('');
+  $('openScope').onclick = () => {
+    const demo = !board && !window.dockScope.current();
+    go('scope');
+    if (demo) $('scopeDemo').click();
+  };
   function drawPreview() {
-    const {ctx,width,height} = chartCanvas($('preview'),114);
+    if (!visible('home')) return;
+    const live = !!board;
+    $('previewDemo').hidden = live;
+    $('liveValues').hidden = !live;
+    $('openScope').textContent = live || window.dockScope?.current() ? '打开示波器' : '分析示例';
+    const elapsed = samples.length ? samples.at(-1).time - samples[0].time : 0;
+    const windowMs = Math.max(2000, Math.ceil(elapsed/1000)*1000);
+    $('sampleSpan').textContent = samples.length ? '最近 '+windowMs/1000+' s' : '0–3.3 V';
+    const canvas = $('preview');
+    canvas.setAttribute('aria-label',live?'三个 ADC 通道的最近电压读数':'1 kHz 模拟示例信号');
+    const {ctx,width,height} = chartCanvas(canvas,canvas.clientHeight);
     const y = mv => height - 7 - mv / 3300 * (height - 14);
-    ctx.font = '11px Consolas,monospace';
-    for (let i = 0; i <= 4; i++) {
-      ctx.fillStyle = '#274454';
-      ctx.fillRect(32, Math.round(y(i * 825)), width - 32, 1);
-      if (i % 2 === 0) {
-        ctx.fillStyle = '#9fbac6';
-        ctx.fillText(String(i * .825), 0, y(i * 825) + 4);
+    const left = live ? 32 : 0;
+    ctx.font = '11px system-ui,sans-serif';
+    for (let i=0; i<=4; i++) {
+      ctx.fillStyle = '#e8ecf1';
+      ctx.fillRect(left, Math.round(y(i * 825)), width-left, 1);
+      if (live && i%2 === 0) {
+        ctx.fillStyle = '#6e7480';
+        ctx.fillText(String(i*.825),0,y(i*825)+4);
       }
     }
-    for (let i = 0; i <= 10; i++) {
-      ctx.fillStyle = '#233e4e';
-      ctx.fillRect(32 + (width-33) * i/10, 7, 1, height-14);
+    if (!live) {
+      // Preview five periods of the same offline sample used by the scope.
+      ctx.beginPath();
+      for (let i=0; i<=320; i++) ctx.lineTo(i*width/320,y(dockTools.demoSample(i)*3300/4095));
+      ctx.strokeStyle = traceColors[0];
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.lineTo(width,height); ctx.lineTo(0,height);
+      const fill = ctx.createLinearGradient(0,0,0,height);
+      fill.addColorStop(0,'#178bff38'); fill.addColorStop(1,'#178bff02');
+      ctx.fillStyle = fill;
+      ctx.fill();
+      return;
     }
     for (const i of channels) {
-      $('liveValues').children[i].firstElementChild.textContent = samples.length ? `${(samples.at(-1).mv[i]/1000).toFixed(3)} V` : '—';
-      ctx.strokeStyle = colors[i];
-      ctx.lineWidth = 1.8;
+      $('liveValues').children[i].firstElementChild.textContent = samples.length ? (samples.at(-1).mv[i]/1000).toFixed(3)+' V' : '—';
+      ctx.strokeStyle = ctx.fillStyle = traceColors[i];
+      ctx.lineWidth = 2;
       ctx.beginPath();
+      let previous = -Infinity;
       for (const s of samples) {
-        const x = width - 2 - (samples.at(-1).time-s.time)/30000 * (width - 34);
-        ctx.lineTo(x, y(s.mv[i]));
+        const x = width - 4 - (samples.at(-1).time-s.time)/windowMs * (width - left - 4);
+        if (s.time-previous > 2000) ctx.moveTo(x, y(s.mv[i]));
+        else ctx.lineTo(x, y(s.mv[i]));
+        previous = s.time;
       }
       ctx.stroke();
+      if (samples.length) {
+        ctx.beginPath();
+        ctx.arc(width-4,y(samples.at(-1).mv[i]),3,0,2*Math.PI);
+        ctx.fill();
+      }
     }
-    $('sampleSpan').textContent = samples.length ? '最近 30 s' : '0–3.3 V';
   }
+  drawPreview();
   new ResizeObserver(drawPreview).observe($('preview'));
   function resources(s) {
     const groups = $('pinGroups');
@@ -174,10 +317,14 @@
         btn = document.createElement('button');
         btn.dataset.local = '';
         btn.innerHTML = '<strong></strong><span></span><small></small>';
-        btn.onclick = () => go(tab);
+        btn.onclick = () => {
+          if (tab === 'uart') $('serialPort').value = title.at(-1);
+          go(tab);
+        };
         groups.append(btn);
       }
       btn.classList.toggle('used', busy);
+      btn.title = '打开' + title;
       btn.firstChild.textContent = title;
       btn.children[1].textContent = detail || '—';
       btn.lastChild.textContent = pins;
@@ -264,7 +411,7 @@
     $('boardFW').textContent = board?.fw || '—';
     $('boardIdentity').textContent = board?.uid ? `UID · ${board.uid}` : 'USB-C · 3.3 V 逻辑电平';
     $('boardUptime').textContent = '—';
-    $('sampleState').textContent = board ? board.bench ? '正在读取…' : '实时总览需工具版 0.4 或更高版本' : '连接后显示板卡读数';
+    $('sampleState').textContent = board ? board.bench ? '正在读取…' : '实时总览需工具版 0.4 或更高版本' : '连接后显示 3 路 ADC 实时电压';
     record('连接', board ? `已连接 ${board.board} · ${board.fw}` : '已断开连接');
     resources(null);
     drawPreview();
