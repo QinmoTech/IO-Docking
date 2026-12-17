@@ -36,9 +36,7 @@
 
 ## 3. 网页操作（推荐顺序：连接 → 校时 → 配置启动 → 可选开机运行）
 
-打开同步任务页 `web/timing.html`（仓库内可用 `python -m http.server` 后访问
-`http://localhost:8000/web/timing.html`；在线版为[https://creavisiontech.github.io/IO-Docking/timing.html](https://creavisiontech.github.io/IO-Docking/timing.html)）。**请用 Chrome/Edge**，不要用
-`file://` 直接打开（Web Serial 可能不工作）。
+用 Chrome 或 Edge 打开[在线时序页](https://qinmotech.github.io/IO-Docking/timing.html)。也可以在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1 --directory web`，然后访问 `http://localhost:8000/timing.html`。
 
 1. **连接**：点击「连接板卡」，选择 IO Dock 串口。连接成功会自动查询状态。
 2. **UTC 校时**：点「使用电脑 UTC 校时一次」（发送 `SYNC <现在时刻> UTC`，来源变为 `HOST`）。
