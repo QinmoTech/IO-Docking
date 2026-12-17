@@ -196,11 +196,11 @@ const CMDS=[
  {cat:'WLED',name:'WLED SHOW',syn:'WLED SHOW ',desc:'刷新全部编辑结果。',params:[],build:v=>`WLED SHOW`.trim()},
  {cat:'WLED',name:'WLED STAT',syn:'WLED STAT ',desc:'查询灯数。',params:[],build:v=>`WLED STAT`.trim()},
  {cat:'WLED',name:'WLED OFF',syn:'WLED OFF ',desc:'熄灯并释放 IO1。',params:[],build:v=>`WLED OFF`.trim()},
- {cat:'PWM',name:'PWM CFG',syn:'PWM CFG <PWMx> <freq_Hz> <duty>',desc:'配置频率与占空比。duty 0–100 为百分比，#N 为 16 位原始值。125 MHz 时钟下，1–7 Hz 请用 PWM TICK。',params:[
+ {cat:'PWM',name:'PWM CFG',syn:'PWM CFG <PWMx> <freq_Hz> <duty>',desc:'配置频率与占空比。duty 0–100 为百分比，#N 为 16 位原始值。1–7 Hz 可用 PWM TICK，工具版 1.0 可用 GEN START 调占空比。',params:[
    {label:'通道',type:'ch',opts:CH_PWM},{label:'频率Hz',type:'number',def:'1000',min:1},
    {label:'占空比',type:'text',def:'50'}],
    build:v=>`PWM CFG ${v.p0} ${v.p1} ${v.p2}`},
- {cat:'PWM',name:'PWM FREQ',syn:'PWM FREQ <PWMx> <freq_Hz>',desc:'运行中修改频率。125 MHz 时钟下，1–7 Hz 请用 PWM TICK。',params:[
+ {cat:'PWM',name:'PWM FREQ',syn:'PWM FREQ <PWMx> <freq_Hz>',desc:'运行中修改频率。1–7 Hz 可用 PWM TICK，工具版 1.0 可用 GEN START 调占空比。',params:[
    {label:'通道',type:'ch',opts:CH_PWM},{label:'频率Hz',type:'number',def:'1000',min:1}],
    build:v=>`PWM FREQ ${v.p0} ${v.p1}`},
  {cat:'PWM',name:'PWM DUTY',syn:'PWM DUTY <PWMx> <duty>',desc:'修改占空比(运行中生效)',params:[
@@ -294,6 +294,24 @@ const CMDS=[
    {label:'时长ms',type:'number',def:'300',min:1,max:1000000}],
    build:v=>`ADC SAMPLE ${v.p0} ${v.p1} ${v.p2}`,
    extra:[{label:'停止',build:v=>`ADC SAMPLE ${v.p0} STOP`}]},
+ {cat:'工具版',name:'ADC SAMPLE BUFFER',syn:'ADC SAMPLE <ADCx> <rate_Hz> <ms> BUFFER',desc:'板端缓存后回传，最多 50,000 点。',params:[
+   {label:'通道',type:'ch',opts:CH_ADC},{label:'采样率 Hz',type:'number',def:'500000',min:1000,max:500000},
+   {label:'时长 ms',type:'number',def:'100',min:1,max:50000}],
+   build:v=>`ADC SAMPLE ${v.p0} ${v.p1} ${v.p2} BUFFER`,
+   extra:[{label:'停止',build:v=>`ADC SAMPLE ${v.p0} STOP`}]},
+ {cat:'工具版',name:'BENCH STAT',syn:'BENCH STAT',desc:'读取资源快照、引脚电平、总线和采集状态。',params:[],build:()=>'BENCH STAT'},
+ {cat:'工具版',name:'GEN START',v1:true,syn:'GEN START mask period width count delay [invert] [last]',desc:'时间单位 µs。位值 1/2/4/8 对应 PWM1–4。次数 0 为连续，扫频至少 2 次。末周期填 0 时，本页发送与起始周期相同的值。',params:[
+   {label:'掩码',type:'number',def:'1',min:1,max:15},{label:'周期',type:'number',def:'1000000',min:1000,max:100000000},
+   {label:'脉宽',type:'number',def:'250000',min:100,max:99999900},{label:'次数',type:'number',def:'3',min:0,max:1000000},
+   {label:'延迟',type:'number',def:'0',min:0,max:100000000},{label:'反相掩码',type:'number',def:'0',min:0,max:15},
+   {label:'末周期',type:'number',def:'0',min:0,max:100000000}],
+   build:v=>`GEN START ${v.p0} ${v.p1} ${v.p2} ${v.p3} ${v.p4} ${v.p5} ${+v.p6 || v.p1}`},
+ {cat:'工具版',name:'GEN STAT',v1:true,syn:'GEN STAT [ch]',desc:'读取活动掩码和本路实际脉冲计数。',params:[{label:'通道',type:'number',def:'1',min:1,max:4}],build:v=>'GEN STAT '+v.p0},
+ {cat:'工具版',name:'GEN STOP',v1:true,syn:'GEN STOP [mask]',desc:'按位停止，15 停止全部脉冲。',params:[{label:'掩码',type:'number',def:'15',min:1,max:15}],build:v=>'GEN STOP '+v.p0},
+ {cat:'工具版',name:'I2C RECOVER',v1:true,syn:'I2C RECOVER',desc:'释放引脚，按需产生最多 9 个恢复时钟。',params:[],build:()=>'I2C RECOVER'},
+ {cat:'工具版',name:'DAP STAT',syn:'DAP STAT',desc:'读取探针会话状态和传输结果。',params:[],build:()=>'DAP STAT'},
+ {cat:'工具版',name:'DAP TEST',v1:true,syn:'DAP TEST',desc:'在 IDE 释放探针后读取目标 DPIDR。',params:[],build:()=>'DAP TEST'},
+ {cat:'工具版',name:'DAP RESET',v1:true,syn:'DAP RESET',desc:'IO4 连接目标 nRESET 后可发送复位脉冲。',confirm:'确认复位外接目标？',params:[],build:()=>'DAP RESET'},
  {cat:'ADC',name:'ADC TEMP',syn:'ADC TEMP',desc:'读取片上温度传感器',params:[],build:()=>'ADC TEMP'},
  {cat:'ADC',name:'ADC THRESH',syn:'ADC THRESH <ADCx> <low_mV> <high_mV> <ON|OFF>',desc:'阈值事件;0 0 表示单侧',params:[
    {label:'通道',type:'ch',opts:CH_ADC},{label:'低mV',type:'number',def:'500',min:0},
@@ -393,11 +411,17 @@ async function copyCmd(idx){
 let port=null,reader=null,writer=null,conn=false,rxBuf='',pending=null;
 function requireConn(){ if(!conn){toast('请先连接板卡','error');return false;} return true; }
 let requestQueue=[], closing=null, connecting=false;
-let supportsWled=false;
+let supportsWled=false,toolMajor=0,toolMinor=0;
 function controls(){
   $('btnConnect').disabled=conn||connecting||!!closing;
   const ready=conn&&!connecting;
   for(const button of document.querySelectorAll('.cmd-actions button'))button.disabled=!ready;
+  if(ready)CMDS.forEach((c,i)=>{
+    const available=toolMajor>=1||(!c.v1 && toolMinor>=(c.name==='DAP STAT'?3:4));
+    if(c.cat==='工具版' && !available){
+      for(const b of $('out_'+i).closest('.cmd').querySelectorAll('button'))b.disabled=true;
+    }
+  });
   const unsupported=ready&&!supportsWled;
   $('wledHint').hidden=!unsupported;
   if(unsupported){
@@ -427,6 +451,7 @@ async function connect(){
     const [ping]=await sendCommand('PING');
     if(!ping.startsWith('OK PING PONG '))throw new Error('未识别到 IO Dock 固件');
     const [major,minor,patch]=ping.split(' ').pop().split('.').map(Number);
+    toolMajor=major; toolMinor=minor;
     supportsWled=major>0||minor>2||(minor===2&&patch>=1);
     $('statusDot').className='dot green';$('statusTxt').textContent=ping.replace('OK PING PONG ','已连接 · 固件 ');
   }catch(e){
@@ -475,8 +500,17 @@ function addLog(cls,txt){
 }
 let activeAdc=null;
 function handleLine(line){
-  if(line.startsWith('DATA_END '))activeAdc=null;
-  else if(line.startsWith('DATA ADC'))activeAdc=line.split(' ')[1];
+  if(activeAdc && line.startsWith('DATA '+activeAdc.channel+' ')){
+    activeAdc.received+=line.split(',').length;
+  }else if(activeAdc && line==='DATA_END '+activeAdc.channel){
+    const {received,expected,stopped,overrun}=activeAdc;
+    const error=overrun||(!stopped && received!==expected);
+    addLog(error?'err':'data',line+' · '+(stopped?'提前停止 · ':'')+'实收 '+received+' / '+expected+' 点'+(overrun?' · 溢出':''));
+    activeAdc=null;
+    return;
+  }else if(activeAdc && /^EVT (ADC|TX)_OVERRUN /.test(line)){
+    activeAdc.overrun=true;
+  }
   if(line.startsWith('EVT ')){addLog('evt',line);return;}
   if(line.startsWith('DATA')||line.startsWith('DATA_END')){addLog('data',line);return;}
   if(!pending)addLog(line.startsWith('ERR ')?'err':'ok',line);
@@ -505,7 +539,14 @@ function pumpRequests(){
 }
 function finishPending(){
   const p=pending;if(!p)return;
-  if(p.lines[0]==='OK ADC SAMPLE')activeAdc=p.line.endsWith(' STOP')?null:p.line.split(' ')[2];
+  if(/^OK ADC SAMPLE(?: |$)/.test(p.lines[0])){
+    const [, ,channel,rate,ms]=p.line.split(' ');
+    if(rate==='STOP'){
+      if(activeAdc)activeAdc.stopped=true;
+    }else{
+      activeAdc={channel,received:0,expected:Math.floor(rate*ms/1000)};
+    }
+  }
   clearTimeout(p.timer);pending=null;p.resolve(p.lines);
   queueMicrotask(pumpRequests);
 }
@@ -513,7 +554,7 @@ function acceptResponse(line){
   const p=pending;if(!p)return;
   if(/^(OK|ERR) /.test(line)){
     const words=p.line.trim().toUpperCase().split(/\s+/);
-    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|WLED)$/.test(words[0])?words.slice(0,2).join(' '):words[0];
+    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|WLED|GEN|BENCH|DAP)$/.test(words[0])?words.slice(0,2).join(' '):words[0];
     const body=line.replace(/^(OK|ERR) /,'');
     if(body!==key&&!body.startsWith(key+' ')&&!line.startsWith('ERR LINE '))return;
     p.started=true;p.lines.push(line);
@@ -542,7 +583,7 @@ async function sendExtra(idx){
   if(!requireConn())return;
   let line='';
   try{
-    line=c.extra[0].build({p0:activeAdc||$('p_'+idx+'_0').value});
+    line=c.extra[0].build({p0:activeAdc?.channel||$('p_'+idx+'_0').value});
     addLog('tx','> '+line);
     const r=await sendCommand(line,{multiline:!!c.multiline});
     showOut(idx,line,r.join('\n'),r[0]&&r[0].startsWith('ERR'));

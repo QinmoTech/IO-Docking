@@ -93,7 +93,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace}
   </header>
 
   <div class="notice">
-    二进制高速模式与<b>文本模式</b>共享同一功能集,但用紧凑二进制帧 + CRC16 传输,面向自动化/大流量。连接后页面自动发送
+    二进制模式使用紧凑帧和 CRC16，适合自动化与高速采样。独立脉冲、SWD 检测和 I²C 恢复可在文本手册中操作。连接后页面自动发送
     <code>BIN ENTER</code> 进入二进制模式(回 <code>OK BIN</code> 后切换);退出用系统命令 <code>MODE_EXIT(0x0F)</code> 或
     <code>RESET</code>。点击「断开」会先切回文本模式并释放串口。
   </div>
@@ -105,7 +105,7 @@ code,.mono{font-family:ui-monospace,Consolas,monospace}
       <tr><td class="mono">0</td><td>1</td><td class="mono">SOF</td><td><code>0xCB</code>,固定帧起始标记</td></tr>
       <tr><td class="mono">1</td><td>1</td><td class="mono">TYPE</td><td>0x01 CMD / 0x02 RESP / 0x03 ERR / 0x04 EVT / 0x05 DATA / 0x06 DATA_END</td></tr>
       <tr><td class="mono">2</td><td>1</td><td class="mono">OP</td><td>操作码(命令编号;流/事件中为流标识)</td></tr>
-      <tr><td class="mono">3</td><td>1</td><td class="mono">FLAGS</td><td>bit0=1 表示还有后续帧(分片);其余保留</td></tr>
+      <tr><td class="mono">3</td><td>1</td><td class="mono">FLAGS</td><td>固定填 0，工具版 1.0 会拒绝非零标志</td></tr>
       <tr><td class="mono">4-5</td><td>2</td><td class="mono">LEN</td><td>载荷长度,u16 小端(上限默认 4096)</td></tr>
       <tr><td class="mono">6-7</td><td>2</td><td class="mono">SEQ</td><td>请求序号,u16 小端;响应原样回显;事件/流=0</td></tr>
       <tr><td class="mono">8..</td><td>LEN</td><td class="mono">PAYLOAD</td><td>载荷(小端编码)</td></tr>
@@ -249,7 +249,10 @@ const CMDS=[
  {cat:'ADC',op:0x62,name:'ADC_SAMPLE_START',syn:'[ch][rate:u32][ms:u32]',desc:'连续采样,随后 DATA 流',fields:[
    {label:'通道',type:'ch',ch:'adc'},{label:'rate',type:'u32',def:'2000',min:1000,max:500000},
    {label:'ms',type:'u32',def:'300',min:1,max:1000000}],resp:'[]'},
- {cat:'ADC',op:0x63,name:'ADC_SAMPLE_STOP',syn:'[ch]',desc:'停止采样',fields:[{label:'通道',type:'ch',ch:'adc'}],resp:'DATA 余量 + DATA_END'},
+ {cat:'ADC',op:0x67,name:'ADC_BUFFER_START',syn:'[ch][rate:u32][ms:u32]',desc:'工具版 1.0 起支持。先缓存最多 50,000 点，再以 0x62 DATA 和 DATA_END 返回。',fields:[
+   {label:'通道',type:'ch',ch:'adc'},{label:'rate',type:'u32',def:'500000',min:1000,max:500000},
+   {label:'ms',type:'u32',def:'100',min:1,max:50000}],resp:'[]'},
+ {cat:'ADC',op:0x63,name:'ADC_SAMPLE_STOP',syn:'[ch]',desc:'停止采样',fields:[{label:'通道',type:'ch',ch:'adc'}],resp:'[]，随后 DATA_END'},
  {cat:'ADC',op:0x64,name:'ADC_TEMP',syn:'[]',desc:'读取温度',fields:[],resp:'[m°C:i32]'},
  {cat:'ADC',op:0x65,name:'ADC_THRESH',syn:'[ch][low_mv:u16][high_mv:u16][on:u8]',desc:'阈值事件',fields:[
    {label:'通道',type:'ch',ch:'adc'},{label:'low_mv',type:'u16',def:'500',min:0},
@@ -490,11 +493,14 @@ function addLog(cls,txt){
   log.appendChild(d);while(log.children.length>200)log.firstChild.remove();log.scrollTop=log.scrollHeight;
 }
 let requestQueue=[], closing=null, connecting=false;
-let supportsWled=false;
+let supportsWled=false,supportsBuffer=false;
+let adcCapture=null;
 function controls(){
   $('btnConnect').disabled=conn||connecting||!!closing;
   const ready=conn&&!connecting&&binMode;
   for(const button of document.querySelectorAll('.cmd-actions button'))button.disabled=!ready;
+  const bufferIndex=CMDS.findIndex(c=>c.op===0x67);
+  $('out_'+bufferIndex).closest('.cmd').querySelector('button').disabled=!ready||!supportsBuffer;
   const unsupported=ready&&!supportsWled;
   $('wledHint').hidden=!unsupported;
   if(unsupported){
@@ -537,6 +543,7 @@ async function connect(){
     if(ping.type!==2||ping.payload.length!==4||ping.payload[0]!==0x4F)throw new Error('二进制握手失败');
     $('statusDot').className='dot green';
     const [,major,minor,patch]=ping.payload;
+    supportsBuffer=major>=1;
     supportsWled=major>0||minor>2||(minor===2&&patch>=1);
     $('statusTxt').textContent='已连接 · 二进制 · 固件 '+ping.payload.slice(1).join('.');
   }catch(e){
@@ -551,7 +558,7 @@ async function disconnect(){
   binMode=false;if(binAckResolve){binAckResolve(false);binAckResolve=null;}
   const oldReader=reader,oldWriter=writer,oldPort=port;
   reader=null;writer=null;port=null;
-  textBuf='';binBuf=[];
+  textBuf='';binBuf=[];adcCapture=null;
   $('statusDot').className='dot gray';$('statusTxt').textContent='未连接';$('btnDisc').disabled=true;$('btnText').disabled=true;
   closing=(async()=>{
     try{if(oldReader)await oldReader.cancel();}catch(e){}
@@ -614,9 +621,14 @@ function dispatchFrame(type,op,seq,payload){
         binMode=false;failAll(new Error('已退出二进制模式'));
         $('statusTxt').textContent='已退出到文本模式';controls();
       }
-      if(type===0x02&&op===0x62){
+      if(type===0x02&&(op===0x62||op===0x67)){
+        const params=dv(p.payload);
+        const expected=Math.floor(params.getUint32(1,true)*params.getUint32(5,true)/1000);
+        adcCapture={expected,received:0};
         const stop=CMDS.findIndex(c=>c.op===0x63);
         $('p_'+stop+'_0').value=p.payload[0];preview(stop);
+      }else if(type===0x02&&op===0x63&&adcCapture){
+        adcCapture.stopped=true;
       }
       p.resolve({type,op,seq,payload,frame:p.frame});
       queueMicrotask(pumpRequests);
@@ -624,10 +636,27 @@ function dispatchFrame(type,op,seq,payload){
     return;
   }
   if(type===0x04){
+    if(adcCapture && (op===0x66||op===0x07))adcCapture.overrun=true;
     try{addLog('evt',decodeEvt(op,payload));}
     catch{addLog('err','事件长度异常 · '+name);}
   }
-  else if(type===0x06&&op===0x62&&payload.length===4)addLog('data',`ADC 采样结束 · 已发送 ${dv(payload).getUint32(0,true)} 点`);
+  else if(type===0x05 && op===0x62 && adcCapture){
+    const count=payload.length>=2?dv(payload).getUint16(0,true):0;
+    if(!count || payload.length!==2+2*count){
+      addLog('err','ADC 数据帧长度异常');
+      return;
+    }
+    adcCapture.received+=count;
+    addLog('data',`ADC · ${count} 点 · ${hexBytes(payload)}`);
+  }else if(type===0x06&&op===0x62&&payload.length===4){
+    const sent=dv(payload).getUint32(0,true);
+    const message=`ADC 采样结束 · 已发送 ${sent} 点`;
+    if(!adcCapture)return addLog('data',message);
+    const {received,expected,stopped,overrun}=adcCapture;
+    const error=overrun || received!==sent || (!stopped && received!==expected);
+    addLog(error?'err':'data',message+` · 实收 ${received} / ${expected} 点`+(stopped?' · 提前停止':'')+(overrun?' · 溢出':''));
+    adcCapture=null;
+  }
   else if(type===0x05||type===0x06)addLog('data',`${name} ${type===0x06?'END ':''}${payload.length?hexBytes(payload):''}`);
 }
 function sendBin(op,payload){

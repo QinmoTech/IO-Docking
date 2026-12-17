@@ -203,18 +203,20 @@ select,input{max-width:100%}
 </style>
 <link rel="stylesheet" href="tools.css">
 <link rel="stylesheet" href="bench.css">
+<link rel="stylesheet" href="workbench.css">
 </head>
 <body>
 <div class="toasts" id="toasts" role="status"></div>
 <div class="wrap">
   <header>
     <div class="brand">
-      <button id="menu" aria-label="工作台导航" aria-expanded="false" aria-controls="tabs">☰</button>
+      <button id="menu" aria-label="工作台导航" aria-expanded="false" aria-controls="rail">☰</button>
       <div>
-        <h1 id="pageName">工作台</h1>
+        <h1 id="pageName">概览</h1>
         <p id="deviceSummary">使用 Chrome 或 Edge 连接 USB 串口</p>
       </div>
     </div>
+    <button class="btn ghost sm" id="settings">设置</button>
     <div class="conn">
       <span class="status" id="status" role="status">未连接</span>
       <select id="baud" aria-label="串口波特率"><option>115200</option><option>921600</option></select>
@@ -223,32 +225,43 @@ select,input{max-width:100%}
     </div>
   </header>
 
-  <nav class="tabs" id="tabs" aria-label="工作台导航">
+  <nav id="rail" aria-label="工作区">
     <div class="bench-brand"><span>IO</span>IO Dock</div>
-    <button class="tab active" data-tab="home">工作台</button>
-    <div class="nav-label">测量与采集</div>
-    <button class="tab" data-tab="scope">示波器</button>
-    <button class="tab" data-tab="la">逻辑分析仪</button>
-    <button class="tab" data-tab="meter">频率与脉宽</button>
-    <button class="tab" data-tab="adc">ADC 采集</button>
-    <div class="nav-label">引脚与通信</div>
-    <button class="tab" data-tab="io">数字 IO</button>
-    <button class="tab" data-tab="pwm">PWM 输出</button>
-    <button class="tab" data-tab="uart">双串口</button>
-    <button class="tab" data-tab="i2c">I²C 总线</button>
-    <button class="tab" data-tab="spi">SPI 总线</button>
-    <div class="nav-label">调试与自动化</div>
-    <button class="tab" data-tab="dap">SWD 调试</button>
-    <button class="tab" data-tab="py">MicroPython</button>
-    <button class="tab" data-tab="seq">动作序列</button>
-    <a class="tab" href="timing.html" target="_blank" rel="noopener">时序同步 ↗</a>
-    <button class="tab" data-tab="term">命令终端</button>
-    <button class="tab" data-tab="kit">开发工具箱</button>
-    <button class="tab" data-tab="sys">系统设置</button>
+    <button class="tab active" data-space="home">概览</button>
+    <button class="tab" data-space="measure">测量</button>
+    <button class="tab" data-space="comm">通信</button>
+    <button class="tab" data-space="pins">引脚</button>
+    <button class="tab" data-space="auto">自动化</button>
+    <button class="tab" data-space="dap">SWD 调试</button>
+    <div class="rail-foot"><span>IO Dock 1.0</span><span id="railLink">离线工作台</span></div>
+  </nav>
+  <nav id="tabs" aria-label="工作区工具">
+    <button class="tab active" data-group="home" data-tab="home" hidden>概览</button>
+    <button class="tab" data-group="measure" data-tab="la" hidden>数字波形</button>
+    <button class="tab" data-group="measure" data-tab="scope" hidden>模拟波形</button>
+    <button class="tab" data-group="comm" data-tab="uart" hidden>双串口</button>
+    <button class="tab" data-group="comm" data-tab="i2c" hidden>I²C</button>
+    <button class="tab" data-group="comm" data-tab="spi" hidden>SPI</button>
+    <button class="tab" data-group="comm" data-tab="kit" hidden>报文与寄存器</button>
+    <button class="tab" data-group="pins" data-tab="io" hidden>数字 IO</button>
+    <button class="tab" data-group="pins" data-tab="pwm" hidden>PWM 与脉冲</button>
+    <button class="tab" data-group="pins" data-tab="timing" hidden>精准时序</button>
+    <button class="tab" data-group="auto" data-tab="check" hidden>自动检查</button>
+    <button class="tab" data-group="auto" data-tab="py" hidden>MicroPython</button>
+    <button class="tab" data-group="auto" data-tab="seq" hidden>动作序列</button>
+    <button class="tab" data-group="dap" data-tab="dap" hidden>SWD 调试</button>
+    <button class="tab" data-group="sys" data-tab="sys" hidden>系统设置</button>
   </nav>
   <div id="scrim" hidden></div>
   <main>
   <section class="tab-pane active" id="tab-home">
+    <section class="card project">
+      <div class="row"><h2>工程</h2><input type="text" id="projectName" placeholder="工程名称" aria-label="工程名称" maxlength="48"><button class="btn sm primary" data-local id="projectSave">保存到本机</button>
+        <select id="projectList" aria-label="最近工程"></select><button class="btn sm" data-local id="projectLoad">打开</button><button class="btn sm ghost" data-local id="projectDelete">删除</button>
+        <button class="btn sm ghost" data-local id="projectExport">导出</button><button class="btn sm ghost" data-local id="projectImport">导入工程</button><input type="file" id="projectFile" accept=".json" hidden></div>
+      <details><summary>引脚别名与工程内容</summary><div class="note">保存采集参数、波形与参考、检查规则、通信参数、脚本草稿和引脚别名。打开后可离线分析，输出和脚本需手动启动。</div><div class="acquire" id="aliases"></div></details>
+      <output id="projectStatus" role="status"></output>
+    </section>
     <div class="home-top">
       <article class="card board-profile">
         <div class="board-top"><span class="kicker">RP2040</span><h2>IO Dock</h2><div id="boardIdentity">USB-C · 3.3 V 逻辑电平</div></div>
@@ -284,7 +297,7 @@ select,input{max-width:100%}
   </section>
   <section class="tab-pane dock-tools" id="tab-scope">
     <div class="card">
-      <div class="tool-title"><h3>模拟波形</h3><span id="scopeStatus" role="status">等待连接</span></div>
+      <div class="tool-title"><h3>模拟波形</h3><button class="btn sm ghost" data-local id="jumpAdc">连续采样与阈值 ↓</button><span id="scopeStatus" role="status">等待连接</span></div>
       <div class="acquire" id="scopeConfig">
         <label>输入通道<select id="scopePin"><option value="0">ADC0 · GP26</option><option value="1">ADC1 · GP27</option><option value="2">ADC2 · GP28</option></select></label>
         <label>采样率<select id="scopeRate"><option value="1000">1 kSPS</option><option value="10000">10 kSPS</option><option value="50000">50 kSPS</option><option value="100000" selected>100 kSPS</option><option value="250000">250 kSPS</option><option value="500000">500 kSPS</option></select></label>
@@ -300,18 +313,70 @@ select,input{max-width:100%}
         <div class="trace-nav"><button class="btn sm ghost" id="scopeOut" data-local aria-label="缩小">−</button><button class="btn sm ghost" id="scopeIn" data-local aria-label="放大">＋</button><button class="btn sm ghost" id="scopeFit" data-local>全览</button><input id="scopePan" type="range" aria-label="平移示波器波形" min="0" max="0" value="0"><button class="btn sm ghost" id="scopeScale" data-local>自动量程</button><span id="scopeWindow"></span></div>
       </div>
       <div id="scopeStats" class="stat-grid"></div>
+      <div class="review" id="analogReview">
+        <div class="row"><button data-local class="btn sm" id="analogRef">设为参考</button><button data-local class="btn sm ghost" id="analogClear" hidden>清除参考</button><span class="tool-note" id="analogCompare"></span></div>
+        <div class="row"><label><input type="checkbox" id="analogEnable"> 电压范围</label>
+          <label>下限 (V) <input type="number" id="voltMin" value="0" min="-20" max="20" step="any"></label><label>上限 (V) <input type="number" id="voltMax" value="3.3" min="-20" max="20" step="any"></label>
+          <button data-local class="btn sm" id="analogCheck">检查当前波形</button><button data-local class="btn sm ghost" id="analogAuto">循环验证 ↗</button></div>
+        <div class="row results"><output id="analogResult" role="status"></output><button class="btn sm ghost" data-local id="analogPrev" hidden>上一个</button><button class="btn sm" data-local id="analogNext" hidden>定位异常</button></div>
+        <details><summary>电压校准</summary><div class="row"><label>增益 <input type="number" id="voltGain" step="any" min="0.01" max="5" value="1"></label><label>偏移 (mV) <input type="number" id="voltOffset" step="any" min="-3300" max="3300" value="0"></label><span>影响时域、频谱与检查。CSV 保留原始电压。</span></div></details>
+      </div>
+
       <div class="row"><span class="tool-note" id="scopeCursors">单击波形放置 A / B 游标</span><div class="tool-actions"><button class="btn sm ghost" id="scopeDemo" data-local>示例信号</button><input type="file" id="scopeFile" accept=".csv" hidden><button class="btn sm ghost" id="scopeImport" data-local>打开 CSV</button><button class="btn sm ghost" id="scopeExport" data-local>导出 CSV</button></div></div>
     </div>
-  </section>
-  <section class="tab-pane dock-tools" id="tab-meter">
-    <div class="card">
-      <div class="tool-title"><h3>六通道计量</h3><span id="meterStatus" role="status"></span></div>
-      <div class="acquire"><label>信号范围<select id="meterRange"><option value="10000">低频 · 6.55 s</option><option value="100000">慢速 · 655 ms</option><option value="1000000" selected>常规 · 65.5 ms</option><option value="10000000">高速 · 6.55 ms</option><option value="24000000">最高速 · 2.73 ms</option></select></label><label>延迟参考<select id="meterRef"></select></label><button class="btn primary" id="meterStart">测量一次</button><button class="btn" id="meterLoop">连续测量</button><button class="btn coral" id="meterStop">停止</button></div>
-      <div class="tool-note">IO1–IO6 同步采样。测量结果按完整周期统计，延迟取参考通道首个上升沿到各通道随后首个上升沿的间隔。</div>
-      <div class="row"><strong id="meterSource">等待采集或导入波形</strong><div class="tool-actions"><button id="meterOpen" data-local class="btn sm ghost">打开波形 CSV</button><button id="meterWave" data-local class="btn sm ghost">查看原始波形 ↗</button><button id="meterSave" data-local class="btn sm ghost">导出测量值</button></div></div>
-      <div id="meterRows"></div>
-      <div class="note">周期抖动为最大周期与最小周期之差。边沿间隔受采样分辨率限制，连续测量的各窗口之间有传输间隔。</div>
+    <details id="tab-adc" class="fold"><summary>ADC 多通道读数、连续采样与阈值</summary>
+    <div class="section-title">ADC <small>12 位 · 输入范围 0–3300 mV · 采样率 1–500 kSPS</small></div>
+    <div class="grid three">
+      <div class="card">
+        <h3>通道读取</h3>
+        <div id="adcChannels"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary sm" onclick="action(adcReadAll())">读取全部</button>
+          <button class="btn sky sm" onclick="action(adcTemp())">温度</button>
+        </div>
+        <div class="result" id="adcAllResult">-</div>
+      </div>
+      <div class="card stream">
+        <h3>连续采样 <span class="badge" id="adcStreamState">未启动</span></h3>
+        <div class="ctl sampling-inputs">
+          <label for="adcStreamCh">通道</label>
+          <select id="adcStreamCh"><option value="0">ADC0</option><option value="1">ADC1</option><option value="2">ADC2</option></select>
+          <label for="adcStreamRate">速率</label><input type="number" id="adcStreamRate" value="1000" min="1000" max="500000" style="width:90px">
+          <span style="color:var(--muted)">Hz</span>
+          <label for="adcStreamMs">时长</label><input type="number" id="adcStreamMs" value="3000" min="1" max="1000000" style="width:90px">
+          <span style="color:var(--muted)">ms</span>
+          <button class="btn mint sm" id="adcStart" onclick="action(adcStreamStart())">开始</button>
+          <button class="btn coral sm" id="adcStop" onclick="action(adcStreamStop())">停止</button>
+        </div>
+        <div class="row adc-presets">
+          <button class="btn sm ghost" data-local data-rate="1000" data-ms="3000">慢速观察</button>
+          <button class="btn sm ghost" data-local data-rate="10000" data-ms="1000">常规采样</button>
+          <button class="btn sm ghost" data-local data-rate="500000" data-ms="10">高速短采</button>
+          <button id="adcBurst" class="btn sm ghost" data-local hidden>高速 50,000 点</button>
+          <output id="adcPlan"></output>
+        </div>
+        <label class="note" id="adcBufferChoice" hidden><input type="checkbox" id="adcBuffer" checked> 板端缓存后回传，复用逻辑采集内存</label>
+        <p class="note" id="adcRateHint" hidden>高速回传可能丢样。可选「高速短采」缩短窗口，结束后核对实收点数。</p>
+        <div class="chart-box">
+          <canvas id="adcChart" width="800" height="160"></canvas>
+          <div class="chart-legend"><span id="adcChartInfo">等待采样…</span><span>最近 300 点 · mV</span></div>
+          <div id="adcLoss" role="status"></div>
+        </div>
+        <div class="row"><button id="adcReview" class="btn sm ghost" data-local disabled>示波器回看</button><button id="adcExport" class="btn sm ghost" data-local disabled>导出 CSV</button><span class="tool-note" id="adcReviewInfo">完整采集 16–50,000 点后可回看</span></div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h3>阈值事件</h3>
+        <div class="ctl">
+          <label>通道</label><select id="threshCh"><option value="0">ADC0</option><option value="1">ADC1</option><option value="2">ADC2</option></select>
+          <label>低(mV)</label><input type="number" id="threshLo" min="0" max="3300" value="500" style="width:80px">
+          <label>高(mV)</label><input type="number" id="threshHi" min="0" max="3300" value="2500" style="width:80px">
+          <button class="btn mint sm" onclick="action(adcThresh(1))">启用</button>
+          <button class="btn ghost sm" onclick="action(adcThresh(0))">关闭</button>
+        </div>
+        <div class="log" id="threshLog" style="height:100px"><div class="dim">阈值越界事件…</div></div>
+      </div>
     </div>
+    </details>
   </section>
   <section class="tab-pane" id="tab-kit">
     <div class="grid">
@@ -367,7 +432,13 @@ select,input{max-width:100%}
 
   <!-- ================= PWM ================= -->
   <section class="tab-pane" id="tab-pwm">
-    <div class="section-title">PWM 输出 <small>最低 1 Hz。PWM2 与 PWM3 共用频率，右上角显示板卡状态。</small></div>
+    <div class="section-title">PWM 输出 <small>硬件 PWM2 与 PWM3 同频。独立低频输出可调至 0.01 Hz。</small></div>
+    <details class="fold" id="pulsePanel"><summary>多路脉冲与扫频 · 0.01–1,000 Hz</summary><div class="card">
+      <div class="row">同步输出 <label><input type="checkbox" name="genPin" value="1" checked> PWM1</label><label><input type="checkbox" name="genPin" value="2" > PWM2</label><label><input type="checkbox" name="genPin" value="4" > PWM3</label><label><input type="checkbox" name="genPin" value="8" > PWM4</label><label><input type="checkbox" id="genInvert">反相</label></div>
+      <div class="acquire"><label>起始频率 (Hz)<input id="genHz" type="number" min="0.01" max="1000" step="any" value="1"></label><label>脉宽 (µs)<input type="number" id="genWidth" min="100" max="99999900" value="250000"></label><label>次数 (0 连续)<input type="number" id="genCount" min="0" max="1000000" value="3"></label><label>延迟 (µs)<input type="number" id="genDelay" min="0" max="100000000" value="0"></label><label>结束频率 (Hz)<input id="genEnd" type="number" min="0.01" max="1000" step="any" placeholder="固定频率"></label></div>
+      <div class="row"><button class="btn primary" id="genStart">启动所选</button><button class="btn" id="genStop">停止所选</button><button class="btn coral" id="genAll">停止全部脉冲</button><output id="genStatus"></output></div>
+      <div class="note">高低电平各至少 100 µs。扫频时周期线性变化，脉宽固定。断开控制连接自动停止。</div><div id="genReadings"></div>
+    </div></details>
     <div id="pwmTickInfo" hidden><span id="pwmTickLabel"></span><span id="pwmTickCount"></span></div>
     <div class="grid" id="pwmGrid"></div>
     <div class="grid" style="grid-template-columns:1fr">
@@ -404,9 +475,55 @@ select,input{max-width:100%}
     </div>
   </section>
 
+  <section class="tab-pane" id="tab-timing">
+    <div class="card"><h3>PPS 与同步触发</h3><div class="row"><label>每秒脉冲 <select id="ppsPin"><option value="1">PWM1</option><option value="2">PWM2</option><option value="3">PWM3</option><option value="4">PWM4</option></select></label>触发输出 <label><input type="checkbox" name="timingPin" value="1" > PWM1</label><label><input type="checkbox" name="timingPin" value="2" checked> PWM2</label><label><input type="checkbox" name="timingPin" value="4" checked> PWM3</label><label><input type="checkbox" name="timingPin" value="8" checked> PWM4</label><label><input type="checkbox" id="ppsInvert">反相</label></div>
+      <div class="acquire"><label>PPS 宽度 (µs)<input type="number" id="ppsWidth" min="100" max="999999" value="10000"></label><label>触发频率 (Hz)<input type="number" id="timingHz" min="1" max="100" value="10"></label><label>触发宽度 (µs)<input type="number" id="timingWidth" min="100" max="999999" value="1000"></label><label>NMEA 输出<select id="nmeaPort"><option value="0">关闭</option><option value="1">USART1</option><option value="2">USART2</option></select></label><label>波特率<input type="number" id="nmeaBaud" min="1200" max="7800000" value="115200"></label><label>延迟 (µs)<input type="number" id="nmeaDelay" min="0" max="899999" value="100000"></label></div>
+      <div class="row"><button class="btn" id="timingSync">电脑 UTC 校时</button><button class="btn primary" id="timingStart">应用并启动</button><button class="btn coral" id="timingStop">停止</button><button class="btn ghost" id="timingRefresh">刷新状态</button></div>
+      <output id="timingState" class="result">连接后读取板卡状态</output><details><summary>开机运行与原始状态</summary><pre id="timingRaw"></pre><p>保存会停止时序，替换板卡的单个动作序列并保存全局配置，随后重新启动。</p><div class="row"><button class="btn" id="timingSave">保存并开机运行</button><button class="btn ghost" id="timingOff">关闭开机序列并保存</button></div></details>
+    </div>
+    <details class="fold"><summary>主机单调时钟同步</summary>
+    <div class="card" style="margin-bottom:14px">
+      <h3>时间同步(主机 → 从机)</h3>
+      <div class="desc">使用浏览器单调时钟同步，传输延迟会影响偏移读数。UTC 校时请使用上方按钮。</div>
+      <div class="ctl">
+        <label>周期</label>
+        <select id="syncInterval" style="max-width:120px">
+          <option value="1000">1 秒</option>
+          <option value="500">0.5 秒</option>
+          <option value="200">0.2 秒</option>
+        </select>
+        <button class="btn mint sm" id="syncBtn" onclick="action(syncStart())">开始同步</button>
+        <button class="btn ghost sm" id="syncOff" onclick="syncStop()">停止</button>
+      </div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:12px">
+        <div class="card" style="box-shadow:none">
+          <div class="data-display">
+            <div class="data-value" id="syncOffset">-</div>
+            <div class="data-label">时钟偏移（主机 − 板卡）</div>
+          </div>
+        </div>
+        <div class="card" style="box-shadow:none">
+          <div class="data-display">
+            <div class="data-value" id="syncDrift">-</div>
+            <div class="data-label">偏移变化率</div>
+          </div>
+        </div>
+        <div class="card" style="box-shadow:none">
+          <div class="data-display">
+            <div class="data-value" id="syncCount">0</div>
+            <div class="data-label">同步次数</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </details>
+  </section>
   <!-- ================= UART ================= -->
   <section class="tab-pane" id="tab-uart">
     <div class="section-title">串口 <small>USART1 · TX GPIO0 / RX GPIO1　 USART2 · TX GPIO4 / RX GPIO5</small></div>
+    <div class="card" id="serialPanel"><div class="row"><h3>接收分析</h3><select id="serialPort" aria-label="分析串口"><option value="1">USART1</option><option value="2">USART2</option></select><select id="serialMode" aria-label="接收格式"><option value="line">换行分帧 · 数值绘图</option><option value="fixed">固定字节</option><option value="modbus">Modbus RTU · 03 / 04</option></select><label id="serialLengthLabel">帧长 <input type="number" id="serialLength" min="1" max="256" value="8"></label><button class="btn sm" id="serialStream">打开透传</button><button class="btn sm ghost" id="serialClear" data-local>清空</button><button class="btn sm ghost" id="serialCsv" data-local>导出 CSV</button></div>
+      <div class="row" id="modbusControls" hidden><label>站号 <input type="number" id="mbAddress" min="1" max="247" value="1"></label><select aria-label="功能码" id="mbFunction"><option value="3">03 保持寄存器</option><option value="4">04 输入寄存器</option></select><label>起始地址 <input type="number" id="mbStart" min="0" max="65535" value="0"></label><label>数量 <input type="number" id="mbCount" min="1" max="125" value="1"></label><button class="btn" id="mbFill" data-local>填入读取报文</button></div>
+      <div class="note" id="serialHint"></div><canvas id="serialPlot" height="150" hidden></canvas><div id="serialRows" class="serial-rows"></div></div>
     <div class="grid three">
       <div class="card">
         <h3>配置 <span class="tag">USART1 · UART0</span></h3>
@@ -491,7 +608,7 @@ select,input{max-width:100%}
 
   <!-- ================= I2C ================= -->
   <section class="tab-pane" id="tab-i2c">
-    <div class="section-title">I2C 总线(1 路 · 100k/400k/1M)</div>
+    <div class="section-title">I²C 总线 <small>SDA · GPIO12　 SCL · GPIO13</small></div>
 
     <div class="card">
       <h3>目标设备</h3>
@@ -505,11 +622,12 @@ select,input{max-width:100%}
         <span style="color:var(--muted);font-size:12px">HEX · 7bit</span>
         <button class="btn primary sm" onclick="action(i2cScan())">扫描总线</button>
       </div>
+    <div class="row"><button class="btn sm" id="i2cRecover">恢复总线</button><button class="btn sm" id="i2cIdentify">读取器件 ID</button><button class="btn sm ghost" data-local id="i2cPython">生成读取脚本</button><output id="i2cDiag"></output></div>
       <div class="chips" id="i2cDevices"><div class="empty-hint">点击扫描查看设备</div></div>
     </div>
 
-    <div class="card">
-      <h3>设备定义 <span class="tag">fields / read + decode</span></h3>
+    <details class="card" id="definitionPanel">
+      <summary>设备定义与模板编辑器</summary>
       <div class="desc">在 <code>fields</code> 中定义寄存器、换算方式与单位。修改后点击「解析并启用」。</div>
       <div class="ctl">
         <label>已保存</label>
@@ -536,10 +654,10 @@ select,input{max-width:100%}
         <b>read</b>:单块给 <code>{reg,len}</code>;需要读多块时给 <code>[{reg,len,key}]</code>,
         此时 <code>decode</code> 收到按 <code>key</code> 索引的对象。<b>units</b> 决定纵轴分组与单位,<b>plot</b> 决定哪些量进曲线。
       </div>
-    </div>
+    </details>
 
     <div class="card">
-      <h3>实时监视</h3>
+      <h3>实时监视 <span class="tag" id="i2cModel"></span></h3>
       <div class="ctl">
         <button class="btn mint sm" id="i2cPollBtn" onclick="i2cPollToggle()">开始轮询</button>
         <button class="btn ghost sm" onclick="action(i2cReadOnce())">读一次</button>
@@ -565,7 +683,7 @@ select,input{max-width:100%}
       <div id="i2cWriteBox"><div class="empty-hint">该定义没有声明可写的量或命令</div></div>
     </div>
 
-    <details class="card">
+    <details class="card" id="registerPanel">
       <summary>手动读写寄存器与原始数据</summary>
       <div class="grid" style="margin-top:12px">
         <div>
@@ -596,7 +714,7 @@ select,input{max-width:100%}
 
   <!-- ================= SPI ================= -->
   <section class="tab-pane" id="tab-spi">
-    <div class="section-title">SPI 总线 · SPI0</div>
+    <div class="section-title">SPI 总线 <small>MOSI · GP19　 MISO · GP16　 SCK · GP18　 CS · GP6</small></div>
     <div class="grid three">
       <div class="card">
         <h3>配置</h3>
@@ -616,7 +734,7 @@ select,input{max-width:100%}
           <button class="btn ghost sm" onclick="action(spiCs(2))">拉高</button></div>
       </div>
       <div class="card">
-        <h3>全双工传输</h3>
+        <h3>全双工传输</h3><button class="btn sm ghost" data-local id="spiPython">生成传输脚本</button>
         <div class="ctl"><label>发送(HEX)</label><input type="text" id="spiTx" value="9F 00 00 00" placeholder="9F 00 00 00"></div>
         <button class="btn mint sm" style="width:100%" onclick="action(spiTransfer('XFR'))">开始传输</button>
         <div class="result" id="spiRx">-</div>
@@ -642,61 +760,6 @@ select,input{max-width:100%}
   </section>
 
   <!-- ================= ADC ================= -->
-  <section class="tab-pane" id="tab-adc">
-    <div class="section-title">ADC <small>12 位 · 输入范围 0–3300 mV · 采样率 1–500 kSPS</small></div>
-    <div class="grid three">
-      <div class="card">
-        <h3>通道读取</h3>
-        <div id="adcChannels"></div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn primary sm" onclick="action(adcReadAll())">读取全部</button>
-          <button class="btn sky sm" onclick="action(adcTemp())">温度</button>
-        </div>
-        <div class="result" id="adcAllResult">-</div>
-      </div>
-      <div class="card stream">
-        <h3>连续采样 <span class="badge" id="adcStreamState">未启动</span></h3>
-        <div class="ctl sampling-inputs">
-          <label for="adcStreamCh">通道</label>
-          <select id="adcStreamCh"><option value="0">ADC0</option><option value="1">ADC1</option><option value="2">ADC2</option></select>
-          <label for="adcStreamRate">速率</label><input type="number" id="adcStreamRate" value="1000" min="1000" max="500000" style="width:90px">
-          <span style="color:var(--muted)">Hz</span>
-          <label for="adcStreamMs">时长</label><input type="number" id="adcStreamMs" value="3000" min="1" max="1000000" style="width:90px">
-          <span style="color:var(--muted)">ms</span>
-          <button class="btn mint sm" id="adcStart" onclick="action(adcStreamStart())">开始</button>
-          <button class="btn coral sm" id="adcStop" onclick="action(adcStreamStop())">停止</button>
-        </div>
-        <div class="row adc-presets">
-          <button class="btn sm ghost" data-local data-rate="1000" data-ms="3000">慢速观察</button>
-          <button class="btn sm ghost" data-local data-rate="10000" data-ms="1000">常规采样</button>
-          <button class="btn sm ghost" data-local data-rate="500000" data-ms="10">高速短采</button>
-          <button id="adcBurst" class="btn sm ghost" data-local hidden>高速 50,000 点</button>
-          <output id="adcPlan"></output>
-        </div>
-        <label class="note" id="adcBufferChoice" hidden><input type="checkbox" id="adcBuffer" checked> 板端缓存后回传，复用逻辑采集内存</label>
-        <p class="note" id="adcRateHint" hidden>高速回传可能丢样。可选「高速短采」缩短窗口，结束后核对实收点数。</p>
-        <div class="chart-box">
-          <canvas id="adcChart" width="800" height="160"></canvas>
-          <div class="chart-legend"><span id="adcChartInfo">等待采样…</span><span>最近 300 点 · mV</span></div>
-          <div id="adcLoss" role="status"></div>
-        </div>
-        <div class="row"><button id="adcReview" class="btn sm ghost" data-local disabled>示波器回看</button><button id="adcExport" class="btn sm ghost" data-local disabled>导出 CSV</button><span class="tool-note" id="adcReviewInfo">完整采集 16–50,000 点后可回看</span></div>
-      </div>
-      <div class="card" style="grid-column:1/-1">
-        <h3>阈值事件</h3>
-        <div class="ctl">
-          <label>通道</label><select id="threshCh"><option value="0">ADC0</option><option value="1">ADC1</option><option value="2">ADC2</option></select>
-          <label>低(mV)</label><input type="number" id="threshLo" min="0" max="3300" value="500" style="width:80px">
-          <label>高(mV)</label><input type="number" id="threshHi" min="0" max="3300" value="2500" style="width:80px">
-          <button class="btn mint sm" onclick="action(adcThresh(1))">启用</button>
-          <button class="btn ghost sm" onclick="action(adcThresh(0))">关闭</button>
-        </div>
-        <div class="log" id="threshLog" style="height:100px"><div class="dim">阈值越界事件…</div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SEQ ================= -->
   <section class="tab-pane" id="tab-seq">
     <div class="section-title">序列脚本 <small>板卡只有一个序列槽，定义新脚本会替换已有序列。</small></div>
     <div class="grid three">
@@ -738,6 +801,7 @@ select,input{max-width:100%}
     <div class="card">
       <div class="tool-title">
         <h3>六通道逻辑分析仪</h3><span id="laStatus" role="status"></span>
+        <button class="btn sm ghost" id="jumpMeter" data-local>六通道计量 ↓</button>
         <button class="btn sm ghost" id="laImport" data-local>打开波形 CSV</button>
         <input type="file" id="laFile" accept=".csv,text/csv" hidden>
       </div>
@@ -780,6 +844,14 @@ select,input{max-width:100%}
         <div class="tool-actions"><button class="btn sm ghost" id="laCsv" data-local>导出 CSV</button><button class="btn sm ghost" id="laVcd" data-local>导出 VCD</button></div>
       </div>
       <div class="tool-note" id="laCursors">在波形上依次单击，测量 A、B 两点的时间差。滚轮可缩放。</div>
+      <div class="review" id="digitalReview">
+        <div class="row"><button data-local class="btn sm" id="digitalRef">设为参考</button><button data-local class="btn sm ghost" id="digitalClear" hidden>清除参考</button><span class="tool-note" id="digitalCompare"></span></div>
+        <div class="row"><label><input type="checkbox" id="digitalEnable"> 周期检查</label>
+          <label>周期 (ms) <input type="number" id="periodMs" value="1000" min="0.000001" max="100000" step="any"></label><label>容差 ± (ms) <input type="number" id="toleranceMs" value="10" min="0" max="100000" step="any"></label>
+          <button data-local class="btn sm ghost" id="laFitPeriods">按周期配采样</button><button data-local class="btn sm" id="digitalCheck">检查当前波形</button><button data-local class="btn sm ghost" id="digitalAuto">循环验证 ↗</button></div>
+        <div class="row results"><output id="digitalResult" role="status"></output><button class="btn sm ghost" data-local id="digitalPrev" hidden>上一个</button><button class="btn sm" data-local id="digitalNext" hidden>定位异常</button></div>
+
+      </div>
       <div id="decodePanel" hidden>
         <div class="trace-values">
           <h3>解码结果</h3><span id="decodeCount" aria-live="polite"></span>
@@ -797,8 +869,28 @@ select,input{max-width:100%}
         </div>
       </div>
     </div>
+    <details id="tab-meter" class="fold"><summary>六通道频率、脉宽、抖动与延迟</summary>
+    <div class="card">
+      <div class="tool-title"><h3>六通道计量</h3><span id="meterStatus" role="status"></span></div>
+      <div class="acquire"><label>信号范围<select id="meterRange"><option value="10000">低频 · 6.55 s</option><option value="100000">慢速 · 655 ms</option><option value="1000000" selected>常规 · 65.5 ms</option><option value="10000000">高速 · 6.55 ms</option><option value="24000000">最高速 · 2.73 ms</option></select></label><label>延迟参考<select id="meterRef"></select></label><button class="btn primary" id="meterStart">测量一次</button><button class="btn" id="meterLoop">连续测量</button><button class="btn coral" id="meterStop">停止</button></div>
+      <div class="tool-note">IO1–IO6 同步采样。测量结果按完整周期统计，延迟取参考通道首个上升沿到各通道随后首个上升沿的间隔。</div>
+      <div class="row"><strong id="meterSource">等待采集或导入波形</strong><div class="tool-actions"><button id="meterOpen" data-local class="btn sm ghost">打开波形 CSV</button><button id="meterWave" data-local class="btn sm ghost">查看原始波形 ↗</button><button id="meterSave" data-local class="btn sm ghost">导出测量值</button></div></div>
+      <div id="meterRows"></div>
+      <div class="note">周期抖动为最大周期与最小周期之差。边沿间隔受采样分辨率限制，连续测量的各窗口之间有传输间隔。</div>
+    </div>
+    </details>
   </section>
 
+  <section class="tab-pane" id="tab-check">
+    <div class="card"><h3>循环验证</h3>
+      <div class="acquire" id="checkConfig"><label>检查内容<select id="checkKind"><option value="digital">数字周期</option><option value="analog">模拟电压范围</option><option value="io">引脚电平</option><option value="adc">ADC 单点电压</option><option value="i2c">I²C 寄存器</option></select></label>
+      <label id="checkInput">通道<select id="checkChannel"></select></label><label id="checkLimit">预期值<input type="text" id="checkValue" value="1"></label>
+      <label>次数<input type="number" id="checkRepeat" min="1" max="1000" value="5"></label><label>间隔 (ms)<input type="number" id="checkDelay" min="0" max="60000" value="200"></label></div>
+      <div class="row"><label><input type="checkbox" id="checkFail" checked> 失败即停</label><span id="checkPlan"></span><button data-local class="btn sm ghost" id="checkEdit">编辑规则 ↗</button></div>
+      <div class="row"><button class="btn primary" id="checkRun">开始实测</button><button class="btn" id="checkReplay" data-local>回放当前波形</button><button class="btn coral" id="checkStop" data-local>取消</button><button class="btn ghost" id="checkPython" data-local>生成脚本</button><button data-local class="btn ghost" id="checkCsv">导出 CSV</button></div>
+      <output id="checkResult" class="result" role="status">等待检查</output><div id="checkRows"></div>
+    </div>
+  </section>
   <section class="tab-pane dock-tools" id="tab-py">
     <div class="py-grid">
       <div class="card">
@@ -823,7 +915,8 @@ pin = IO(1, IO.OUT)  # IO1–IO6
 pin.high()  # low() / toggle() / read()
 input_pin = IO(2, IO.IN, IO.PULL_UP)
 wave = PWM(1)  # PWM1–PWM4
-wave.start(1, 50)  # 1–7 Hz 占空比为 50%
+wave.start(1, 25)  # 1.0 起，低频可独立调占空比
+# wave.pulse(1000000, 250000)  # 周期和脉宽，单位 µs
 sleep(3)
 wave.stop()
 print(ADC(0).voltage(), temperature())
@@ -871,6 +964,8 @@ print(spi.transfer(b'\x55\xaa'))</pre></details>
         <p class="tool-note">使用 3.3 V 逻辑电平，目标板单独供电并共地。</p>
       </div>
       <div class="card">
+        <h3>目标应答</h3><div class="row"><button class="btn primary" id="dapTest">读取 DPIDR</button><button class="btn coral" id="dapReset">复位目标</button></div>
+        <output id="dapTarget" class="result" role="status">等待检测</output><p class="note">单目标 SWD，依次尝试 100、50、10 kHz。复位需连接 IO4。</p>
         <h3>连接调试器</h3>
         <ol class="dap-steps"><li>按左侧引脚表接线，再插入 USB。</li><li>在 IDE 中选择 CMSIS-DAP、SWD 接口及目标芯片。初次连接可从 100 kHz 开始。</li><li>启动调试会话后，IO4–IO6 由调试器使用。退出会话后再切换到逻辑分析仪或脚本。</li></ol>
         <p id="dapPackets"></p>
@@ -881,42 +976,7 @@ print(spi.transfer(b'\x55\xaa'))</pre></details>
   </section>
 
   <section class="tab-pane" id="tab-term">
-    <div class="section-title">时间同步与调试终端</div>
-    <div class="card" style="margin-bottom:14px">
-      <h3>时间同步(主机 → 从机)</h3>
-      <div class="desc">使用浏览器单调时钟同步，传输延迟会影响偏移读数。UTC 校时请使用时序页。</div>
-      <div class="ctl">
-        <label>周期</label>
-        <select id="syncInterval" style="max-width:120px">
-          <option value="1000">1 秒</option>
-          <option value="500">0.5 秒</option>
-          <option value="200">0.2 秒</option>
-        </select>
-        <button class="btn mint sm" id="syncBtn" onclick="action(syncStart())">开始同步</button>
-        <button class="btn ghost sm" id="syncOff" onclick="syncStop()">停止</button>
-      </div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:12px">
-        <div class="card" style="box-shadow:none">
-          <div class="data-display">
-            <div class="data-value" id="syncOffset">-</div>
-            <div class="data-label">时钟偏移（主机 − 板卡）</div>
-          </div>
-        </div>
-        <div class="card" style="box-shadow:none">
-          <div class="data-display">
-            <div class="data-value" id="syncDrift">-</div>
-            <div class="data-label">偏移变化率</div>
-          </div>
-        </div>
-        <div class="card" style="box-shadow:none">
-          <div class="data-display">
-            <div class="data-value" id="syncCount">0</div>
-            <div class="data-label">同步次数</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="section-title">文本命令终端</div>
+    <div class="section-head"><h2>命令终端</h2><button class="btn sm ghost" data-local id="closeTerm">关闭</button></div>
     <div class="card">
       <div class="ctl">
         <input type="text" id="termInput" placeholder="输入命令,如 PING / INFO / PWM READ PWM1…" style="flex:1">
@@ -947,7 +1007,7 @@ print(spi.transfer(b'\x55\xaa'))</pre></details>
       </div>
       <div class="card">
         <h3>烧录固件</h3>
-        <div class="desc">① 联网下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-0.4.0-beta.1.uf2" download>工具版 v0.4.0-beta.1</a>（4 / 8 / 16 MiB 通用）或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
+        <div class="desc">① 联网下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.0.0.uf2" download>工具版 v1.0.0</a>（4 / 8 / 16 MiB 通用）或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
         <div class="desc">② 点击「进入烧写模式」，把下载的 UF2 拖入 RPI-RP2，等待板卡重启。</div>
         <button class="btn coral sm" style="width:100%;margin-top:8px" onclick="action(sysRestart(true))">进入烧写模式</button>
       </div>
@@ -964,6 +1024,7 @@ print(spi.transfer(b'\x55\xaa'))</pre></details>
     </div>
   </section>
   </main>
+  <footer id="dockBar"><button id="activity" title="查看引脚与资源">等待连接</button><button id="terminal" aria-expanded="false" aria-controls="tab-term">›_ 命令终端</button></footer>
 </div>
 
 <script src="transport.js"></script>
@@ -1024,6 +1085,9 @@ function connectionControls(){
   window.dockScope?.connection(ready,device);
   updateAdcPlan();
   window.dockUtilities?.connection(ready);
+  window.dockWork?.connection(ready,device);
+  window.dockComm?.connection(ready,device);
+  window.dockReview?.connection(ready,device);
   updateWled();updatePwmControls();
   for(let i=0;i<6;i++)updateIoControls(i);
   updateAdcControls();
@@ -1164,7 +1228,7 @@ function sendCommand(line,{timeout=3500,stamp=false,quiet=false}={}){
     if(encoder.encode(line).length>511)throw new Error('命令超过 511 字节，请分段发送');
     const words=line.toUpperCase().split(/\s+/,2);
     if(words[0]==='BIN'&&words[1]==='ENTER')throw new Error('请在二进制协议页切换模式');
-    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|TIMING|BOOT|WLED|LA|PY|DAP|SCOPE|BENCH)$/.test(words[0])?words.join(' '):words[0];
+    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|TIMING|BOOT|WLED|LA|PY|DAP|SCOPE|BENCH|GEN)$/.test(words[0])?words.join(' '):words[0];
     requestQueue.push({line,key,stamp,quiet,multiline:multilineCommands.has(key),timeout,lines:[],resolve,reject,started:false});
     pumpRequests();
   });
@@ -1172,7 +1236,8 @@ function sendCommand(line,{timeout=3500,stamp=false,quiet=false}={}){
 function pumpRequests(){
   if(pending||!writer||!requestQueue.length)return;
   const p=pending=requestQueue.shift();
-  if(p.stamp)p.line+=' '+Math.round(performance.now()*1000);
+  if(p.stamp==='utc')p.line+=' '+BigInt(Date.now())*1000n+' UTC';
+  else if(p.stamp)p.line+=' '+Math.round(performance.now()*1000);
   // 文本没有事务编号：超时/写失败后关闭连接，禁止迟到响应匹配下一请求。
   p.timer=setTimeout(()=>{
     if(pending===p)abortRequests(new Error(p.key+' 响应超时'));
@@ -1187,10 +1252,12 @@ function finishPending(){
   const p=pending;if(!p)return;
   clearTimeout(p.timer);
   // 同一批串口数据中，短采样的 DATA_END 可能紧随 OK，必须按到达顺序更新。
-  if(p.lines[0].startsWith('OK '))observeReply(p);
-  window.dockBench?.reply(p);
-  pending=null;p.resolve(p.lines);
-  queueMicrotask(pumpRequests);
+  try {
+    if(p.lines[0].startsWith('OK '))observeReply(p);
+    window.dockBench?.reply(p);
+    p.resolve(p.lines);
+  } catch(error) { p.reject(error); }
+  finally { pending=null;queueMicrotask(pumpRequests); }
 }
 function acceptResponse(line){
   const p=pending;if(!p)return;
@@ -1281,9 +1348,13 @@ function handleEvent(line){
     addLog('ioEvtLog',`${target} → ${value}`,'evt');
   }else if(event==='UART_RX'){
     const n=target.slice(5), hex=value.slice(4);
+    window.dockComm?.receive(+n,hex);
     addLog('u'+n+'log','收到 '+hexToAscii(hex),'evt');
     showResult('u'+n+'rx',hex||'空','ok');
-  }else if(event==='UART_OVERRUN')addLog('u'+target.slice(5)+'log',`溢出，丢弃 ${value} 字节`,'err');
+  }else if(event==='UART_OVERRUN'){
+    window.dockComm?.gap(+target.slice(5));
+    addLog('u'+target.slice(5)+'log',`溢出，丢弃 ${value} 字节`,'err');
+  }
   else if(event==='ADC_THRESH')addLog('threshLog',`${target} ${value==='ABOVE'?'高于上限':'低于下限'} · ${detail}`,'evt');
   else if(event==='ADC_OVERRUN'){
     if(target===chart.channel){
@@ -1329,7 +1400,7 @@ function updateWled(){
   updateConfigControls();
 }
 function updateConfigControls(){
-  const hint=wledCount?'请先退出 IO1 灯带模式，再保存或恢复配置。':
+  const hint=window.dockWork?.mask()?'请先停止脉冲发生器，再保存或恢复配置。':wledCount?'请先退出 IO1 灯带模式，再保存或恢复配置。':
     pwmTick?.count===null?'正在确认板上的 TICK 回调…':
     pwmTick?'Flash 只保存 PWM 基频。请先停止 TICK 输出，再保存或恢复配置。':'';
   $('saveBtn').disabled=$('loadBtn').disabled=!conn||connecting||!!hint||pwmBusy;
@@ -1356,10 +1427,10 @@ async function controlWled(action){
 $('tabs').addEventListener('click',e=>{
   const b=e.target.closest('button.tab');if(!b)return;
   $('toasts').replaceChildren();
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===b));
-  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+b.dataset.tab));
+  document.querySelectorAll('#tabs .tab').forEach(t=>t.classList.toggle('active',t===b));
+  document.querySelectorAll('.tab-pane:not(#tab-term)').forEach(p=>p.classList.toggle('active',p.id==='tab-'+b.dataset.tab));
   document.querySelectorAll('.tab-pane.active .log').forEach(log=>log.scrollTop=log.scrollHeight);
-  if(b.dataset.tab==='adc')drawChart();
+  if(b.dataset.tab==='scope' && $('tab-adc').open)drawChart();
   if(b.dataset.tab==='pwm')drawPwmWave();
   if(conn&&b.dataset.tab==='io')action(ioReadAll());
   if(conn&&b.dataset.tab==='pwm')action(Promise.all(pwmNames.map((_,i)=>pwmRead(i))));
@@ -1502,7 +1573,7 @@ function lowFrequency(i){
   const hz=pwmFreq(i),clock=Number(device?.clk)||125000000;
   return Number.isInteger(hz)&&hz>=1&&Math.floor(clock/hz)>255*65535;
 }
-function pwmDuty(i){return lowFrequency(i)?50:Number(pwmInput(i,'duty-num').value);}
+function pwmDuty(i){return lowFrequency(i)&&!device?.gen?50:Number(pwmInput(i,'duty-num').value);}
 function pwmRangeInputs(i){
   const min=pwmInput(i,'range-min'),max=pwmInput(i,'range-max'),slider=pwmInput(i,'duty');
   if(!min.value||!max.value||!min.validity.valid||!max.validity.valid||+min.value>=+max.value){
@@ -1561,7 +1632,7 @@ function drawPwmWave(){
       const t=(x-padL)*tpp;
       let pos=((t/period) + phase/360) % 1; if(pos<0) pos+=1;
       let high = pos < duty/100;
-      if(low||pwmInverted[i]) high = !high;
+      if(low ? !device?.gen : pwmInverted[i]) high = !high;
       const y=mid - (high ? amp : -amp);
       if(lastY===null)ctx.moveTo(x,y);
       else if(lastY!==y){ctx.lineTo(x,lastY);ctx.lineTo(x,y);}
@@ -1572,7 +1643,7 @@ function drawPwmWave(){
   });
   $('pwmWaveLegend').innerHTML=sel.map(i=>{
     const phase=pwmPhaseDeg[i]?` · 相位${+pwmPhaseDeg[i].toFixed(2)}°`:'';
-    const mode=lowFrequency(i)?' · TICK':(pwmInverted[i]?' · 反转':'')+phase;
+    const mode=lowFrequency(i)?(device?.gen?' · 独立脉冲':' · TICK'):(pwmInverted[i]?' · 反转':'')+phase;
     return `<span style="color:${pwmColors[i]}">■ PWM${i+1} · ${pwmFreq(i)}Hz · ${pwmDuty(i)}%${mode}</span>`;
   }).join('　　');
 }
@@ -1593,17 +1664,20 @@ function renderADC(){
 /* ==================== IO ==================== */
 const pulseTimers=[], ioBusy=new Set();
 function updateIoControls(i){
-  const card=$('io'+i),input=$('dir'+i).value==='IN',reserved=i===0&&wledCount>0;
+  const card=$('io'+i),input=$('dir'+i).value==='IN';
+  const owner=window.dockWork?.pinOwner(i);
+  const reserved=!!owner||(i===0&&wledCount>0);
   card.querySelector('.io-pull').hidden=!input;
   for(const button of card.querySelectorAll('button')){
     button.disabled=!conn||connecting||reserved||ioBusy.has(i)||(input&&button.hasAttribute('data-output'));
   }
   $('dir'+i).disabled=reserved||ioBusy.has(i);
-  if(reserved)setIoLevel(i,'灯带');
+  if(reserved)setIoLevel(i,owner||'灯带');
 }
 function setIoLevel(i,level){
   const el=$('io'+i)?.querySelector('.io-ind');if(!el)return;
   if(i===0&&wledCount)level='灯带';
+  if(window.dockWork?.pinOwner(i))level=dockWork.pinOwner(i);
   el.className='io-ind '+(level==='HIGH'?'hi':level==='LOW'?'lo':'');
   el.textContent=level||'—';
 }
@@ -1696,7 +1770,7 @@ function displayPwm(reply){
   pwmInverted[i]=polarity==='invert';
   if(pwmTick?.i===i&&state==='stopped')pwmTick=null;
   // 同片改频、恢复配置和重新连接后同步读数，保留未应用的编辑及小数占空比。
-  if(!pwmEdited[i]&&Number(hz)&&pwmTick?.i!==i){
+  if(!pwmEdited[i]&&Number(hz)&&pwmTick?.i!==i&&!window.dockWork?.running(i)){
     pwmInput(i,'freq').value=hz;
     const input=pwmInput(i,'duty-num'),slider=pwmInput(i,'duty');
     if(Math.abs(Number(input.value)-Number(duty))>0.5){
@@ -1711,6 +1785,7 @@ function displayPwm(reply){
   updatePwmControls();drawPwmWave();
 }
 function pwmStatus(i){
+  if(window.dockWork?.running(i))return dockWork.status(i);
   const reading=pwmReadings[i];
   if(!reading)return '—';
   if(!reading.hz)return '未配置';
@@ -1721,6 +1796,9 @@ function pwmStatus(i){
 }
 function tickOwnsSlice(i){return pwmTick?.i!=null&&slices[pwmTick.i]===slices[i];}
 function pwmConflict(i){
+  if(window.dockWork?.running(i))return '脉冲输出中，改参前请先停止本路。';
+  if(slices[i]===4 && window.dockWork?.running(3-i) && !lowFrequency(i))return '相邻通道正在输出独立脉冲，请先停止或使用低频模式。';
+  if(lowFrequency(i)&&device?.gen&&pwmReadings[i]?.running)return '请先停止当前硬件 PWM。';
   if(pwmTick&&pwmTick.i!==i){
     if(pwmTick.i===null){
       if(!lowFrequency(i))return '';
@@ -1728,7 +1806,7 @@ function pwmConflict(i){
     }
     const owner=pwmNames[pwmTick.i];
     if(tickOwnsSlice(i))return `与 ${owner} 共用计数器，请先停止 ${owner}。`;
-    if(lowFrequency(i))return `TICK 已被 ${owner} 占用，请先停止 ${owner}。`;
+    if(lowFrequency(i)&&!device?.gen)return `TICK 已被 ${owner} 占用，请先停止 ${owner}。`;
   }
   if(lowFrequency(i)&&slices[i]===4&&pwmReadings[3-i]?.running){
     return `请先停止共用计数器的 ${pwmNames[3-i]}。`;
@@ -1736,7 +1814,8 @@ function pwmConflict(i){
   return '';
 }
 function updatePwmControls(){
-  const locked=!conn||connecting||pwmBusy;
+  const locked=!conn||connecting||pwmBusy||!!window.dockWork?.busy();
+  window.dockWork?.controls();
   $('pwmTickInfo').hidden=!pwmTick;
   if(pwmTick){
     $('pwmTickLabel').textContent=pwmTick.i!=null?`${pwmNames[pwmTick.i]} · ${pwmTick.hz} Hz 方波`:
@@ -1747,11 +1826,11 @@ function updatePwmControls(){
     const card=$('pwmGrid').children[i],low=lowFrequency(i),conflict=pwmConflict(i);
     const state=$('pwmState'+i),status=pwmStatus(i);
     if(state.textContent!==status)state.textContent=status;
-    state.classList.toggle('on',!!pwmReadings[i]?.running);
-    for(const row of card.querySelectorAll('.p-normal'))row.hidden=low;
-    for(const row of card.querySelectorAll('.p-low'))row.hidden=!low;
+    state.classList.toggle('on',!!pwmReadings[i]?.running||!!window.dockWork?.running(i));
+    for(const row of card.querySelectorAll('.p-normal'))row.hidden=low&&!(device?.gen&&row.querySelector('.p-duty-num,.p-range-min'));
+    for(const row of card.querySelectorAll('.p-low'))row.hidden=!low||!!device?.gen;
     if(low)card.querySelector('.p-period').textContent=`周期 ${+(1000/pwmFreq(i)).toFixed(2)} ms`;
-    card.querySelector('.p-hint').textContent=conflict;
+    card.querySelector('.p-hint').textContent=conflict||(low&&device?.gen?'独立低频脉冲 · 可调占空比，断开自动停止。':'');
     const apply=card.querySelector('.p-apply'),start=card.querySelector('.p-start');
     apply.textContent=low?'应用并启动':'应用';
     start.textContent=pwmEdited[i]||!pwmReadings[i]?.hz?'应用并启动':'启动';
@@ -1761,10 +1840,10 @@ function updatePwmControls(){
     card.querySelector('.p-stop').disabled=locked||siblingLocked||(pwmTick?.i===null&&!pwmReadings[i]?.running);
     for(const input of card.querySelectorAll('input,button[data-local]'))input.disabled=pwmBusy;
     for(const button of card.querySelectorAll('.p-normal button:not([data-local])')){
-      button.disabled=locked||low||tickOwnsSlice(i);
+      button.disabled=locked||low||tickOwnsSlice(i)||!!conflict;
     }
   }
-  const unavailable=i=>lowFrequency(i)||tickOwnsSlice(i);
+  const unavailable=i=>lowFrequency(i)||tickOwnsSlice(i)||!!pwmConflict(i);
   $('doSyncBtn').disabled=locked||slices.some((_,i)=>unavailable(i));
   $('doPhaseBtn').disabled=locked||unavailable(+$('phaseCh').value)||unavailable(+$('phaseRef').value);
   $('doPhadjBtn').disabled=locked||unavailable(+$('phadjCh').value);
@@ -1793,6 +1872,12 @@ function setSlicePhase(i,degrees){
 async function pwmApply(i,start=false){
   const hz=numberValue(pwmInput(i,'freq')),conflict=pwmConflict(i);
   if(conflict)throw new Error(conflict);
+  if(lowFrequency(i)&&device?.gen){
+    const period=Math.round(1000000/hz),width=Math.round(period*numberValue(pwmInput(i,'duty-num'))/100);
+    await dockWork.start(1<<i,period,width,0,0,0,period);
+    pwmEdited[i]=true;
+    return;
+  }
   if(lowFrequency(i)){
     // TICK 自带启动并固定 50%，额外发送 START 会得到 E_BUSY。
     await checkedCommand(`PWM TICK ${pwmNames[i]} ${hz}`);
@@ -1816,7 +1901,11 @@ async function pwmStart(i){
   await checkedCommand('PWM START '+pwmNames[i]);
   await pwmRead(i);
 }
-async function pwmStop(i){await checkedCommand('PWM STOP '+pwmNames[i]);await pwmRead(i);}
+async function pwmStop(i){
+  if(window.dockWork?.running(i))await dockWork.stop(1<<i);
+  else await checkedCommand('PWM STOP '+pwmNames[i]);
+  await pwmRead(i);
+}
 async function pwmPol(i,invert){
   await checkedCommand(`PWM POL ${pwmNames[i]} ${invert?'INVERT':'NORMAL'}`);
   await pwmRead(i);
@@ -1880,11 +1969,13 @@ async function uartTx(n,kind){
 async function uartRx(n){
   const reply=await checkedCommand(`UART RX USART${n} 1024`);
   const hex=readHex(reply);
+  window.dockComm?.receive(n,hex);
   showResult('u'+n+'rx',hex||'缓冲为空','ok');
   addLog('u'+n+'log','RX '+hexToAscii(hex),'rx');
 }
 async function uartFlush(n){
   await checkedCommand(`UART FLUSH USART${n}`);
+  window.dockComm?.gap(n);
   showResult('u'+n+'rx','缓冲已清空','ok');
 }
 async function uartStat(n){
@@ -1893,6 +1984,7 @@ async function uartStat(n){
 }
 async function uartStream(n,on){
   await checkedCommand(`UART STREAM USART${n} ${on?'ON':'OFF'}`);
+  window.dockComm?.stream(n,on);
   addLog('u'+n+'log',`透传已${on?'开启':'关闭'}`);
 }
 
@@ -2571,6 +2663,7 @@ function i2cDefApply(silent){
   i2c.fieldsAll=hasFields?def.fields.slice():null;
 
   if(address!==undefined)$('i2cAddr').value=i2cHex(address);
+  $('i2cModel').textContent=def.name||'自定义';
   $('i2cDefState').textContent='已启用: '+(def.name||'未命名');
   const liveN=hasFields?i2cPollFields().length:0;
   addLog('i2cLog','设备定义已启用: '+(def.name||'未命名')+(hasFields
@@ -3333,7 +3426,7 @@ async function cfgClear(){
 renderIO();renderPWM();renderADC();i2cInit();
 connectionControls();drawChart();
 window.addEventListener('resize',()=>{
-  if($('tab-adc').classList.contains('active'))drawChart();
+  if($('tab-adc').open && $('tab-scope').classList.contains('active'))drawChart();
   if($('tab-pwm').classList.contains('active'))drawPwmWave();
   if($('tab-i2c').classList.contains('active'))i2cDraw();
 });
@@ -3343,13 +3436,14 @@ window.addEventListener('resize',()=>{
 <script src="bench.js"></script>
 <script src="scope.js"></script>
 <script src="utilities.js"></script>
+<script src="review.js"></script>
+<script src="workbench.js"></script>
+<script src="communications.js"></script>
+<script src="projects.js"></script>
 <script>
 if(window.dockUsb){
   $('baud').hidden=true;
   $('deviceSummary').textContent='通过 USB 网卡连接板卡';
-  const timingLink=document.querySelector('a[href="timing.html"]');
-  timingLink.target='_self';
-  timingLink.lastChild.textContent='时序同步';
   window.addEventListener('pagehide',()=>void disconnect());
   window.addEventListener('pageshow',async()=>{await closing;await connect();});
 }

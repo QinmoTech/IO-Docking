@@ -1,11 +1,11 @@
 # PC 控制协议设计(Host Protocol)
 
-使用 USB 网卡、逻辑分析仪、MicroPython 或 CMSIS-DAP v2 时，请参阅[第 12 节](#12-工具版扩展)。
+工具版 v1.0.0 的能力发现、USB 网卡、逻辑分析仪、MicroPython、CMSIS-DAP v2、模拟采集和独立脉冲见[第 12 节](#12-工具版扩展)。串口上可用 `PING` 确认版本，`INFO` 查询能力。
 
 > **标准固件 0.1.4 实现补充（2026-09-06）**：文本与二进制版本号统一；请求参数严格校验。
 > ADC 连续采样为 FIFO 中断加软件缓冲（1～500 kSPS 请求范围），最高采样率不等同 USB 无损吞吐。
 > 采样期间其他 ADC 读取返回 `E_BUSY`；序列或采样期间 Flash 保存/加载/清除返回 `E_BUSY`。
-> 标准版配置布局版本 2 不加载旧布局。完整实测边界见 `firmware/validation/REPORT.md`。
+> 标准版配置布局版本 2 不加载旧布局。工具版实测范围见 [README](../README.md)。
 
 新增事件（原有事件格式保持兼容）：
 
@@ -19,9 +19,6 @@
 `SEQ_DONE` 表示正常完成或主动停止；驱动失败改发 `SEQ_ERROR`。
 SPI LSB 由软件实现；9～16 位模式按小端两字节一个字传输，拒绝奇数字节数量。
 
-> 版本:v0.1(设计稿,待固件实现)
-> 定位:定义 PC 与 IO Docking Board 之间用于控制与数据采集的通信协议。
-
 ## 1. 概述
 
 板卡以 RP2040 为主控,通过 USB 与 PC 通信。PC 端将板卡识别为一个**虚拟串口**(USB CDC-ACM),Windows/macOS/Linux 均免驱动。
@@ -32,19 +29,19 @@ SPI LSB 由软件实现；9～16 位模式按小端两字节一个字传输，�
 - 命令人类可读、可脚本化、可自动化测试;
 - 覆盖板卡全部外设的配置、控制、读取与连续数据采集;
 - 支持异步事件上报(IO 变化、ADC 阈值、UART 数据、序列完成),便于实时应用;
-- 同一套功能提供**两种编码**:文本行协议(开发者友好、可读可调试)与二进制协议(紧凑、高速,面向自动化与大流量,见 [第 11 节](#11-二进制协议高速模式))。
+- 基础外设可使用文本行协议和[二进制协议](#11-二进制协议高速模式)。工具版扩展以第 12 节的文本命令为准。
 
 ## 2. 物理与链路层
 
 | 项目 | 值 |
 | --- | --- |
 | USB 标准 | USB 1.1 Full-Speed,12 Mbps |
-| 设备类 | CDC-ACM(虚拟串口) |
+| 设备类 | CDC-ACM 虚拟串口。工具版同时提供 CDC-NCM 网卡和 CMSIS-DAP v2 接口 |
 | 系统识别 | Windows:`COMx`;macOS/Linux:`/dev/ttyACM*` |
 | 驱动 | 系统内置,免安装 |
 | 推荐串口设置 | 115200 8N1(USB CDC 下波特率仅作记录,不影响实际速率) |
 
-> USB CDC 的实际吞吐受 TinyUSB 端点缓冲限制,稳定速率约 100~900 KB/s。高速大流量场景(如连续采样、UART 透传)在固件侧用 DMA + 双缓冲保证,协议对数据流做了分帧(见第 4.4 节)。
+> 高速采集受采样率、USB 回传速度和主机读取速度共同限制。工具版的分帧、缓存和实测数据见第 11.7 节。
 
 ## 3. 帧格式(文本行协议)
 
@@ -116,21 +113,24 @@ DATA_END <STREAM>
 | --- | --- | --- |
 | `HELP` | 列出全部命令与用法 | `OK HELP`(后跟命令列表) |
 | `INFO` | 板卡与固件信息(多行) | `OK INFO` + 键值行 |
-| `PING` | 在线检查 | `OK PING PONG` |
+| `PING` | 在线检查 | `OK PING PONG 1.0.0` |
+| `SAVE` | 保存外设配置与动作序列 | `OK SAVE PWM/IO/UART/I2C/SPI/SEQ saved` |
+| `LOAD` | 恢复已保存配置 | `OK LOAD config loaded` |
+| `CFG CLEAR` | 清除已保存配置 | `OK CFG CLEAR` |
 | `SYNC <host_us>` | **时间同步(单向)**:主机发送自身时间,从机记录本地接收时刻并设 `offset=host_us-local`,返回偏移 | `OK SYNC offset=.. local=.. synced=..` |
 | `TIME` | 查询本地/偏移/同步后时间 | `OK TIME local=.. offset=.. synced=..` |
 | `RESET` | 软复位板卡 | `OK RESET` |
 | `BOOTLOADER` | 进入 UF2 下载模式(USB 枚举为存储盘) | `OK BOOTLOADER` |
 | `LED <ON\|OFF>` | 板载控制通道指示灯 | `OK LED` |
 
-`INFO` 响应格式(键值对,每行一项):
+`INFO` 响应示例（省略扩展字段）。每行可有多个以空格分隔的键值对。
 
 ```
 OK INFO
  board=IO-Dock
  mcu=RP2040
- fw=0.1.0
- uid=<8位HEX序列号>
+ fw=1.0.0
+ uid=<16位HEX序列号>
  clk=125000000
  io=6 pwm=4 uart=2 i2c=1 spi=1 adc=3
 END
@@ -172,7 +172,7 @@ EVT GPIO IO3 HIGH
 
 | 命令 | 说明 |
 | --- | --- |
-| `PWM CFG <PWMx> <freq_Hz> <duty>` | 按当前启停状态更新频率与占空比。`duty` 取 0–100 表示百分比，`#N` 表示 16 位原始值。125 MHz 时钟下，1–7 Hz 请用 `PWM TICK` |
+| `PWM CFG <PWMx> <freq_Hz> <duty>` | 按当前启停状态更新频率与占空比。`duty` 取 0–100 表示百分比，`#N` 表示 16 位原始值。125 MHz 时钟下，1–7 Hz 可用工具版 v1.0.0 的 `GEN START` 调整脉宽，或用 `PWM TICK` 输出 50% 方波 |
 | `PWM FREQ <PWMx> <freq_Hz>` | 修改频率(运行中生效) |
 | `PWM DUTY <PWMx> <duty>` | 修改占空比(运行中生效) |
 | `PWM START <PWMx>` | 启动输出 |
@@ -185,7 +185,9 @@ EVT GPIO IO3 HIGH
 | `PWM POL <PWMx> <NORMAL\|INVERT>` | 输出极性;`INVERT` 等效把该通道相位翻转 180° |
 | `PWM TICK <PWMx> <freq> \| OFF` | 启动方波并按周期上报 `EVT PWM_TICK <计数>`。`freq` 为 1–1000 Hz，固定 50% 占空比。全板共用一路 TICK，`PWM TICK OFF` 关闭回调并恢复基频输出 |
 
-例如，在 PWM3（GPIO9）输出 1 Hz 方波，先停止共用计数器的 PWM2，再发 `PWM TICK PWM3 1`。固件以 10 Hz 基频分频，每秒回调一次。要停止方波，发送 `PWM STOP PWM3`。切换通道前先停止原通道，避免原引脚继续输出基频。
+例如，工具版 v1.0.0 可用 `GEN START 4 1000000 250000 0 0` 在 PWM3 输出 1 Hz、25% 脉冲，以 `GEN STOP 4` 停止。命令范围和资源约束见第 12.7 节。
+
+使用兼容的 TICK 模式在 PWM3（GPIO9）输出 1 Hz 方波时，先停止共用计数器的 PWM2，再发 `PWM TICK PWM3 1`。固件以 10 Hz 基频分频，每秒回调一次。要停止方波，发送 `PWM STOP PWM3`。切换通道前先停止原通道，避免原引脚继续输出基频。
 
 示例:
 
@@ -244,6 +246,7 @@ EVT UART_RX USART1 HEX:0A0D41
 | --- | --- |
 | `I2C CFG <rate>` | 设置速率,`rate` 为 100 / 400 / 1000(kHz) |
 | `I2C SCAN` | 扫描总线,列出应答的 7 位地址 |
+| `I2C RECOVER` | 工具版 v1.0.0。释放 SDA 和 SCL，按需产生最多 9 个开漏恢复时钟并尝试发送 STOP，随后恢复原速率。成功返回 `OK I2C RECOVER pulses=N`，线路持续被拉低则返回 `E_IO`。 |
 | `I2C WRITE <addr> <reg> <data...>` | 写寄存器地址后跟数据字节(寄存器寻址) |
 | `I2C WRONLY <addr> <data...>` | 无寄存器地址直写 |
 | `I2C READ <addr> <reg> <n>` | 写寄存器地址后读 n 字节 |
@@ -301,6 +304,7 @@ OK SPI CS LOW
 | `ADC READ <ADCx>` | 单次读取,返回原始 12 位值 + 电压(mV) |
 | `ADC READALL` | 读取全部 3 路 |
 | `ADC SAMPLE <ADCx> <rate_Hz> <ms>` | 采样率 1000–500000 Hz，时长必填，取值 1–1000000 ms。以 `DATA ADCx` 上报样本，结束时发送 `DATA_END ADCx` |
+| `ADC SAMPLE <ADCx> <rate_Hz> <ms> BUFFER` | 支持 `adc_buffer` 时先在板端缓存，采完再回传，最多 50,000 点。参见第 12.6 节。 |
 | `ADC SAMPLE <ADCx> STOP` | 提前结束该路采样。高速采样时请检查 `EVT ADC_OVERRUN` 以及实际收到的点数 |
 | `ADC TEMP` | 读取片上温度传感器(ADC 通道 4) |
 | `ADC THRESH <ADCx> <low_mV> <high_mV> <ON\|OFF>` | 阈值事件。采样值跨出 [low,high] 时上报;`0 0` 表示仅用单侧 |
@@ -388,32 +392,17 @@ EVT SEQ_DONE boot_seq
 
 ## 7. 快速上手示例
 
-一段完整会话(交互终端):
+使用工具版 v1.0.0 读取单点电压，并在 PWM1 输出三次 1 Hz、25% 占空比脉冲。`>` 后为发送的命令，读数随接线变化。
 
-```
+```text
 > PING
-OK PING PONG
-> INFO
-OK INFO
- board=IO-Dock
- mcu=RP2040
- fw=0.1.0
- uid=1234ABCD
- clk=125000000
- io=6 pwm=4 uart=2 i2c=1 spi=1 adc=3
-END
-> IO WRITE IO1 LOW          # IO1 的 LED 低电平点亮
-OK IO WRITE IO1
-> PWM CFG PWM1 1000 50
-OK PWM CFG PWM1 1000Hz 50%
-> PWM START PWM1
-OK PWM START PWM1
-> UART TX USART1 TXT:Hello
-OK UART TX USART1 5
-> I2C READ 0x3C 0x00 4
-OK I2C READ HEX:01234567
+OK PING PONG 1.0.0
 > ADC READ ADC0
 OK ADC READ ADC0 2048 1650mV
+> GEN START 1 1000000 250000 3 0
+OK GEN START
+> GEN STAT 1
+OK GEN STAT mask=1 ch=1 period=1000000 width=250000 count=3 sent=0 level=1 invert=0 late=8 missed=0
 ```
 
 ## 8. 上位机使用建议
@@ -421,46 +410,37 @@ OK ADC READ ADC0 2048 1650mV
 **Python + pyserial 最小示例:**
 
 ```python
-import serial, time
+import serial
 
-s = serial.Serial("COM3", 115200, timeout=1)   # Linux: "/dev/ttyACM0"
-
-def cmd(c: str) -> str:
-    s.reset_input_buffer()
-    s.write((c + "\n").encode())
-    time.sleep(0.05)
-    return s.read_all().decode()
-
-print(cmd("PING"))
-print(cmd("IO WRITE IO1 LOW"))
-print(cmd("ADC READ ADC0"))
+with serial.Serial('COM3', 115200, timeout=1, write_timeout=1) as port:
+    for command in ('PING', 'ADC READ ADC0'):
+        port.write((command + '\n').encode('ascii'))
+        while True:
+            line = port.readline()
+            if not line.endswith(b'\n'):
+                raise TimeoutError(command)
+            print(line.decode().strip())
+            if line.startswith((b'OK ', b'ERR ')):
+                break
 ```
 
-要点:
-
-- 命令写入后等待 `\n` 结尾的响应行;读取用 `read_until(b"\n")` 而非固定长度;
-- 事件与数据流与命令响应共享同一通道,上位机按行前缀(`OK`/`ERR`/`EVT`/`DATA`/`DATA_END`)分派;
-- 上位机库(规划中):`iodock` Python 包,封装本协议为对象式 API(`dock.io.write("IO1", False)`),并提供 CLI 工具与终端监视器。
+以上示例以单行响应为例。`INFO` 等多行命令需继续读到 `END`。上位机应按前缀分别处理响应、事件、数据和结束标记。可参考 [Python SDK](../sdk/python/README.md) 和 [C++ SDK](../sdk/cpp/README.md)。
 
 ## 9. 性能与设计边界
 
-- **USB CDC 吞吐**:稳定约 100~900 KB/s。ADC 连续采样、UART 透传等高流量场景需注意固件侧环形缓冲水位,超限上报 `E_OVERRUN` 而非静默丢弃;
-- **实时性**:GPIO 事件、PWM 渐变、SEQ 时序由中断/定时器/辅助核保证;文本命令解析在轮询循环完成,不应阻塞硬件数据路径;
-- **行缓冲**:单行 512B,单次 SPI/I2C/UART 传输受此限制,大块数据分段;
-- **掉电保持**:序列与配置存于 RAM,复位后清空;如需持久化,后续增加 flash 存储命令(`CFG SAVE` / `CFG LOAD`)。
+- 文本请求含换行最多 512 字节。大块传输可拆分请求或按第 11 节切换二进制模式。
+- ADC 连续采样和 UART 透传需及时读取。采样后核对接收点数以及 `ADC_OVERRUN`、`TX_OVERRUN` 事件。
+- `SAVE` 写入板卡配置，`LOAD` 恢复配置，`CFG CLEAR` 清除保存的配置。MicroPython 的 `PY SAVE` 和 `PY CLEAR` 单独管理脚本。
 
-## 10. 后续扩展(Backlog)
+## 10. 兼容性
 
-1. `CFG SAVE/LOAD`:配置与序列持久化到片外 flash;
-2. PIO 自定义协议注入(`PIN REASSIGN` + PIO 程序下载);
-3. 双缓冲流控与流暂停(`STREAM PAUSE/RESUME`);
-4. 上位机 `iodock` Python 库与 CLI(提供文本与二进制两套后端)。
+发送工具版扩展命令前检查 `INFO` 中相应能力。对旧固件支持的单路低频方波可使用 `PWM TICK`。二进制缓存采集从工具版 v1.0.0 开始提供，早期仅支持文本缓存的版本可使用 `ADC SAMPLE … BUFFER`。
 
 ---
 
 ## 11. 二进制协议(高速模式)
 
-> 与文本协议**共享同一功能集**,但以紧凑的二进制帧传输。面向:自动化测试、大数据量传输(ADC 连续采样、UART 透传、大块 SPI/I2C),以及需要低延迟多步执行的复杂任务。
+> 二进制帧适用于 USB 串口上的自动化和大块传输。`GEN`、`DAP`、`PY`、`LA`、`SCOPE`、`BENCH` 与 `I2C RECOVER` 使用文本命令。
 
 ### 11.1 与文本模式的关系
 
@@ -474,7 +454,7 @@ print(cmd("ADC READ ADC0"))
 
 **模式切换**:上电默认**文本模式**。发送文本命令 `BIN ENTER` 进入二进制模式——固件先回 `OK BIN`(文本),随后切换到二进制帧。在二进制模式下用系统命令 `MODE_EXIT`(0x0F)返回文本模式(先回二进制 RESP 再切换)。复位(RESET / 文本 `RESET`)回到文本模式。
 
-> 模式**不自动混用**:避免解析歧义。二进制模式下若主机收到无法识别的帧,应发送 `RESET` 或重新插拔;固件在空闲超时后(默认 30s,可配置)自动回到文本模式,避免"卡死在二进制模式"。
+> `BIN ENTER` 前请停止独立脉冲和运行中的脚本。结束时发送 `MODE_EXIT` 并读完确认帧。重新打开串口时，若板卡仍处于二进制模式，可先发二进制 `PING` 确认再退出。
 
 ### 11.2 帧格式
 
@@ -484,14 +464,14 @@ print(cmd("ADC READ ADC0"))
  0     1     SOF  = 0xCB,固定帧起始标记
  1     1     TYPE 帧类型(见 11.3)
  2     1     OP   操作码(命令编号;流/事件中为流标识)
- 3     1     FLAGS bit0=1 表示后续还有帧(分片);其余保留=0
+ 3     1     FLAGS 固定为 0，工具版 v1.0.0 收到非零标志会返回 E_PARAM
  4-5   2     LEN  载荷长度,u16 小端(最大 65535;默认上限 4096)
  6-7   2     SEQ  请求序号,u16 小端;响应原样回显;事件/流=0
  8..    LEN   PAYLOAD(载荷,小端编码)
  ..+LEN  2   CRC16-CCITT(0x1021,初值 0xFFFF),对偏移 0~(7+LEN) 全部字节计算,小端存放
 ```
 
-- 默认最大载荷 4096 字节(可配置);超长传输用分片(FLAGS.bit0)或拆成多次请求。
+- 最大载荷为 4,096 字节。超长传输请拆成多次请求。
 - **重同步**:USB 传输可靠、帧为长度定界,无需转义。若主机丢步,扫描 `0xCB` 后再按 LEN + CRC 校验,不合法则跳过一字节继续找。
 
 ### 11.3 帧类型(TYPE)
@@ -535,7 +515,7 @@ print(cmd("ADC READ ADC0"))
 | 0x04 | LED | `[on:u8]` | `[]` |
 | 0x0F | MODE_EXIT | - | `[]`(随后切回文本模式) |
 
-INFO 响应载荷:一系列 `[tag_len:u8][tag][val_len:u8][val]`,以 `tag_len=0` 结束。
+INFO 响应载荷为一系列 `[tag_len:u8][tag][val_len:u8][val]`，以 `tag_len=0` 结束。工具版 v1.0.0 增加 `adc_buffer`，取值为十进制字符串 `50000`，表示 `0x67` 的单次缓存点数上限。
 
 #### IO(0x10~0x1F)
 
@@ -610,9 +590,10 @@ UART 透传事件:`TYPE=EVT, OP=0x34, [ch][len:u16][data]`;溢出:`TYPE=EVT, OP=
 | 0x60 | ADC_READ | `[ch]` | `[ch][raw:u16][mv:u16]` |
 | 0x61 | ADC_READALL | - | `[raw0][mv0] [raw1][mv1] [raw2][mv2]`(各 u16) |
 | 0x62 | ADC_SAMPLE_START | `[ch][rate:u32][ms:u32]` | `[]`,随后 DATA 流 |
-| 0x63 | ADC_SAMPLE_STOP | `[ch]` | 先 DATA 余量,再 DATA_END |
+| 0x63 | ADC_SAMPLE_STOP | `[ch]` | `[]`，停止该通道的流式或缓存采集，随后接收结束标记 |
 | 0x64 | ADC_TEMP | - | `[m°C:i32]`(如 27300 = 27.3°C) |
 | 0x65 | ADC_THRESH | `[ch][low_mv:u16][high_mv:u16][on:u8]` | `[]` |
+| 0x67 | ADC_BUFFER_START | `[ch][rate:u32][ms:u32]` | `[]`，工具版 v1.0.0 先缓存再回传，数据帧和结束帧仍用 `0x62` |
 
 ADC 数据流:`TYPE=DATA, OP=0x62, [count:u16][raw...:u16×count]`;结束:`TYPE=DATA_END, OP=0x62, [total:u32]`。阈值事件:`TYPE=EVT, OP=0x65, [ch][dir:u8](0=BELOW,1=ABOVE)[mv:u16]`。
 
@@ -630,62 +611,68 @@ ADC 数据流:`TYPE=DATA, OP=0x62, [count:u16][raw...:u16×count]`;结束:`TYPE=
 
 序列脚本复用 6.8 节的 mini 语言(UTF-8 字节),同一定义跨模式通用。序列由**辅助核**执行,主机无需等待序列结束即可发下一条命令——"一条命令执行复杂任务"。完成事件:`TYPE=EVT, OP=0x77, [name_len:u8][name]`。
 
-#### 高级:BATCH(0x05,可选)
-
-在一个帧内打包多条子命令,减少往返延迟:
-
-```
-载荷:[n:u8] ( [op:u8][len:u16][payload] ) × n
-响应:逐条 RESP(共用 SEQ);任一步出错即终止并回 ERR
-```
-
-典型用途:批量写多路 IO、一次配置多个 PWM、启动+赋值组合。
-
 ### 11.7 高速流与吞吐边界
 
-工具版的 ADC 软件环形缓冲区有 8,192 个位置。二进制流每帧最多传输 128 个 16 位样本，客户端应持续读取，核对 `DATA_END` 中的实收数和 `EVT ADC_OVERRUN` 给出的缺失下界。文本模式下，网页也会核对采样计划和实际收到的点数。
+`0x62` 边采边传，使用 8,192 点环形缓冲。`0x67` 先缓存再回传，两种请求均使用 9 字节载荷。`ch` 取 0–2，`rate` 为 1,000–500,000 Hz，`ms` 为毫秒。缓存模式下 `floor(rate × ms / 1000)` 超过 `adc_buffer` 会返回 `E_RANGE`。
 
-在 4 MiB RP2040 上加载工具版外设 SRAM 测试程序，通过 Windows USB 串口实测二进制回传。100 kSPS 连续 5 秒收齐 500,000 点，250 kSPS 持续 200 ms 收齐 50,000 点，500 kSPS 持续 10 ms 和 25 ms 均收齐预期点数。500 kSPS 在 50、100 和 200 ms 窗口出现丢样。实际吞吐受主机、传输方式和并发任务影响。网页的「高速短采」预设为 500 kSPS、10 ms，共 5,000 点。
+以 ADC0、500 kSPS、100 ms 为例，发送 `OP=0x67` 和载荷 `00 20 A1 07 00 64 00 00 00`。收到同 OP 和 SEQ 的成功响应后，按以下顺序读取。
+
+1. 接收 `TYPE=0x05, OP=0x62` 帧。每帧最多 128 点，载荷前两个字节表示本帧点数，之后为小端 `u16` 样本。
+2. 记录 `TYPE=0x04` 事件，`0x66` 报告通道和至少丢失的点数，`0x07` 报告发送队列丢弃次数。
+3. 收到 `TYPE=0x06, OP=0x62` 后，核对结束帧中的发送点数、累计接收点数和计划点数。三者应为 50,000，且无溢出。
+
+4 MiB 实板通过 Windows USB 串口以 100 kSPS 实时采集 5 秒，收齐 500,000 点。500 kSPS 的实时流在 50、100、200 ms 窗口出现过丢样。使用 `0x67` 在 500 kSPS、100 ms 下连续三次均收齐 50,000 点。网页对应「高速 50,000 点」与「板端缓存后回传」。
 
 ### 11.8 上位机封装示例(Python)
 
+将 `COM3` 换为板卡实际串口。在文本模式、无其他活动流时运行，读取 ADC0 后切回文本模式。
+
 ```python
-import serial, struct
+import binascii
+import struct
+import time
+import serial
 
-SOF, CMD, RESP = 0xCB, 0x01, 0x02
-INIT = 0xFFFF
 
-def crc16(data):
-    c = INIT
-    for b in data:
-        c ^= b << 8
-        for _ in range(8):
-            c = ((c << 1) ^ 0x1021) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
-    return c
+def request(port, op, seq, payload=b''):
+    header = struct.pack('<BBBBHH', 0xCB, 1, op, 0, len(payload), seq)
+    body = header + payload
+    port.write(body + struct.pack('<H', binascii.crc_hqx(body, 0xFFFF)))
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline:
+        header = port.read(8)
+        if len(header) != 8:
+            raise TimeoutError('帧头超时')
+        sof, kind, cmd, flags, size, number = struct.unpack('<BBBBHH', header)
+        if sof != 0xCB or flags or size > 4096:
+            raise ValueError('帧头无效')
+        tail = port.read(size + 2)
+        if len(tail) != size + 2:
+            raise TimeoutError('载荷超时')
+        data = tail[:-2]
+        if binascii.crc_hqx(header + data, 0xFFFF) != int.from_bytes(tail[-2:], 'little'):
+            raise ValueError('CRC 错误')
+        if kind in (4, 5, 6):
+            continue  # 示例仅处理单次请求，流式应用应分派这些帧
+        if (cmd, number) != (op, seq) or kind not in (2, 3):
+            raise ValueError('响应与请求不匹配')
+        if kind == 3:
+            raise RuntimeError(data.hex())
+        return data
+    raise TimeoutError('等待响应超时')
 
-class Dock:
-    def __init__(self, port):
-        self.s = serial.Serial(port, 115200, timeout=0.2)
-        self.seq = 0
-        self.s.write(b"BIN ENTER\n")                 # 切二进制模式
-        assert self.s.readline().startswith(b"OK BIN")
-    def _frame(self, op, payload=b""):
-        self.seq = (self.seq + 1) & 0xFFFF
-        body = bytes([SOF, CMD, op, 0]) + struct.pack("<HH", len(payload), self.seq) + payload
-        return body + struct.pack("<H", crc16(body))
-    def _read(self):
-        self.s.read(1)                               # SOF(简化:跳过校验)
-        t, op, fl, ln, sq = struct.unpack("<BBBBH", self.s.read(6))
-        data = self.s.read(ln); self.s.read(2)       # 载荷 + CRC
-        return t, op, data
-    def adc_read(self, ch):
-        self.s.write(self._frame(0x60, bytes([ch])))
-        return struct.unpack("<BHH", self._read()[2])[1:]
-    def exit_bin(self):
-        self.s.write(self._frame(0x0F)); self._read()
+
+with serial.Serial('COM3', 115200, timeout=1, write_timeout=1) as port:
+    port.write(b'BIN ENTER\n')
+    if port.readline().strip() != b'OK BIN':
+        raise RuntimeError('请先切回文本模式并停止其他任务')
+    try:
+        data = request(port, 0x60, 1, bytes([0]))
+        channel, raw, mv = struct.unpack('<BHH', data)
+        print(f'ADC{channel} {raw} {mv} mV')
+    finally:
+        request(port, 0x0F, 2)
 ```
-
-(以上为概念示例;正式上位机库规划为 `iodock` 包,同时提供文本与二进制两套后端。)
 
 ## IO1 WLED 灯带（固件 0.2.1）
 
@@ -709,20 +696,23 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 
 ### 12.1 连接与能力发现
 
-工具版 v0.4.0-beta.1 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
+工具版 v1.0.0 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
 
 ```text
  flash_mib=4 dap=2 la=6 la_max=65536 py=16384 py_store=1
- fw_kib=440 reserved_kib=48
+ fw_kib=468 reserved_kib=48
  bench=1 scope=4096 la_pre=16384 py_bus=1 adc_buffer=50000
+ gen=4 dap_test=1 i2c_recover=1
  net=NCM ip=192.168.77.1 dns=iodock.usb mdns=iodock.local
 ```
 
 `flash_mib` 为实测外部 Flash 容量。`py` 表示脚本最大字节数，`py_store=1` 表示可持久化。识别到 4、8、16 MiB 时，配置与脚本各使用独立双槽。存储布局无法确认时，脚本可在 RAM 中执行，写入 Flash 返回 `E_DENIED`。连接旧固件时，请按 `INFO` 实际报告的能力启用功能。
 
-工具版 v0.3.0-beta.3 在识别到支持的存储布局时增加两个可选字段。`fw_kib` 是包含网页并按擦除扇区向上取整的固件占用，`reserved_kib` 是脚本与配置共用的预留总量。剩余未分配容量为 `flash_mib × 1024 − fw_kib − reserved_kib` KiB。示例中的 4 MiB 板卡剩余 3,608 KiB。
+工具版 v0.3.0-beta.3 在识别到支持的存储布局时增加两个可选字段。`fw_kib` 是包含网页并按擦除扇区向上取整的固件占用，`reserved_kib` 是脚本与配置共用的预留总量。剩余未分配容量为 `flash_mib × 1024 − fw_kib − reserved_kib` KiB。示例中的 4 MiB 板卡剩余 3,580 KiB。
 
 工具版 v0.4 增加 `bench` 资源快照、`scope` 触发示波器最大点数、`la_pre` 高级数字采集最大点数、`py_bus` 脚本总线和 `adc_buffer` 板端缓存最大点数。缺少相应能力字段时应禁用对应命令。
+
+工具版 v1.0.0 增加 `gen=4`（四路独立脉冲）、`dap_test=1`（单目标 SWD 检测和复位）、`i2c_recover=1`（I²C 总线恢复）。二进制 `INFO` 新增 `adc_buffer` 字段，对应 `0x67`。
 
 工具版使用 DMA 将 ADC 连续采样结果写入 8,192 点环形缓冲。达到传输上限时，`EVT ADC_OVERRUN`（二进制 `0x66`）报告至少丢失的点数。主机应同时核对实际接收点数与溢出事件。
 
@@ -773,7 +763,7 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 | 板载 API | 用法 |
 | --- | --- |
 | `iodock.IO` | `IO(1, IO.OUT)` 可调用 `high()`、`low()`、`write(0)`、`toggle()` 和 `read()`。输入示例为 `IO(2, IO.IN, IO.PULL_UP)`。通道 1–6。 |
-| `iodock.PWM` | `PWM(1).start(1000, 25)` 输出 1 kHz、25% 占空比。`start(1, 50)` 输出 1 Hz 方波，1–7 Hz 固定 50%，全板共享一路低频 TICK。`stop()` 停止输出。 |
+| `iodock.PWM` | `p = PWM(1)` 选择 PWM1。`p.start(1000, 25)` 输出 1 kHz 硬件 PWM。工具版 v1.0.0 的 `p.start(1, 25)` 与 `p.pulse(1000000, 250000)` 均输出 1 Hz、25% 独立脉冲。`p.tick(1)` 兼容单路 50% TICK，`p.stop()` 停止输出。 |
 | `iodock.ADC` | 通道 0–2，`read()` 返回 12 位原始值，`voltage()` 返回按 3.3 V 参考换算的电压。 |
 | `iodock.UART` | `UART(channel=1, baudrate=115200)` 选择 USART1 或 USART2，固定 8N1。`write(str_or_bytes)` 返回发送字节数，`read(n=128)` 非阻塞读取，`flush_rx()` 清空接收。 |
 | `iodock.I2C` | `I2C(khz=400)` 可选 100、400 或 1000。`scan()` 返回地址列表，`read(addr, n=1, reg=None)`、`write(addr, data, reg=None)` 支持 0x08–0x77 地址和可选单字节寄存器。 |
@@ -781,13 +771,17 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 | `iodock.temperature()` | 返回 RP2040 片上温度，单位为 °C。 |
 | `time` | 提供 `sleep()`、`sleep_ms()`、`ticks_ms()`。 |
 
+`start(freq, duty)` 在 0.01 Hz 至低于 8 Hz 时使用独立脉冲。`pulse(period_us, width_us)` 直接指定周期和有效脉宽，范围见第 12.7 节。脚本运行期间断开控制连接，输出继续。脚本正常结束、出错或被停止时，独立脉冲自动释放。
+
 脚本单次总线传输上限 128 字节，读取和交换返回 `bytes`。脚本运行时，主机对 UART 的配置与收发及 I²C、SPI 命令会收到 `E_BUSY`。UART 透传和自主时序占用的通道也会拒绝脚本访问。
 
 ### 12.4 CMSIS-DAP v2 与资源占用
 
 调试器通过 USB Bulk 接口 4 交换 CMSIS-DAP v2 数据，包长上限 64 字节，同时处理一个请求。使用 SWD 模式，目标板独立供电，双方地线相连。IO4 为可选开漏 nRESET，IO5 为 SWCLK，IO6 为 SWDIO，信号电平为 3.3 V。
 
-- `DAP STAT` 返回 `state=IDLE`、`SWD` 或 `BUSY`，以及累计处理的请求数 `packets` 和引脚映射。
+- `DAP STAT` 返回 `state=IDLE`、`SWD` 或 `BUSY`，以及累计处理的请求数 `packets` 和引脚映射。`transfer` 给出会话中最近一次传输状态，0 表示暂无结果，1 成功，2 等待，4 故障，7 无应答。
+- `DAP TEST` 在 IDE 释放探针后，以 100、50、10 kHz 依次尝试读取单目标 SWD DPIDR。响应中的 `valid=1` 表示 ID 有效，`id` 为 DPIDR，`hz` 和 `ack` 为最后一次尝试的时钟和应答。收到 `OK DAP TEST valid=0 id=0x00000000 hz=10000 ack=7` 时请检查目标供电、共地和接线。
+- `DAP RESET` 通过 IO4 向目标 nRESET 输出复位脉冲。检测和复位结束后自动释放调试引脚。IDE 持有探针时两条命令均返回 `E_BUSY`。
 - `DAP OFF` 用于调试软件异常退出后释放引脚。正常调试结束时，调试器通过 `DAP_Disconnect` 释放资源。
 - SWD、逻辑采集、MicroPython 和动作序列互斥。发生冲突时命令返回 `E_BUSY`。Flash 写入前还需停止连续 ADC 采样与自主时序并释放灯带。
 
@@ -800,6 +794,7 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 | `uptime`、`owner`、`seq` | 启动秒数、当前工具 `IDLE` / `LA` / `SWD` / `PY`、动作序列运行标志 |
 | `inputs`、`levels`、`events`、`pulses`、`leds` | IO1–6 输入方向、高电平、边沿事件、活动脉冲掩码，以及灯带灯数 |
 | `pwm`、`timing`、`hz` | 运行及自主时序占用掩码、四路逗号分隔频率。低频 TICK 给出输出频率 |
+| `gen` | 独立脉冲活动掩码，低四位对应 PWM1–4。使用 `GEN STAT` 查询各路的实际周期、脉宽和计数 |
 | `uart`、`rx`、`stream`、`nmea` | 两路波特率、待收字节数、透传掩码、时序使用的串口号，0 表示空闲 |
 | `i2c`、`spi`、`adc`、`scope` | I²C 速率（kHz）、SPI 设定速率（Hz）、ADC 通道（空闲为 −1）、示波器活动标志 |
 
@@ -815,6 +810,31 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 
 例如 `SCOPE START 0 500000 4096 FALL 1650 75 10000` 在 ADC0 下降越过 1.65 V 时触发，触发点为 3,072。电压换算为 `raw × 3.3 / 4095`。示波器与连续采样共用 ADC 和 8,192 点环形缓冲，下次采集将覆盖原始数据。
 
-`ADC SAMPLE ADC0 500000 100 BUFFER` 采集 50,000 点。板端将前段压成每两点 3 字节，末段保留在 DMA 环形缓冲。缓存模式和逻辑分析仪、MicroPython 运行共用内存，启动会使上一次板端逻辑采集失效。主机应检查 `EVT ADC_OVERRUN` 和实际点数。常规 `ADC SAMPLE` 与二进制流式传输仍按边采边发处理。
+`ADC SAMPLE ADC0 500000 100 BUFFER` 采集 50,000 点。板端将前段压成每两点 3 字节，末段保留在 DMA 环形缓冲。缓存模式和逻辑分析仪、MicroPython 运行共用内存，启动会使上一次板端逻辑采集失效。主机应检查 `EVT ADC_OVERRUN` 和实际点数。常规 `ADC SAMPLE` 与二进制 `0x62` 边采边发。二进制缓存请求 `0x67` 的回传格式和校验步骤见第 11.7 节。
 
 ADC 采样率受分频精度限制。接近满速时在约 494,845 Hz 与 500,000 Hz 之间选择最近档。文本采样命令在取整后的速率与请求值不同时附带 `rate`，示波器以 `SCOPE STAT` 的 `rate` 为准。模拟 CSV 使用 `time_s,ADC0_raw,voltage_v,trigger` 表头，通道号随实测通道变化，触发点标 1，其余为 0。频谱按整段数据去直流、加 Hann 窗并补零至 2 的整数次幂后计算。
+
+### 12.7 四路独立脉冲与扫频
+
+工具版 v1.0.0 在 PWM1–4 引脚上提供独立脉冲。先用 `INFO` 确认 `gen=4`。`PWM CFG` 配置原有硬件 PWM，`PWM TICK` 用于单路方波与周期回调。需要四路同时输出 1 Hz 或指定脉宽时使用 `GEN START`。
+
+| 文本命令 | 说明 |
+| --- | --- |
+| `GEN START <mask> <period_us> <width_us> <count> <delay_us> [invert_mask] [last_period_us]` | 同一请求选中的各路同步启动。分开发送请求可以为其他空闲通道设置独立周期和脉宽。 |
+| `GEN STAT [ch]` | 查询 PWM1–4 中的一路，默认 1。返回当前活动掩码及本路状态，停止后可读取最后一组统计。 |
+| `GEN STOP [mask]` | 停止选中通道并拉低输出。省略掩码时停止全部独立脉冲。 |
+
+- `mask` 为十进制 1–15，位值 1、2、4、8 对应 PWM1、PWM2、PWM3、PWM4。`invert_mask` 默认为 0，只能选中 `mask` 包含的通道。反相后 `width_us` 表示低电平宽度。
+- 起止周期均为 1,000–100,000,000 µs，对应 0.01–1,000 Hz。脉宽和其余时间各至少 100 µs。`delay_us` 取 0–100,000,000，表示启动时增加的延迟。
+- `count` 取 0–1,000,000，0 为连续。省略末周期时频率固定。指定不同末周期时，次数至少为 2，周期从首值线性过渡到末值，脉宽固定。
+- `GEN STAT` 的 `mask` 表示活动通道，`ch` 是查询通道号。`period`、`width` 单位为 µs，`count`、`sent` 为目标与已发脉冲数，`level`、`invert` 为引脚电平和反相标志。硬件定时器中断调度边沿，`late` 记录最大迟到时间（µs）。错过下一边沿时该路停止并置 `missed=1`。
+
+例如，同时启动四路 1 Hz、25% 占空比脉冲，每路 3 次。在运行期间查看第 1 路统计，或提前停止所有通道。
+
+```text
+GEN START 15 1000000 250000 3 0
+GEN STAT 1
+GEN STOP
+```
+
+PWM2、PWM3 可同时使用独立脉冲。与普通硬件 PWM 混用时，请先释放共享计数器。独立脉冲可与逻辑采集并行。进入二进制模式、运行序列或自主时序、启动脚本、写入配置前，先停止手动脉冲。关闭网页控制会话或释放串口 DTR 时，固件会停止这类脉冲。脚本启动的脉冲由脚本生命周期管理。

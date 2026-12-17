@@ -1,0 +1,115 @@
+:root{--rail:178px}
+html{scroll-padding-block:12px 58px}
+.wrap{padding-bottom:76px}
+header{min-height:76px;margin-bottom:16px}
+#rail .tab{min-height:46px;letter-spacing:.3px;margin:2px 0;font-size:15px}
+#rail .tab svg{width:20px;height:20px}
+.rail-foot{margin-top:auto;padding:24px 12px 0;display:grid;gap:5px;font-size:12px;color:#adc0cf}
+#tabs{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+#tabs:has(.tab:not([hidden])){margin:0 0 15px;border-bottom:1px solid #d5e1e8}
+#tabs .tab{padding:7px 18px 12px;margin-bottom:-1px;font-size:15px}
+#tabs .active{border-bottom:3px solid var(--primary);background:transparent}
+#tabs .tab:hover{color:var(--primary)}
+#settings{order:2}
+#dockBar{position:fixed;inset:auto 0 0 var(--rail);height:42px;background:#fdfefe;border-top:1px solid #c9d9e1;z-index:9;display:flex;justify-content:space-between;padding:0 22px;gap:10px}
+#dockBar button{appearance:none;cursor:pointer;border:none;background:transparent;font:inherit;color:#28556a;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dockBar button:hover,#dockBar [aria-expanded=true]{color:var(--primary);background:var(--primary-soft)}
+#activity:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:9px;background:#7791a3}
+body:has(#status.on) #activity:before{background:#00a384}
+#terminal{flex-shrink:0}
+#tab-term.active{position:fixed;inset:auto 0 42px var(--rail);max-height:calc(100dvh - 45px);background:var(--bg);border-top:1px solid var(--line);padding:12px 20px;box-shadow:0 -8px 30px #11394b16;overflow:auto;z-index:8}
+#tab-term .card{padding:0;border:none;margin:0;background:transparent}
+#tab-term .log{height:min(32vh,320px)!important}
+.project{padding:12px 16px;margin-bottom:16px}
+.project .row{margin:0;gap:9px}
+.project h2,#serialPanel h3{font-size:16px;margin:0 8px 0 0}
+.project :is(input,select){min-width:0;max-width:100%;font-size:13px;padding:7px 9px}
+#projectName,#projectList{flex:1 1 130px;width:155px}
+.project details{margin-top:9px;font-size:13px;color:var(--muted)}
+.project .note{margin:10px 0}
+#projectStatus:not(:empty){display:block;margin-top:6px;color:var(--primary);font-size:13px}
+.fold{margin:14px 0;background:white;border:1px solid var(--line);border-radius:var(--radius)}
+summary{cursor:pointer}
+.fold>summary{padding:15px 18px;font-size:14px;color:#184355;font-weight:600}
+.fold[open]>summary{border-bottom:1px solid var(--line)}
+.fold>.card{border:0;box-shadow:none}
+#tab-adc[open]{padding:0 14px 14px}
+#tab-adc[open]>summary{margin:0 -14px 14px}
+#tab-adc .section-title{font-size:15px}
+#tab-adc .grid{margin:0}
+#tab-timing :is(pre,p){white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+#tab-timing label,#pulsePanel label,.review label,#serialPanel label{font-size:13px;color:var(--muted)}
+#tab-timing .row,#pulsePanel .row{gap:12px;margin:10px 0 18px}
+#tab-timing details,#tab-dap h3{margin-top:12px}
+#tab-dap .tool-title h3{margin-top:0}
+#genReadings,#checkRows,.serial-rows{display:grid;max-height:290px;overflow:auto;font:13px/1.7 Consolas,'Microsoft YaHei',monospace;overflow-wrap:anywhere}
+:is(#genReadings,#checkRows,.serial-rows)>div{padding:6px;border-top:1px solid var(--line)}
+#tab-uart #serialPanel{margin-bottom:14px;padding:12px 16px}
+#serialPanel .row{margin:0 0 6px}
+#serialPanel select,#serialPanel input,.review input[type=number]{max-width:100%;padding:6px 8px;font-size:13px}
+#serialPanel input,.review input[type=number]{width:98px}
+#serialPlot{display:block;width:100%;height:150px;border-radius:9px;background:#132d3a;margin:10px 0}
+#serialHint{margin-top:4px}
+#serialRows{max-height:154px}
+.review{border-top:1px solid var(--line);margin:14px 0 8px;padding-top:2px}
+.review .row{gap:8px 12px}
+.review .results:has(output:empty){display:none}
+.review details,.review output,#i2cDiag,#genStatus,#checkPlan{font-size:13px;overflow-wrap:anywhere;line-height:1.65}
+.review details{color:var(--muted)}
+.review output{color:var(--primary);font-weight:600}
+[data-error]{color:#b5402c!important}
+#tab-check .result,#tab-dap .result,#tab-timing .result{display:block;overflow-wrap:anywhere;margin-block:14px}
+#checkConfig .acquire,#aliases{margin-top:10px}
+#tab-check .row{margin:18px 0}
+#tab-i2c .section-title{margin-bottom:0}
+#tab-i2c #definitionPanel{padding:12px 16px;font-size:14px}
+#definitionPanel[open] summary{margin-bottom:14px}
+#scopeStats{grid-template-columns:repeat(7,minmax(0,1fr))}
+#scopeStats>div{padding:10px 8px}
+#scopeStats strong{font-size:14px;overflow-wrap:anywhere}
+#tab-pwm .card h3,#ioGrid h3{overflow-wrap:anywhere}
+#tab-dap .grid,#tab-kit .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tab-la .trace-values select{max-width:200px}
+@media(max-width:1190px){
+  #scopeStats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #tab-kit .grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:900px){
+  #dockBar,#tab-term.active{left:0}
+  #settings{order:0}
+  .wrap{padding-bottom:62px}
+  #tab-dap .grid{grid-template-columns:minmax(0,1fr)}
+  #rail{width:205px}
+}
+@media(max-width:700px){
+  .brand{flex:1 1 0}
+  #tabs .tab{padding:8px 8px 10px;font-size:13px}
+  #dockBar{padding-inline:8px}
+  #tab-term.active{padding:10px}
+  #tab-term .ctl{display:flex;flex-wrap:wrap}
+  #termInput{flex-basis:100%!important}
+  #tab-home .project{padding:12px}
+  .project .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .project .row h2{display:none}
+  #projectName{grid-column:span 2;width:100%}
+  #projectList{width:100%}
+  .project .btn{font-size:12px;padding:8px 4px}
+  #projectExport{grid-column:span 2}
+  #scopeStats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .review .row{gap:7px}
+  .review label,#tab-check label{max-width:100%}
+  #tab-adc[open]{padding:0 4px 4px}
+  #tab-adc[open]>summary{margin-inline:-4px}
+  #tab-uart #serialPanel{padding:12px}
+  #serialMode{width:min(100%,180px)}
+  #tab-check .acquire label{flex-basis:45%;min-width:0}
+}
+@media(max-width:440px){
+  #scopeStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #tabs{gap:0}
+  #tabs .tab{padding-inline:7px}
+  .review .row label{flex:1 1 120px}
+  .review .row label:has(input[type=checkbox]){flex-basis:100%}
+  .review input[type=number]{display:block;width:100%}
+  #tab-term .btn{padding-inline:9px}
+}

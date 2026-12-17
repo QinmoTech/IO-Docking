@@ -2,7 +2,35 @@
 (() => {
   const {fields, download, duration, frequency, colors} = dockTools;
   const visible = tab => $('tab-' + tab).classList.contains('active');
-  const go = name => document.querySelector(`#tabs [data-tab="${name}"]`).click();
+  function go(name) {
+    const target = {adc:'scope',meter:'la'}[name] || name;
+    document.querySelector('#tabs [data-tab="' + target + '"]').click();
+    if (name !== target) expand(name);
+  }
+  function expand(name) {
+    const panel = $('tab-' + name);
+    panel.open = true;
+    panel.scrollIntoView({block:'start'});
+  }
+  $('jumpAdc').onclick = () => expand('adc');
+  $('jumpMeter').onclick = () => expand('meter');
+  $('tab-adc').ontoggle = drawChart;
+  $('settings').onclick = () => go('sys');
+  $('activity').onclick = () => { go('home'); $('pinGroups').scrollIntoView({block:'center'}); };
+  const lastTool = {home:'home',measure:'la',pins:'io',comm:'uart',auto:'check',dap:'dap'};
+  for (const btn of document.querySelectorAll('[data-space]')) {
+    btn.onclick = () => go(lastTool[btn.dataset.space]);
+  }
+  function terminal(open) {
+    $('tab-term').classList.toggle('active', open);
+    $('terminal').setAttribute('aria-expanded', open);
+    if (open) {
+      $('termInput').focus();
+      $('termLog').scrollTop = $('termLog').scrollHeight;
+    } else $('terminal').focus();
+  }
+  $('terminal').onclick = () => terminal(!visible('term'));
+  $('closeTerm').onclick = () => terminal(false);
   const icons = {
     home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     scope:'M2 12h5l3-9 4 18 3-9h5', la:'M2 7h4V3h5v4h4V3h6M2 16h8v-4h6v4h5M2 21h19',
@@ -16,30 +44,39 @@
     timing:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2', term:'M3 4h18v16H3zM7 9l3 3-3 3M13 15h4',
     kit:'M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2', sys:'M5 4h14v6H5zM5 14h14v6H5zM8 7h1M8 17h1'
   };
-  for (const el of document.querySelectorAll('#tabs .tab, [data-go]')) {
-    const d = icons[el.dataset.tab || el.dataset.go || 'timing'];
+  for (const el of document.querySelectorAll('#rail .tab, [data-go]')) {
+    const d = icons[({measure:'scope',comm:'uart',pins:'io',auto:'seq'})[el.dataset.space] || el.dataset.space || el.dataset.go];
     el.insertAdjacentHTML('afterbegin', `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`);
     if (el.dataset.go) el.onclick = () => go(el.dataset.go);
   }
   const compact = matchMedia('(max-width: 900px)');
   function menu(open) {
-    $('tabs').classList.toggle('open', open);
-    $('tabs').inert = compact.matches && !open;
+    $('rail').classList.toggle('open', open);
+    $('rail').inert = compact.matches && !open;
     $('scrim').hidden = !open;
     $('menu').setAttribute('aria-expanded', open);
-    if (open) $('tabs').querySelector('.active').focus();
+    if (open) ($('rail').querySelector('.active') || $('rail').querySelector('button')).focus();
   }
   menu(false);
   compact.onchange = () => menu(false);
   $('menu').onclick = () => menu(true);
   $('scrim').onclick = () => menu(false);
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && visible('term')) terminal(false);
     if (e.key === 'Escape' && !$('scrim').hidden) { menu(false); $('menu').focus(); }
   });
   $('tabs').addEventListener('click', e => {
     const btn = e.target.closest('[data-tab]');
     if (!btn) return;
-    $('pageName').textContent = btn.textContent;
+    const group = btn.dataset.group;
+    lastTool[group] = btn.dataset.tab;
+    const active = document.querySelector('[data-space="' + group + '"]');
+    for (const item of document.querySelectorAll('[data-space]')) item.classList.toggle('active', item === active);
+    for (const tool of $('tabs').children) {
+      tool.hidden = tool.dataset.group !== group || ['home','dap','sys'].includes(group);
+      tool.setAttribute('aria-pressed', tool === btn);
+    }
+    $('pageName').textContent = (active || btn).textContent;
     menu(false);
     window.scrollTo(0, 0);
     if (visible('home')) { renderLog(); drawPreview(); }
@@ -96,7 +133,7 @@
 
   const channels = [0,1,2], samples = [];
   let board = null, timer, polling = false, epoch = 0;
-  const active = () => board?.bench === '1' && visible('home') && !document.hidden;
+  const active = () => board?.bench === '1' && !document.hidden;
   $('liveValues').innerHTML = channels.map(i => `<div style="color:${colors[i]}">ADC${i} <strong>—</strong></div>`).join('');
   function drawPreview() {
     const {ctx,width,height} = chartCanvas($('preview'),114);
@@ -146,8 +183,10 @@
       btn.lastChild.textContent = pins;
     }
     const jobs = {LA:'逻辑采集',SWD:'SWD 调试',PY:'脚本运行'};
-    const labels = [jobs[s?.owner],s?.seq === '1' && '动作序列',s?.scope === '1' && '示波器'];
+    const labels = [jobs[s?.owner],s?.seq === '1' && '动作序列',s?.scope === '1' && '示波器', +s?.gen > 0 && '脉冲发生器', +s?.timing > 0 && '精准时序', +s?.adc >= 0 && !+s.scope && 'ADC 采样', +s?.leds > 0 && '灯带', +s?.pwm > 0 && 'PWM', +s?.stream > 0 && '串口透传', +s?.events > 0 && 'IO 事件'];
     $('resourceStatus').textContent = s ? labels.filter(Boolean).join(' · ') || '可用' : !board ? '等待连接' : board.bench ? '等待读取' : '需工具版 0.4';
+    $('activity').textContent = s ? labels.filter(Boolean).join(' · ') || '板卡空闲' : $('resourceStatus').textContent;
+    window.dockWork?.snapshot(s);
     const pins = Array.from({length:6}, (_,i) => {
       const bit = 1 << i;
       if (s?.owner === 'LA') return '采集';
@@ -163,11 +202,11 @@
         const pin = document.createElement('span');
         pin.className = 'level' + (s.levels & 1<<i ? ' high' : '');
         pin.textContent = value;
-        pin.title = `IO${i+1} · GP${i+20} · ${s.inputs & 1<<i ? '输入' : '输出'} · ${s.levels & 1<<i ? '高电平' : '低电平'}`;
+        pin.title = `${window.dockProjects?.alias('IO'+(i+1)) || 'IO'+(i+1)} · GP${i+20} · ${s.inputs & 1<<i ? '输入' : '输出'} · ${s.levels & 1<<i ? '高电平' : '低电平'}`;
         return pin;
       }));
     }
-    add('pwm','PWM1–4',s?.hz?.split(',').map((v,i) => (s.pwm & 1<<i) ? frequency(+v) : '关').join(' · '),'GP7–10',s?.pwm > 0);
+    add('pwm','PWM1–4',s?.hz?.split(',').map((v,i) => (s.gen & 1<<i) ? '脉冲' : (s.pwm & 1<<i) ? frequency(+v) : '关').join(' · '),'GP7–10',s?.pwm > 0 || s?.gen > 0);
     for (let i = 0; i < 2; i++) {
       const mode = Number(s?.nmea) === i + 1 ? '时序' : s?.stream & 1<<i ? '透传' : '';
       add('uart',`USART${i+1}`,s && `${s.uart.split(',')[i]} bps · RX ${s.rx.split(',')[i]} B ${mode}`,i ? 'GP4 / 5' : 'GP0 / 1',!!mode);
@@ -191,6 +230,7 @@
       const uptime = +s.uptime;
       $('boardUptime').textContent = [Math.floor(uptime/3600),Math.floor(uptime/60)%60,uptime%60].map(t => String(t).padStart(2,'0')).join(':');
       resources(s);
+      if (!visible('home')) return;
       if (+s.adc >= 0 || s.owner === 'PY' || +s.seq || chart.channel) {
         $('sampleState').textContent = '采样资源占用 · 已暂停预览';
         return;
@@ -208,7 +248,7 @@
       drawPreview();
     } catch (e) {
       if (token === epoch) $('sampleState').textContent = '暂停 · ' + e.message;
-    } finally { polling = false; schedule(650); }
+    } finally { polling = false; schedule(visible('home') ? 650 : 1750); }
   }
   document.addEventListener('visibilitychange', () => schedule(0));
   function connection(ready, device) {
@@ -229,12 +269,12 @@
     schedule(0);
   }
 
-  let digital = null, metrics = [];
+  let digital = null, metrics = [], edges = [];
   for (let i = 1; i <= 6; i++) $('meterRef').add(new Option('IO'+i, i));
   function measureDigital() {
     const names = ['信号','频率','周期','占空比','高电平','低电平','周期抖动','上升延迟','周期数'];
     const {data, rate, trigger, channel, triggerIndex} = digital || {};
-    const edges = Array.from({length:6}, (_,i) => {
+    edges = Array.from({length:6}, (_,i) => {
       const rises = [], falls = [], mask = 1<<i;
       if (!data) return {rises,falls};
       if (!triggerIndex && trigger === 'RISE' && channel === i+1 && data[0] & mask) rises.push(0);
@@ -267,6 +307,7 @@
   }
   function wave(data, source) {
     digital = data;
+    if (!data) { $('meterSource').textContent = '等待采集或导入波形'; measureDigital(); return; }
     const summary = `${source} ${data.data.length.toLocaleString()} 点 · ${frequency(data.rate)} · 分辨率 ${duration(1/data.rate)}`;
     $('meterSource').textContent = summary;
     record('测量', '数字波形 · '+summary);
@@ -278,5 +319,5 @@
   measureDigital();
   resources(null);
   renderLog();
-  window.dockBench = {connection, record, reply, event, wave, go};
+  window.dockBench = {connection, record, reply, event, wave, go, resources, rises:i => edges[i].rises, metric:i => metrics[i]};
 })();

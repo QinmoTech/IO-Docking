@@ -209,5 +209,5 @@ finally:
     save(next);
   };
   listScripts();
-  window.dockUtilities = {frame,filter,connection:ready => { if (!ready) cancelAll(); }};
+  window.dockUtilities = {frame,filter,checksum,fromHex,spaced,order,connection:ready => { if (!ready) cancelAll(); }};
 })();

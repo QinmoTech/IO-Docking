@@ -51,7 +51,7 @@
     return supports(tool) ? '' : `固件 ${board.fw} 需升级到工具版 0.3.0 或更高版本`;
   }
   function triggerControls() {
-    const advanced = supports('la_pre');
+    const advanced = !board || supports('la_pre');
     for (const opt of $('laTrigger').options) {
       if (['SHORT_H','SHORT_L','MATCH'].includes(opt.value)) opt.disabled = !advanced;
     }
@@ -82,7 +82,7 @@
     $('meterRange').disabled = $('meterOpen').disabled = busy === 'la';
     $('meterStop').disabled = busy !== 'la';
     $('pyLoadLocal').disabled = busy === 'py';
-    $('laImport').disabled = $('laPreset').disabled = $('laProtocol').disabled = busy === 'la';
+    $('laFitPeriods').disabled = $('laImport').disabled = $('laPreset').disabled = $('laProtocol').disabled = busy === 'la';
     $('decodeFields').inert = busy === 'la';
     $('laStop').disabled = !supports('la') || busy !== 'la';
     for (const id of ['laRate','laDepth','laTrigger','laPin','laTimeout']) {
@@ -261,9 +261,9 @@
     if (['uart','modbus','nec'].includes(name)) field('inverted','极性', [[0,'正常'],[1,'反相']], 0);
     if (name) applyPreset();
     else presetLinked = false;
-    decode();
+    decode(true);
   }
-  function decode() {
+  function decode(syncChannel = false) {
     const o = options();
     frames = [];
     selected = null;
@@ -276,7 +276,7 @@
     $('decodeSearch').value = '';
     setStatus('decodeHint', '');
     if (o.protocol) {
-      $('laMeasure').value = o.pin || o.scl || o.sck;
+      if (syncChannel) $('laMeasure').value = o.pin || o.scl || o.sck;
       measure();
       try {
         if ('baud' in o && (!Number.isInteger(o.baud) || o.baud <= 0 || o.baud > 6000000)) throw Error('波特率范围为 1–6,000,000');
@@ -285,6 +285,11 @@
         else if (!frames.length) setStatus('decodeHint', '未找到完整信号，请检查接线、通道和采样窗口。' + presets[o.protocol][4], true);
         else text('decodeHint', '点击下方结果定位波形，修改解码参数可重新分析本次采集。');
       } catch (error) { setStatus('decodeHint', error.message, true); }
+    }
+    window.dockReview?.update('digital');
+    if (o.protocol === 'pwm' && window.dockReview?.checking(o.pin)) {
+      const errors = dockReview.periodErrors();
+      for (const frame of frames) if (errors.has(frame.start)) frame.error = '周期超差';
     }
     $('decodePanel').hidden = !frames.length;
     filterResults();
@@ -369,6 +374,11 @@
     cursors = [];
     cursorText();
     measure();
+    if (!wave) {
+      text('laMetrics','等待波形'); text('laSource',''); text('laWindow','');
+      for (const id of ['zoomIn','zoomOut','zoomFit','laCsv','laVcd','laPan']) $(id).disabled = true;
+      decode(); return;
+    }
     view(wave.data.length, 0);
     decode();
     $('laCsv').disabled = $('laVcd').disabled = false;
@@ -399,7 +409,7 @@
   protocol.onchange = configureProtocol;
   $('decodeFields').onchange = e => {
     if (presetLinked && [...pinNames, 'inverted', 'activeHigh', 'baud'].includes(e.target.name)) applyPreset();
-    decode();
+    decode(pinNames.includes(e.target.name));
   };
   $('laPreset').onclick = applyPreset;
   $('decodeErrors').onchange = $('decodeSearch').oninput = filterResults;
@@ -411,23 +421,8 @@
 
   function measure() {
     if (!capture) return;
-    const {data, rate} = capture;
-    const bit = 1 << $('laMeasure').selectedIndex;
-    const triggered = !capture.triggerIndex && capture.trigger === 'RISE' && capture.channel === Number($('laMeasure').value);
-    let rise = triggered && (data[0] & bit) ? 0 : -1;
-    let fall = -1, total = 0, high = 0, periods = 0;
-    for (let i = 1; i < data.length; i++) {
-      if (!((data[i-1] ^ data[i]) & bit)) continue;
-      if (data[i] & bit) {
-        if (rise >= 0 && fall > rise) {
-          periods++;
-          total += i - rise;
-          high += fall - rise;
-        }
-        rise = i;
-      } else fall = i;
-    }
-    text('laMetrics', periods ? `平均 ${frequency(rate * periods / total)} · 高电平 ${duration(high / periods / rate)} · 占空比 ${(100 * high / total).toFixed(2)}%` : '完整周期不足，请扩大采集窗口');
+    const [,hz,,duty,high,,,,periods] = dockBench.metric($('laMeasure').selectedIndex);
+    text('laMetrics', periods ? `平均 ${frequency(hz)} · 高电平 ${duration(high)} · 占空比 ${duty.toFixed(2)}%` : '完整周期不足，请扩大采集窗口');
   }
   function draw() {
     const canvas = $('traces'), w = canvas.clientWidth, h = canvas.clientHeight;
@@ -455,9 +450,9 @@
     colors.forEach((color, ch) => {
       const y = top + ch * lane;
       ctx.fillStyle = color;
-      const signal = signalNames[ch];
+      const signal = signalNames[ch] || window.dockProjects?.alias('IO'+(ch+1));
       ctx.fillText(`IO${ch+1}`, 14, y + lane/2 - (signal ? 7 : 0));
-      if (signal) ctx.fillText(signal, 14, y + lane/2 + 8);
+      if (signal) ctx.fillText(signal, 9, y + lane/2 + 8, 43);
       ctx.fillStyle = '#254650';
       ctx.fillRect(left, y, width, 1);
       if (!capture) return;
@@ -488,6 +483,7 @@
       ctx.fillText('等待采集', left + width / 2, h/2);
       return;
     }
+    window.dockReview?.drawDigital(ctx,{start,span,left,width,lane,top});
     const trigger = capture.triggerIndex;
     if (capture.trigger && capture.trigger !== 'NOW' && trigger >= start && trigger < start + span) {
       const x = left + (trigger - start) * width / span;
@@ -602,7 +598,7 @@
         await acquire(token, meter);
         if (!repeat || stopCapture) break;
         await wait(160);
-      } while (token === generation && !stopCapture && local('tab-meter') && !document.hidden);
+      } while (token === generation && !stopCapture && local('tab-la') && !document.hidden);
     });
   }
   function estimateBaud() {
@@ -690,8 +686,10 @@
   }
   async function readProbe(token) {
     dap = fields(await command('DAP STAT', token));
-    setStatus('dapStatus', {IDLE:'等待调试器',SWD:'SWD 已连接',BUSY:'资源占用中'}[dap.state] || '状态未知');
-    text('dapPackets', `已处理 ${dap.packets} 个调试请求`);
+    setStatus('dapStatus', {IDLE:'等待调试器',SWD:'IDE 已打开探针',BUSY:'资源占用中'}[dap.state] || '状态未知');
+    window.dockWork?.probe(dap);
+    const transfer = {1:'传输成功',2:'目标等待',4:'目标故障',7:'未应答'}[dap.transfer];
+    text('dapPackets', 'USB 请求 ' + dap.packets + ' 次' + (dap.state === 'SWD' ? ' · 最近一次传输 ' + (transfer || (+dap.transfer ? '异常 '+dap.transfer : '尚无结果')) : ''));
     controls();
   }
   function schedule(delay) {
@@ -700,7 +698,7 @@
     const token = generation;
     pollTimer = setTimeout(async () => {
       if (token !== generation || busy) return;
-      const visible = local('tab-py') || local('tab-dap') || local('tab-la') || local('tab-meter');
+      const visible = local('tab-py') || local('tab-dap') || local('tab-la');
       try {
         if (supports('py') && (visible || !py.state || isScriptRunning() || py.log > 0)) {
           await readScriptStatus(token);
@@ -748,7 +746,7 @@
   $('meterLoop').onclick = () => captureDigital(true, true);
   $('meterOpen').onclick = () => $('laFile').click();
   $('meterStop').onclick = $('laStop').onclick = () => { stopCapture = true; };
-  $('laMeasure').onchange = measure;
+  $('laMeasure').onchange = () => { measure(); decode(); };
   $('zoomFit').onclick = () => view(capture.data.length, 0);
   $('zoomIn').onclick = () => zoom(.5);
   $('zoomOut').onclick = () => zoom(2);
@@ -831,14 +829,19 @@
     await readProbe(token);
   });
   $('tabs').addEventListener('click', () => {
-    if (busy === 'la' && meterRepeating && !local('tab-meter')) stopCapture = true;
+    if (busy === 'la' && meterRepeating && !local('tab-la')) stopCapture = true;
     if (local('tab-la')) draw();
     if (!busy) schedule(0);
   });
+  $('tab-meter').ontoggle = () => {
+    if (!$('tab-meter').open && meterRepeating && busy === 'la') stopCapture = true;
+  };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && busy === 'la' && meterRepeating) stopCapture = true;
   });
   new ResizeObserver(draw).observe($('traces'));
-  window.dockTools = {connection, fields, download, bytesFrom, crc32, duration, frequency, wait, setStatus, colors};
+  window.dockTools = {connection, fields, download, bytesFrom, crc32, duration, frequency, wait, setStatus, colors,
+    showWave, view, draw, decode, options, controls, current:() => capture, busy:() => busy,
+    sample:() => captureDigital(false,false), stop:() => { stopCapture = true; }};
   connection(conn && !connecting, device);
 })();

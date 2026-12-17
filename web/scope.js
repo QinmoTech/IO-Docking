@@ -138,16 +138,24 @@
       }
       const hz = (edges.length - 1)*trace.rate / (edges.at(-1) - edges[0]);
       const peak = spectrum.indexOf(Math.max(...spectrum.subarray(1)), 1);
-      Object.assign(result, {'峰峰值':voltage(pp),'平均值':voltage(mean),'有效值':voltage(rms),'最小值':voltage(lo),'最大值':voltage(hi),
+      Object.assign(result, {'峰峰值':voltage(pp),'平均值':voltage(mean),'有效值':voltage(rms),'交流 RMS':voltage(Math.sqrt(Math.max(0,rms*rms-mean*mean))),'最小值':voltage(lo),'最大值':voltage(hi),
         '频率估算':edges.length >= 2 && pp > .01 ? frequency(hz) : '—',
         '频谱峰值':pp > .01 ? frequency(xValueFFT(peak)) : '—'});
     }
-    const names = ['峰峰值','平均值','有效值','最小值','最大值',fft ? '频谱峰值' : '频率估算'];
+    const names = ['峰峰值','平均值','有效值','交流 RMS','最小值','最大值',fft ? '频谱峰值' : '频率估算'];
     $('scopeStats').innerHTML = names.map(k => `<div>${k}<strong>${result[k] || '—'}</strong></div>`).join('');
   }
   function show(data, label) {
+    if (!data) {
+      trace = spectrum = null; cursors = []; fft = false;
+      $('timeView').setAttribute('aria-pressed',true); $('fftView').setAttribute('aria-pressed',false);
+      $('scopeSource').textContent = '0–3.3 V · 单通道';
+      $('scopeCursors').textContent = $('scopeWindow').textContent = '';
+      stats(); controls(); draw(); window.dockReview?.update('analog'); return;
+    }
     const reset = !trace || trace.rate !== data.rate || trace.raw.length !== data.raw.length || !job;
-    trace = {...data,volts:Float64Array.from(data.raw,rawToVolt)};
+    trace = {...data, label, volts:Float64Array.from(data.raw, v => dockReview.calibrate(rawToVolt(v)))};
+    window.dockReview?.update('analog');
     const source = `${label} · ADC${data.ch} · ${data.rate/1000} kSPS · ${data.raw.length} 点`;
     $('scopeSource').textContent = source;
     dockBench.record('测量',source);
@@ -167,7 +175,7 @@
     let lo = 0, hi = 3.3;
     if (shown && (auto || fft)) {
       const margin = Math.max(.001,(Math.max(...shown)-Math.min(...shown))*.1);
-      lo = fft ? 0 : Math.max(0,Math.min(...shown)-margin);
+      lo = fft ? 0 : Math.min(...shown)-margin;
       hi = Math.max(...shown)+margin;
     }
     const y = value => 16 + h*(hi-value)/(hi-lo);
@@ -192,6 +200,7 @@
       ctx.fillText('等待采集 · 可打开 CSV 或示例信号',52+w/2,height/2,w);
       return;
     }
+    if (!fft) dockReview.drawAnalog(ctx,{start,span,x,y,w,h});
     ctx.strokeStyle = fft ? '#9acdff' : '#59e8c0';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -296,6 +305,12 @@
   $('tabs').addEventListener('click', () => { if (!visible()) stop(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   new ResizeObserver(draw).observe($('scopePlot'));
-  window.dockScope = {connection, controls, show, exportTrace, active:() => !!job};
+  window.dockScope = {connection, controls, show, exportTrace, active:() => !!job, current:() => trace,
+    view:(size,pos) => { toggle(false); view(size,pos); }, draw, sample:() => acquire(false), stop,
+    calibrate() {
+      if (!trace) return;
+      trace.volts = Float64Array.from(trace.raw, v => dockReview.calibrate(rawToVolt(v)));
+      stats(); view(span,start);
+    }};
   stats(); controls();
 })();
