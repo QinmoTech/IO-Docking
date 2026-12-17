@@ -8,7 +8,7 @@
   let owner;
   function pinOwner(i) {
     if (owner === 'SWD' && i >= 3) return ['RESET','SWCLK','SWDIO'][i-3];
-    return {LA:'采集中',PY:'脚本'}[owner];
+    return {LA:'采集中',PY:'脚本',TEST:'脱机测试'}[owner];
   }
   const running = i => !!(currentMask & (1<<i));
   function status(i) {
@@ -54,7 +54,7 @@
     if (!s || !board?.gen || genBusy || pwmBusy) return;
     const mask = +s.gen || 0, changed = mask ^ currentMask;
     currentMask = mask;
-    const query = changed | (visible('pwm') ? mask : 0);
+    const query = changed | (visible('pwm') || (visible('home') && window.dockStudio?.showsPwm()) ? mask : 0);
     if (query) action(read(query));
   }
   async function start(mask,period,width,count,delay,invert,last) {
@@ -184,6 +184,6 @@
     }
     controls();
   }
-  window.dockWork = {connection,probe,start,stop,pinOwner,mask:() => currentMask,running,status,snapshot,controls,busy:() => genBusy || timingBusy};
+  window.dockWork = {connection,probe,start,stop,pinOwner,mask:() => currentMask,period:i => +stats[i]?.period,running,status,snapshot,controls,busy:() => genBusy || timingBusy};
   connection(false);
 })();

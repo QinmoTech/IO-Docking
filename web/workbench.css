@@ -113,3 +113,47 @@ summary{cursor:pointer}
   .review input[type=number]{display:block;width:100%}
   #tab-term .btn{padding-inline:9px}
 }
+
+/* Board files, dashboard and saved test runs */
+#dashboard,#offlinePanel,#runPanel{margin-bottom:16px}
+#dashboard .section-head h2,#offlinePanel h3,#runPanel h3{margin:0}
+#dashboard .section-head h2{color:#264a5c}
+#cardGrid:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin-top:14px}
+#cardGrid article{background:#f4f8fa;border:1px solid #d9e5eb;border-radius:10px;padding:14px;display:grid;gap:8px;align-content:start;min-width:0;overflow-wrap:anywhere}
+#cardGrid article>span:first-child,#fileSpace,#planSummary,#runSummary{color:var(--muted);font-size:13px;font-weight:400}
+#cardGrid strong{font:600 23px/1.3 Consolas,monospace;font-variant-numeric:tabular-nums}
+#cardGrid [data-level]:before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:10px;background:#9aaeb8}
+#cardGrid [data-level="1"]:before{background:#08987f;box-shadow:0 0 0 4px #c5ece6}
+#cardGrid canvas{width:100%;height:45px;margin:0;display:block}
+#cardGrid article>button{justify-self:start;min-width:78px}
+#cardEditor,#library .row{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+#library .row{margin:0 0 12px}
+#library .row:last-of-type{margin-bottom:0}
+#library :is(select,input),#cardEditor :is(select,input),#planName,#runList{min-width:0;max-width:100%}
+#fileName,#fileList,#planName,#runList{flex:1 1 220px}
+#fileSpace{margin-left:10px}
+#fileStatus:not(:empty),#planStatus,#planNotice:not(:empty){display:block;color:#18615c;margin-top:10px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#tab-check>.card{margin-bottom:16px}
+#planSteps{list-style:none;margin:0;padding:0;overflow-wrap:anywhere}
+#planSteps li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+.order-buttons{display:flex;align-items:center;gap:5px}
+.order-buttons .btn.sm{padding:5px 9px;font-size:12px}
+#planProgress,#fileProgress{height:7px;width:100%;accent-color:var(--primary);margin:9px 0 0}
+#runRows{max-height:350px;overflow:auto;margin-top:12px;font:13px/1.6 Consolas,'Microsoft YaHei',monospace;overflow-wrap:anywhere}
+#runRows div{border-top:1px solid var(--line);padding:7px 0}
+#runVerdict{margin-right:auto;overflow-wrap:anywhere}
+#tab-check [data-error],#library [data-error]{color:#ba4328}
+@media(max-width:600px){
+  #library .btn,#cardEditor .btn,#tab-check .btn{font-size:13px;padding:8px 10px}
+  #library select,#fileName,#planName,#runList{flex:1 1 100%;width:100%}
+  #cardEditor :is(select,input){flex:1 1 105px}
+  #fileSpace{display:block;margin:5px 0 0}
+  #cardGrid:not(:empty){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #cardGrid article{padding:10px}
+  #cardGrid strong{font-size:18px}
+  #cardGrid .order-buttons{flex-wrap:wrap}
+  #cardGrid .order-buttons button{font-size:11px;padding:4px 6px}
+  #planSteps li>span:first-child{width:100%}
+  #planSteps .order-buttons{margin-left:auto}
+  #tab-check .row{gap:8px}
+}

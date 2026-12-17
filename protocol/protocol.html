@@ -157,6 +157,14 @@ const CH_UART=['USART1','USART2'];
 const CH_ADC =['ADC0','ADC1','ADC2'];
 const I2C_RATE=[['100','100kHz'],['400','400kHz'],['1000','1MHz']];
 
+function boardCommand(name, args, desc, confirm) {
+  const params = args.map(([label,def,min,max]) => ({label,def:String(def),min,max,type:min==null?'text':'number'}));
+  return {cat:'板载文件与测试',name,desc,params,confirm,v13:true,
+    syn:[name,...params.map(p=>'<'+p.label+'>')].join(' '),
+    build:values=>[name,...params.map((_,i)=>values['p'+i].trim())].join(' ')};
+}
+const fileSlot = ['文件位',1,1,12], fileGen = ['版本',0,0,4294967295];
+const recordId = ['记录号',0,0,4294967295], offset = ['字节偏移',0,0,65279], size = ['字节数',2,1,192];
 const CMDS=[
  // ---------- 系统 ----------
  {cat:'系统',name:'HELP',syn:'HELP',desc:'列出全部命令与用法',multiline:true,params:[],build:()=>'HELP'},
@@ -333,6 +341,28 @@ const CMDS=[
  {cat:'SEQ',name:'SEQ STAT',syn:'SEQ STAT',desc:'查询执行状态',params:[],build:()=>'SEQ STAT'},
  {cat:'SEQ',name:'SEQ DEL',syn:'SEQ DEL <name>',desc:'删除序列',params:[{label:'名称',type:'text',def:'blink'}],build:v=>`SEQ DEL ${v.p0}`},
 
+ boardCommand('FS STAT',[],'列出占用位图、总字节和每个文件上限。最低位对应文件位 1。'),
+ boardCommand('FS INFO',[fileSlot],'查询文件版本、大小、CRC32 与 UTF-8 文件名 HEX。'),
+ boardCommand('FS BEGIN',[fileSlot,fileGen,['长度',2,0,65280],['CRC32','D8932AAC'],['文件名 HEX','612E747874']],'新建时版本填 0，覆盖时填 FS INFO 的 gen。示例 a.txt 内容为 hi。'),
+ boardCommand('FS WRITE',[offset,['HEX','6869']],'从偏移 0 连续写入，每次 1–192 字节。'),
+ boardCommand('FS END',[],'校验长度和 CRC32 后提交文件。','提交文件并替换所选文件位？'),
+ boardCommand('FS ABORT',[],'放弃本次上传。'),
+ boardCommand('FS READ',[fileSlot,fileGen,offset,size],'指定 FS INFO 的 gen，按偏移读取 HEX 数据。'),
+ boardCommand('FS DEL',[fileSlot,fileGen],'指定文件位和版本删除文件。','删除选定的板载文件？'),
+ boardCommand('TEST BEGIN',[['轮数',3,1,1000],['间隔 ms',200,0,60000],['失败即停',1,0,1],['速率 kHz',400,100,1000],['方案名 HEX','74657374']],'建立方案草稿。速率可选 100、400、1000。可在末尾附加工程名 HEX。'),
+ boardCommand('TEST ADD',[['规则','ADC 0 0 3300000 1000000 0']],'追加一步。可填 IO 1 1、I2C 60 0 128 或 ADC 通道 下限µV 上限µV 增益ppm 偏移µV。'),
+ boardCommand('TEST SAVE',[['开机运行',0,0,1]],'保存 1–16 步，轮数乘以步骤数最多 1,000。','覆盖板卡上的脱机测试方案？'),
+ boardCommand('TEST STAT',[],'读取状态、开机运行、完成数、通过数和最近记录号。'),
+ boardCommand('TEST RUN',[],'立即运行板上方案。保持供电可断开控制端。','立即运行板上方案？'),
+ boardCommand('TEST STOP',[],'停止测试并保存已完成的读数。'),
+ boardCommand('TEST AUTO',[['开机运行',0,0,1]],'设置当前方案的开机运行，与 main.py、动作序列互斥。','更改开机运行设置？'),
+ boardCommand('TEST LIST',[],'由新到旧列出最近 32 个记录号。'),
+ boardCommand('TEST INFO',[recordId],'0 读取当前方案，正数读取指定历史记录的方案和结果摘要。'),
+ boardCommand('TEST STEP',[recordId,['步骤',1,1,16]],'返回指定步骤的条件与校准参数。'),
+ boardCommand('TEST READ',[['记录号',1,1,4294967295],offset,size],'每次读数占 2 字节，小端。位 15 为通过，位 14 为读取错误。'),
+ boardCommand('TEST CLEAR',[],'清除当前执行方案及其开机设置。','清除板上方案？'),
+ boardCommand('TEST ERASE',[],'清空全部历史记录。','永久删除所有测试记录？'),
+
  // ---------- 模式 ----------
  {cat:'模式',name:'BIN ENTER',syn:'BIN ENTER',desc:'切换到二进制高速模式(本页为文本模式;进入后需用二进制 MODE_EXIT 或 RESET 返回)',params:[],build:()=>'BIN ENTER',confirm:'切换后将进入二进制模式,本页文本命令不再可用。确定切换吗?'},
 ];
@@ -418,7 +448,8 @@ function controls(){
   for(const button of document.querySelectorAll('.cmd-actions button'))button.disabled=!ready;
   if(ready)CMDS.forEach((c,i)=>{
     const available=toolMajor>=1||(!c.v1 && toolMinor>=(c.name==='DAP STAT'?3:4));
-    if(c.cat==='工具版' && !available){
+    const v13=toolMajor>1 || (toolMajor===1 && toolMinor>=3);
+    if((c.cat==='工具版' && !available) || (c.v13 && !v13)){
       for(const b of $('out_'+i).closest('.cmd').querySelectorAll('button'))b.disabled=true;
     }
   });
@@ -554,7 +585,7 @@ function acceptResponse(line){
   const p=pending;if(!p)return;
   if(/^(OK|ERR) /.test(line)){
     const words=p.line.trim().toUpperCase().split(/\s+/);
-    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|WLED|GEN|BENCH|DAP)$/.test(words[0])?words.slice(0,2).join(' '):words[0];
+    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|WLED|GEN|BENCH|DAP|FS|TEST)$/.test(words[0])?words.slice(0,2).join(' '):words[0];
     const body=line.replace(/^(OK|ERR) /,'');
     if(body!==key&&!body.startsWith(key+' ')&&!line.startsWith('ERR LINE '))return;
     p.started=true;p.lines.push(line);

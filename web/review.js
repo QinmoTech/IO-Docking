@@ -196,6 +196,7 @@
   };
 
   const rows = [];
+  let report;
   function plan() {
     const kind = $('checkKind').value, ch = +$('checkChannel').value;
     if (instruments[kind]) return {...rule(kind),kind};
@@ -221,6 +222,10 @@
     $('checkReplay').disabled = !!job || !instruments[kind]?.current();
     $('checkRun').disabled = !!job || !board || (wave && !+board[kind==='analog'?'scope':'la']);
     $('checkStop').disabled = !job; $('checkCsv').disabled = !rows.length;
+    $('checkReport').disabled = !!job || !rows.length;
+    $('planAdd').hidden = wave;
+    $('planAdd').disabled = !!job;
+    window.dockOffline?.controls();
     try { $('checkPlan').textContent = plan().title; }
     catch (e) { $('checkPlan').textContent = e.message; }
   }
@@ -273,6 +278,8 @@
     const task = job = {cancel:false};
     let passed = 0;
     const source = replay ? '离线回放' : '板卡实测';
+    report = {name:$('projectName').value.trim() || '未命名工程', source, board:replay?null:board, total:count, start:new Date().toISOString(),
+      rules:[p.title], delay, repeat:count, stop:$('checkFail').checked, rows};
     rows.length = 0; $('checkRows').replaceChildren(); controls();
     try {
       for (let i = 1; i <= count && !task.cancel; i++) {
@@ -296,6 +303,8 @@
       }
       const message = `${source} · ${task.cancel?'已取消':'已结束'} · 通过 ${passed} · 失败 ${rows.length-passed} · 已执行 ${rows.length}/${count}`;
       setStatus('checkResult',message,passed!==rows.length || task.cancel);
+      report.cancelled = task.cancel;
+      report.elapsed = Date.now() - Date.parse(report.start);
       dockBench.record('测量',message);
     } finally { job = null; controls(); }
   }
@@ -325,6 +334,7 @@
     }
     dockComm.script(`from time import sleep_ms\n${setup}\nfor i in range(${count}):\n    ok = ${test}\n    print(i + 1, ok)\n${$('checkFail').checked?'    if not ok:\n        break\n':''}    sleep_ms(${delay})\n`);
   })());
+  $('checkReport').onclick = () => dockOffline.report(report);
   $('checkCsv').onclick = () => {
     const lines = rows.map(r => r.map(v => '"'+String(v).replace(/^(\s*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(','));
     download('iodock-checks.csv','\ufeff时间 (UTC),来源,序号,检查条件,结果,读数\r\n'+lines.join('\r\n'),'text/csv');
@@ -339,7 +349,7 @@
     controls();
   }
   channelOptions();
-  window.dockReview = {connection,update,drawAnalog,drawDigital,calibrate,calibration,references,channelOptions,
+  window.dockReview = {connection,update,drawAnalog,drawDigital,calibrate,calibration,references,channelOptions,plan,controls,
     busy:() => !!job,
     checking:pin => $('digitalEnable').checked && pin === selected(),
     periodErrors:() => new Set(results.digital.errors.map(e => e.start))};

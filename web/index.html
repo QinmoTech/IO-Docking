@@ -233,7 +233,7 @@ select,input{max-width:100%}
     <button class="tab" data-space="pins">引脚</button>
     <button class="tab" data-space="auto">自动化</button>
     <button class="tab" data-space="dap">SWD 调试</button>
-    <div class="rail-foot"><span>IO Dock 1.0</span><span id="railLink">离线工作台</span></div>
+    <div class="rail-foot"><span>IO Dock 1.3</span><span id="railLink">离线工作台</span></div>
   </nav>
   <nav id="tabs" aria-label="工作区工具">
     <button class="tab active" data-group="home" data-tab="home" hidden>概览</button>
@@ -259,8 +259,24 @@ select,input{max-width:100%}
       <div class="row"><h2>工程</h2><input type="text" id="projectName" placeholder="工程名称" aria-label="工程名称" maxlength="48"><button class="btn sm primary" data-local id="projectSave">保存到本机</button>
         <select id="projectList" aria-label="最近工程"></select><button class="btn sm" data-local id="projectLoad">打开</button><button class="btn sm ghost" data-local id="projectDelete">删除</button>
         <button class="btn sm ghost" data-local id="projectExport">导出</button><button class="btn sm ghost" data-local id="projectImport">导入工程</button><input type="file" id="projectFile" accept=".json" hidden></div>
-      <details><summary>引脚别名与工程内容</summary><div class="note">保存采集参数、波形与参考、检查规则、通信参数、脚本草稿和引脚别名。打开后可离线分析，输出和脚本需手动启动。</div><div class="acquire" id="aliases"></div></details>
+      <details><summary>引脚别名与工程内容</summary><div class="note">保存采集参数、波形与参考、检查规则、通信参数、脚本草稿和引脚别名、仪表盘和脱机方案。打开后可离线分析，输出和脚本需手动启动。</div><div class="acquire" id="aliases"></div></details>
       <output id="projectStatus" role="status"></output>
+    </section>
+    <details class="fold" id="library">
+      <summary>板载文件 <span id="fileSpace"></span></summary>
+      <div class="card">
+        <div class="row"><select aria-label="保存内容" id="fileKind"><option value="project">当前工程</option><option value="script">脚本草稿</option><option value="plan">脱机方案</option><option value="dashboard">仪表盘</option></select>
+          <input type="text" id="fileName" maxlength="60" placeholder="文件名" aria-label="板载文件名">
+          <button class="btn primary" id="fileSave">保存到板卡</button><button class="btn ghost" id="fileUpload">上传文件</button><input id="filePicker" type="file" hidden>
+        </div>
+        <div class="row"><select id="fileList" aria-label="板载文件列表"></select><button class="btn" id="fileOpen">打开</button><button class="btn ghost" id="fileGet">下载</button><button class="btn ghost" id="fileDelete">删除</button><button class="btn ghost" id="fileRefresh">刷新</button></div>
+        <progress id="fileProgress" hidden></progress><output id="fileStatus" role="status"></output>
+      </div>
+    </details>
+    <section class="card" id="dashboard">
+      <div class="section-head"><h2>我的仪表盘</h2><button class="btn sm ghost" data-local id="editCards" aria-expanded="false">添加控件</button></div>
+      <div class="row" id="cardEditor" hidden><select id="cardSource" aria-label="数据源"></select><select id="cardType" aria-label="控件类型"></select><input type="text" id="cardName" maxlength="20" aria-label="控件标题" placeholder="控件名称（可选）"><button class="btn sm primary" data-local id="cardAdd">添加</button></div>
+      <div id="cardGrid"></div>
     </section>
     <div class="home-top">
       <article class="card board-profile">
@@ -887,15 +903,27 @@ select,input{max-width:100%}
       <label id="checkInput">通道<select id="checkChannel"></select></label><label id="checkLimit">预期值<input type="text" id="checkValue" value="1"></label>
       <label>次数<input type="number" id="checkRepeat" min="1" max="1000" value="5"></label><label>间隔 (ms)<input type="number" id="checkDelay" min="0" max="60000" value="200"></label></div>
       <div class="row"><label><input type="checkbox" id="checkFail" checked> 失败即停</label><span id="checkPlan"></span><button data-local class="btn sm ghost" id="checkEdit">编辑规则 ↗</button></div>
-      <div class="row"><button class="btn primary" id="checkRun">开始实测</button><button class="btn" id="checkReplay" data-local>回放当前波形</button><button class="btn coral" id="checkStop" data-local>取消</button><button class="btn ghost" id="checkPython" data-local>生成脚本</button><button data-local class="btn ghost" id="checkCsv">导出 CSV</button></div>
+      <div class="row"><button class="btn primary" id="checkRun">开始实测</button><button class="btn" id="checkReplay" data-local>回放当前波形</button><button class="btn coral" id="checkStop" data-local>取消</button><button class="btn ghost" id="checkPython" data-local>生成脚本</button><button data-local class="btn ghost" id="checkCsv">导出 CSV</button><button data-local class="btn ghost" id="checkReport">导出报告</button><button data-local class="btn" id="planAdd" hidden>加入脱机方案 ↓</button></div>
       <output id="checkResult" class="result" role="status">等待检查</output><div id="checkRows"></div>
+    </div>
+    <div class="card" id="offlinePanel">
+      <div class="section-head"><h3>脱机测试</h3><button class="btn sm ghost" data-local id="planFiles">板载方案库 ↗</button></div>
+      <div class="row"><input type="text" id="planName" maxlength="48" placeholder="方案名（默认使用工程名称）" aria-label="脱机方案名"><span id="planSummary"></span></div>
+      <ol id="planSteps"></ol>
+      <div class="row"><button class="btn primary" id="planRun">写入并运行</button><button class="btn" id="planSave">写入板卡</button><button class="btn" id="planStart">运行板上方案</button><button class="btn ghost" id="planLoad">读取方案</button><button class="btn ghost" id="planBoot">启用开机运行</button><button class="btn coral" id="planStop">停止测试</button><button class="btn ghost" id="planClear">清除板上方案</button></div>
+      <progress id="planProgress" hidden></progress><output id="planStatus" role="status"></output><output id="planNotice" role="status"></output>
+    </div>
+    <div class="card" id="runPanel">
+      <div class="section-head"><h3>板载测试记录</h3><button class="btn sm ghost" id="runRefresh">刷新</button></div>
+      <div class="row"><select id="runList" aria-label="选择测试记录"></select><button class="btn" id="runOpen">查看记录</button><button class="btn ghost" id="runErase">清空记录</button></div>
+      <div id="runDetail" hidden><div class="row"><strong id="runVerdict"></strong><button class="btn sm" data-local id="runReport">导出 HTML 报告</button><button class="btn sm ghost" data-local id="runCsv">导出 CSV</button><label><input type="checkbox" id="failuresOnly"> 只看失败</label></div><div id="runSummary"></div><div id="runRows"></div></div>
     </div>
   </section>
   <section class="tab-pane dock-tools" id="tab-py">
     <div class="py-grid">
       <div class="card">
         <div class="tool-title"><h3>main.py</h3><span id="pySize"></span></div>
-        <div class="row script-bar"><select id="pyLibrary" aria-label="示例与本地脚本"></select><button class="btn sm ghost" id="pyLoadLocal" data-local>载入</button><button class="btn sm ghost" id="pyStoreLocal" data-local>本地另存</button><button class="btn sm ghost" id="pyRemoveLocal" data-local>删除</button></div>
+        <div class="row script-bar"><select id="pyLibrary" aria-label="示例与本地脚本"></select><button class="btn sm ghost" id="pyLoadLocal" data-local>载入</button><button class="btn sm ghost" id="pyStoreLocal" data-local>本地另存</button><button class="btn sm ghost" id="pyRemoveLocal" data-local>删除</button><button class="btn sm ghost" id="pyFiles" data-local>板载脚本库 ↗</button></div>
         <textarea id="pySource" aria-label="MicroPython 脚本" spellcheck="false" autocapitalize="off" wrap="off">from iodock import ADC, temperature
 from time import sleep_ms
 
@@ -1007,7 +1035,7 @@ print(spi.transfer(b'\x55\xaa'))</pre></details>
       </div>
       <div class="card">
         <h3>烧录固件</h3>
-        <div class="desc">① 联网下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.0.0.uf2" download>工具版 v1.0.0</a>（4 / 8 / 16 MiB 通用）或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
+        <div class="desc">① 联网下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.3.0.uf2" download>工具版 v1.3.0</a>（4 / 8 / 16 MiB 通用）或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
         <div class="desc">② 点击「进入烧写模式」，把下载的 UF2 拖入 RPI-RP2，等待板卡重启。</div>
         <button class="btn coral sm" style="width:100%;margin-top:8px" onclick="action(sysRestart(true))">进入烧写模式</button>
       </div>
@@ -1088,6 +1116,8 @@ function connectionControls(){
   window.dockWork?.connection(ready,device);
   window.dockComm?.connection(ready,device);
   window.dockReview?.connection(ready,device);
+  window.dockOffline?.connection(ready,device);
+  window.dockStudio?.connection(ready,device);
   updateWled();updatePwmControls();
   for(let i=0;i<6;i++)updateIoControls(i);
   updateAdcControls();
@@ -1177,7 +1207,7 @@ async function connect(){
     const free=capacity*1024-firmware-reserved;
     $('flashInfo').textContent=capacity>0?`Flash ${capacity} MiB`:'';
     if(firmware>0&&reserved>0&&free>=0){
-      $('flashInfo').textContent+=` · 固件含网页 ${firmware} KiB · 脚本与配置预留 ${reserved} KiB · 剩余 ${(free/1024).toFixed(2)} MiB`;
+      $('flashInfo').textContent+=` · 固件含网页 ${firmware} KiB · ${device.fs?'文件、记录、脚本与配置':'脚本与配置'}预留 ${reserved} KiB · 剩余 ${(free/1024).toFixed(2)} MiB`;
     }
     if(device.net==='NCM')$('deviceInfo').textContent+=' · USB CDC-NCM · http://iodock.local/ · 192.168.77.1';
     showResult('sysResult',ping,'ok');
@@ -1228,7 +1258,7 @@ function sendCommand(line,{timeout=3500,stamp=false,quiet=false}={}){
     if(encoder.encode(line).length>511)throw new Error('命令超过 511 字节，请分段发送');
     const words=line.toUpperCase().split(/\s+/,2);
     if(words[0]==='BIN'&&words[1]==='ENTER')throw new Error('请在二进制协议页切换模式');
-    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|TIMING|BOOT|WLED|LA|PY|DAP|SCOPE|BENCH|GEN)$/.test(words[0])?words.join(' '):words[0];
+    const key=/^(IO|PWM|UART|I2C|SPI|ADC|SEQ|CFG|TIMING|BOOT|WLED|LA|PY|DAP|SCOPE|BENCH|GEN|FS|TEST)$/.test(words[0])?words.join(' '):words[0];
     requestQueue.push({line,key,stamp,quiet,multiline:multilineCommands.has(key),timeout,lines:[],resolve,reject,started:false});
     pumpRequests();
   });
@@ -3440,6 +3470,8 @@ window.addEventListener('resize',()=>{
 <script src="workbench.js"></script>
 <script src="communications.js"></script>
 <script src="projects.js"></script>
+<script src="offline.js"></script>
+<script src="studio.js"></script>
 <script>
 if(window.dockUsb){
   $('baud').hidden=true;

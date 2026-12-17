@@ -182,11 +182,12 @@
       btn.children[1].textContent = detail || '—';
       btn.lastChild.textContent = pins;
     }
-    const jobs = {LA:'逻辑采集',SWD:'SWD 调试',PY:'脚本运行'};
+    const jobs = {LA:'逻辑采集',SWD:'SWD 调试',PY:'脚本运行',TEST:'脱机测试'};
     const labels = [jobs[s?.owner],s?.seq === '1' && '动作序列',s?.scope === '1' && '示波器', +s?.gen > 0 && '脉冲发生器', +s?.timing > 0 && '精准时序', +s?.adc >= 0 && !+s.scope && 'ADC 采样', +s?.leds > 0 && '灯带', +s?.pwm > 0 && 'PWM', +s?.stream > 0 && '串口透传', +s?.events > 0 && 'IO 事件'];
     $('resourceStatus').textContent = s ? labels.filter(Boolean).join(' · ') || '可用' : !board ? '等待连接' : board.bench ? '等待读取' : '需工具版 0.4';
     $('activity').textContent = s ? labels.filter(Boolean).join(' · ') || '板卡空闲' : $('resourceStatus').textContent;
     window.dockWork?.snapshot(s);
+    window.dockStudio?.snapshot(s);
     const pins = Array.from({length:6}, (_,i) => {
       const bit = 1 << i;
       if (s?.owner === 'LA') return '采集';
@@ -244,6 +245,7 @@
       const time = performance.now();
       while (samples.length && time - samples[0].time > 30000) samples.shift();
       samples.push({time,mv});
+      window.dockStudio?.analog(mv);
       $('sampleState').textContent = `实时预览 · ${now()}`;
       drawPreview();
     } catch (e) {

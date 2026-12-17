@@ -1,6 +1,6 @@
 # PC 控制协议设计(Host Protocol)
 
-工具版 v1.0.0 的能力发现、USB 网卡、逻辑分析仪、MicroPython、CMSIS-DAP v2、模拟采集和独立脉冲见[第 12 节](#12-工具版扩展)。串口上可用 `PING` 确认版本，`INFO` 查询能力。
+工具版 v1.3.0 的能力发现、USB 网卡、逻辑分析仪、MicroPython、CMSIS-DAP v2、模拟采集、独立脉冲、板载文件与脱机测试见[第 12 节](#12-工具版扩展)。串口上可用 `PING` 确认版本，`INFO` 查询能力。
 
 > **标准固件 0.1.4 实现补充（2026-09-06）**：文本与二进制版本号统一；请求参数严格校验。
 > ADC 连续采样为 FIFO 中断加软件缓冲（1～500 kSPS 请求范围），最高采样率不等同 USB 无损吞吐。
@@ -113,7 +113,7 @@ DATA_END <STREAM>
 | --- | --- | --- |
 | `HELP` | 列出全部命令与用法 | `OK HELP`(后跟命令列表) |
 | `INFO` | 板卡与固件信息(多行) | `OK INFO` + 键值行 |
-| `PING` | 在线检查 | `OK PING PONG 1.0.0` |
+| `PING` | 在线检查 | `OK PING PONG 1.3.0` |
 | `SAVE` | 保存外设配置与动作序列 | `OK SAVE PWM/IO/UART/I2C/SPI/SEQ saved` |
 | `LOAD` | 恢复已保存配置 | `OK LOAD config loaded` |
 | `CFG CLEAR` | 清除已保存配置 | `OK CFG CLEAR` |
@@ -129,7 +129,7 @@ DATA_END <STREAM>
 OK INFO
  board=IO-Dock
  mcu=RP2040
- fw=1.0.0
+ fw=1.3.0
  uid=<16位HEX序列号>
  clk=125000000
  io=6 pwm=4 uart=2 i2c=1 spi=1 adc=3
@@ -392,11 +392,11 @@ EVT SEQ_DONE boot_seq
 
 ## 7. 快速上手示例
 
-使用工具版 v1.0.0 读取单点电压，并在 PWM1 输出三次 1 Hz、25% 占空比脉冲。`>` 后为发送的命令，读数随接线变化。
+使用工具版 v1.3.0 读取单点电压，并在 PWM1 输出三次 1 Hz、25% 占空比脉冲。`>` 后为发送的命令，读数随接线变化。
 
 ```text
 > PING
-OK PING PONG 1.0.0
+OK PING PONG 1.3.0
 > ADC READ ADC0
 OK ADC READ ADC0 2048 1650mV
 > GEN START 1 1000000 250000 3 0
@@ -696,11 +696,12 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 
 ### 12.1 连接与能力发现
 
-工具版 v1.0.0 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
+工具版 v1.3.0 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
 
 ```text
  flash_mib=4 dap=2 la=6 la_max=65536 py=16384 py_store=1
- fw_kib=468 reserved_kib=48
+ fw_kib=492 reserved_kib=1720
+ fs=12 test=1 history=32
  bench=1 scope=4096 la_pre=16384 py_bus=1 adc_buffer=50000
  gen=4 dap_test=1 i2c_recover=1
  net=NCM ip=192.168.77.1 dns=iodock.usb mdns=iodock.local
@@ -708,7 +709,7 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 
 `flash_mib` 为实测外部 Flash 容量。`py` 表示脚本最大字节数，`py_store=1` 表示可持久化。识别到 4、8、16 MiB 时，配置与脚本各使用独立双槽。存储布局无法确认时，脚本可在 RAM 中执行，写入 Flash 返回 `E_DENIED`。连接旧固件时，请按 `INFO` 实际报告的能力启用功能。
 
-工具版 v0.3.0-beta.3 在识别到支持的存储布局时增加两个可选字段。`fw_kib` 是包含网页并按擦除扇区向上取整的固件占用，`reserved_kib` 是脚本与配置共用的预留总量。剩余未分配容量为 `flash_mib × 1024 − fw_kib − reserved_kib` KiB。示例中的 4 MiB 板卡剩余 3,580 KiB。
+工具版 v0.3.0-beta.3 在识别到支持的存储布局时增加两个可选字段。`fw_kib` 是包含网页并按擦除扇区向上取整的固件占用，`reserved_kib` 是文件库、方案、记录、脚本和配置的预留总量。剩余未分配容量为 `flash_mib × 1024 − fw_kib − reserved_kib` KiB。示例中的 4 MiB 板卡剩余 1,884 KiB。
 
 工具版 v0.4 增加 `bench` 资源快照、`scope` 触发示波器最大点数、`la_pre` 高级数字采集最大点数、`py_bus` 脚本总线和 `adc_buffer` 板端缓存最大点数。缺少相应能力字段时应禁用对应命令。
 
@@ -754,7 +755,7 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 | `PY STAT` | 返回 `state`、RAM 脚本字节数 `size`、已保存字节数 `saved`、开机标志 `auto`、待取日志 `log` 和丢弃字节数 `dropped`。 |
 | `PY LOG` | 取走最多 192 字节，返回 `offset`、`hex`。使用流式 UTF-8 解码器处理跨块字符，脚本结束后可继续读取剩余输出。 |
 | `PY SAVE <0或1>` | 将 RAM 脚本保存到板卡，参数决定是否上电执行。写入新槽后校验，重复保存相同内容与标志时跳过擦写。 |
-| `PY AUTO <0或1>` | 对已保存的脚本关闭或开启上电执行。开启前如有 SEQ 开机任务，请先发送 `BOOT OFF` 和 `SAVE`。 |
+| `PY AUTO <0或1>` | 对已保存的脚本关闭或开启上电执行。开启前如有脱机测试开机任务，先发送 `TEST AUTO 0`。如有 SEQ 开机任务，请先发送 `BOOT OFF` 和 `SAVE`。 |
 | `PY LOAD` / `PY READ <offset> <length>` | 将已保存脚本载入 RAM，或直接从已保存脚本读取 1–192 字节。读回结果为 `offset` 和 `hex`。 |
 | `PY CLEAR` | 清除已保存脚本并关闭自启动。 |
 
@@ -791,7 +792,7 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 
 | 字段 | 含义 |
 | --- | --- |
-| `uptime`、`owner`、`seq` | 启动秒数、当前工具 `IDLE` / `LA` / `SWD` / `PY`、动作序列运行标志 |
+| `uptime`、`owner`、`seq` | 启动秒数、当前工具 `IDLE` / `LA` / `SWD` / `PY` / `TEST`、动作序列运行标志 |
 | `inputs`、`levels`、`events`、`pulses`、`leds` | IO1–6 输入方向、高电平、边沿事件、活动脉冲掩码，以及灯带灯数 |
 | `pwm`、`timing`、`hz` | 运行及自主时序占用掩码、四路逗号分隔频率。低频 TICK 给出输出频率 |
 | `gen` | 独立脉冲活动掩码，低四位对应 PWM1–4。使用 `GEN STAT` 查询各路的实际周期、脉宽和计数 |
@@ -838,3 +839,67 @@ GEN STOP
 ```
 
 PWM2、PWM3 可同时使用独立脉冲。与普通硬件 PWM 混用时，请先释放共享计数器。独立脉冲可与逻辑采集并行。进入二进制模式、运行序列或自主时序、启动脚本、写入配置前，先停止手动脉冲。关闭网页控制会话或释放串口 DTR 时，固件会停止这类脉冲。脚本启动的脉冲由脚本生命周期管理。
+
+### 12.8 板载文件库
+
+工具版 v1.3.0 通过文本 `INFO` 返回 `fs=12 test=1 history=32`。`FS` 和 `TEST` 可通过 USB 串口文本模式或板载页面使用。参数默认按十进制解析。文件内容、文件名、方案名和工程名采用连续的十六进制字节，名称先编码为 UTF-8，CRC32 采用与 `PY BEGIN` 相同的算法。每行指令最长 511 字节，命令和响应一一对应。
+
+| 文本命令 | 参数与返回值 |
+| --- | --- |
+| `FS STAT` | `slots=12 max=65280 used=N mask=M`。`used` 为当前文件总字节数。`mask` 最低位对应文件位 1，最高使用位对应文件位 12。 |
+| `FS INFO <slot>` | 文件位 1–12，返回 `slot gen size crc name`。空位返回 `E_NOTFOUND`。 |
+| `FS BEGIN <slot> <gen> <size> <crc> <name>` | 建立一次上传。新建时 `gen=0`，覆盖时使用刚读到的版本。文件大小 0–65,280 字节，文件名 1–72 字节，全库唯一。 |
+| `FS WRITE <offset> <hex>` | 从偏移 0 连续写入，每次 1–192 字节。偏移必须等于已接受的总字节数。 |
+| `FS END` / `FS ABORT` | 前者核对长度与 CRC32 后提交，后者丢弃正在上传的内容。上传中途断连后从 `FS BEGIN` 重试。 |
+| `FS READ <slot> <gen> <offset> <length>` | 读取 1–192 字节，响应带 `offset`、`hex`。拼接后对照 `FS INFO` 核验长度和 CRC32。 |
+| `FS DEL <slot> <gen>` | 删除指定版本。读取、覆盖或删除时版本不匹配返回 `E_CFG`，应重新获取目录。 |
+
+文件位独立使用双槽，写入备用槽后最后提交文件头，启动时优先选择 CRC 有效的最新版本。文件库与开机脚本 `main.py`、当前执行方案、历史记录各自保存。控制台识别 `.py`、`.iodock.json`、`.plan.json` 和 `.dash.json`，其它文件可作为二进制附件下载。脚本编辑器和 `PY` 接口仍以 16 KiB 为上限。
+
+例如在空的文件位 1 写入 `a.txt`，内容为两个字节 `hi`。读取前从 `FS INFO 1` 取得实际的 `gen`。
+
+```text
+FS BEGIN 1 0 2 d8932aac 612e747874
+FS WRITE 0 6869
+FS END
+FS INFO 1
+FS READ 1 <gen> 0 2
+```
+
+### 12.9 脱机测试与历史记录
+
+| 文本命令 | 参数与返回值 |
+| --- | --- |
+| `TEST BEGIN <repeat> <delay> <stop> <rate> <name> [project]` | 建立 RAM 草稿。1–1,000 轮，轮间等待 0–60,000 ms，`stop=1` 表示失败即停。I²C 速率 100、400 或 1,000 kHz。方案名 1–72 字节，工程名可选，最多 144 字节。 |
+| `TEST ADD IO <ch> <expected>` | 读取 IO1–6 的当前电平，期望值为 0 或 1。保持原引脚方向。 |
+| `TEST ADD ADC <ch> <low> <high> <gain> <offset>` | ADC0–2，闭区间上下限 −20,000,000 至 20,000,000 µV，增益 10,000–5,000,000 ppm，偏移 ±3,300,000 µV。校准电压为 `(raw × 3.3 / 4095 × gain + offset) / 1000000` V。 |
+| `TEST ADD I2C <addr> <reg> <expected>` | 7 位地址 8–119，寄存器与期望值均为 0–255。读取一个字节。测试结束后恢复原总线速率。 |
+| `TEST SAVE <0或1>` | 将草稿提交为当前方案，并指定是否上电运行。每个方案 1–16 步，轮数乘以步骤数最多 1,000。 |
+| `TEST AUTO <0或1>` | 单独切换已保存方案的开机运行。与 `PY AUTO 1`、开机动作序列互斥。存在冲突时返回 `E_CFG`。 |
+| `TEST RUN [utc_ms]` | 运行当前方案。可传入本次报告的 UTC 毫秒时间戳，范围为 2000 至 2099 年。该时间仅用于记录。 |
+| `TEST STAT` | `state=EMPTY/READY/RUN/DONE/FAIL/STOPPED/ERROR`，以及 `auto steps total done passed latest rev name`。`latest` 为最近一次已提交的记录号，空库为 0。 |
+| `TEST STOP` | 停止当前测试并保存已完成的读数。 |
+| `TEST LIST` | `ids=` 后用逗号分隔记录号，由新到旧，最多 32 条。 |
+| `TEST INFO <id>` | `id=0` 读取当前方案，正数读取该次测试的方案快照。包括 `name steps repeat delay stop rate auto` 和可选的 `project`。历史另含 `state done passed utc uptime elapsed fw crc`。三个时间字段均为毫秒。 |
+| `TEST STEP <id> <index>` | 读取第 1–16 步，`kind` 为 `io`、`adc` 或 `i2c`。按类型取 `ch reg expected low high gain offset`，I²C 的 `ch` 为从机地址。 |
+| `TEST READ <id> <offset> <length>` | 正数记录号，偏移和长度以字节为单位。每次 1–192 字节，返回 `offset` 与 `hex`。按顺序读取 `done × 2` 字节并对照 `TEST INFO` 的 `crc` 校验。 |
+| `TEST CLEAR` / `TEST ERASE` | 前者清除板上方案和开机选择，后者清空测试历史。 |
+
+每条读数为小端 uint16，位 15 表示通过，位 14 表示读取错误。位 14 置位时低 14 位为协议错误码，例如 7 为 `E_NACK`。其它情况下低 14 位为电平、12 位 ADC 原始值或寄存器字节。记录按轮次、步骤顺序排列。失败即停、停止操作会缩短实际记录，已执行读数通过率为 `passed / done`，`done=0` 时显示空值。
+
+板卡从启动到结束独立执行，`BENCH STAT` 返回 `owner=TEST`。启动前结束采集、脚本、SWD、时序、独立脉冲、灯带和动作序列。测试过程中冲突操作返回 `E_BUSY`。保持供电可关闭网页或串口。每次结束或主动停止后写入一份记录，写满后覆盖最早记录。运行途中失电时，本轮尚未提交的数据会丢失。若开启上电运行，下次启动从第一步重新执行。缺少外部时间且尚未 UTC 校时时返回 `utc=0`，以启动后时间 `uptime` 标记该次测试。
+
+例如连续 3 轮检查 IO1 高电平和 ADC0 的 0–3.3 V 范围，轮间等待 200 ms。完成后从 `TEST LIST` 选择记录号，按实际 `done` 计算读取长度。
+
+```text
+TEST BEGIN 3 200 0 400 74657374
+TEST ADD IO 1 1
+TEST ADD ADC 0 0 3300000 1000000 0
+TEST SAVE 0
+TEST RUN
+TEST STAT
+TEST LIST
+TEST INFO <id>
+TEST STEP <id> 1
+TEST READ <id> 0 12
+```

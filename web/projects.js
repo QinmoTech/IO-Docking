@@ -63,7 +63,7 @@
     const masks = Object.fromEntries(['genPin','timingPin'].map(k => [k,Array.from(document.getElementsByName(k),el=>el.checked)]));
     const {digital,analog} = dockReview.references;
     return {format:'io-dock/1',name,inputs,masks,decoder:dockTools.options(),digital:serialize(dockTools.current()),
-      analog:serialize(dockScope.current()),digitalRef:serialize(digital),analogRef:serialize(analog)};
+      analog:serialize(dockScope.current()),digitalRef:serialize(digital),analogRef:serialize(analog),dashboard:dockStudio.cards(),offline:dockOffline.collect()};
   }
   function list() {
     const entries = JSON.parse(lsGet(key,'[]'));
@@ -85,7 +85,9 @@
   }
   function apply(data) {
     if (dockScope.active() || dockTools.busy() || dockReview.busy() || i2c.running || chart.channel || dockWork.busy()) throw Error('请先停止采集、检查或轮询');
-    if (data?.format!=='io-dock/1' || typeof data.name!=='string' || data.name.length>48 || !data.inputs || !data.decoder) throw Error('请选择 IO Dock 1.0 工程');
+    if (data?.format!=='io-dock/1' || typeof data.name!=='string' || data.name.length>48 || !data.inputs || !data.decoder) throw Error('请选择 IO Dock 工程文件');
+    const cards = dockStudio.validate(data.dashboard ?? []);
+    const offline = dockOffline.validate(data.offline ?? {name:'',steps:[]});
     const digital = restoreWave('digital',data.digital), analog = restoreWave('analog',data.analog);
     const refs = {digital:restoreWave('digital',data.digitalRef),analog:restoreWave('analog',data.analogRef)};
     const valid = (el,v) => {
@@ -128,6 +130,9 @@
     dockTools.showWave(digital,'工程回放');
     dockScope.show(analog,'工程回放');
     applyAliases();
+    dockStudio.restore(cards);
+    dockOffline.restore(offline);
+    dockReview.controls();
     setStatus('projectStatus','已打开 · '+data.name+' · 参数尚未下发');
   }
   function handle(task) {
@@ -159,5 +164,5 @@
     apply(JSON.parse(await file.text()));
   });
   refresh();
-  window.dockProjects = {alias};
+  window.dockProjects = {alias,collect,apply};
 })();
