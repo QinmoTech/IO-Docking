@@ -41,6 +41,7 @@
     spi:'M3 5h4v4H3zM17 15h4v4h-4zM7 7h10v4M17 17H7v-4M3 17h1M20 7h1',
     dap:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',
     py:'M7 6l-5 6 5 6M17 6l5 6-5 6M14 3l-4 18', seq:'M3 3h6v6H3zM15 15h6v6h-6zM6 9v6q0 3 3 3h6M9 6h8l-2-2m2 2-2 2',
+    camera:'M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
     timing:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2', term:'M3 4h18v16H3zM7 9l3 3-3 3M13 15h4',
     kit:'M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2',
     sys:'M9.6 3.8 10.3 2h3.4l.7 1.8 2.4 1.4 1.9-.3 1.8 3-1.3 1.5v3l1.3 1.6-1.8 3-2-.3-2.3 1.4-.7 2h-3.4l-.7-2-2.4-1.4-1.9.3-1.8-3 1.3-1.6v-3L3.5 8l1.8-3 2 .3zM15 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
@@ -81,12 +82,12 @@
     home:'工作台 仪表盘 会话记录 引脚资源', la:'数字波形 触发 协议解码 UART Modbus RTU SPI I2C PWM NEC 1-Wire WS2812',
     scope:'模拟波形 电压 FFT 频谱', uart:'串口助手 UART UART1 UART2 USART1 USART2 Modbus 透传 绘图', i2c:'IIC 扫描 寄存器',
     kit:'校验 CRC 进制转换', io:'GPIO 电平 IO1 IO2 IO3 IO4 IO5 IO6 灯带 WS2812',
-    pwm:'PWM1 PWM2 PWM3 PWM4 低频 1Hz 扫频 占空比', timing:'PPS NMEA UTC 校时',
+    pwm:'PWM1 PWM2 PWM3 PWM4 低频 1Hz 扫频 占空比', timing:'激光雷达与相机同步 雷达相机同步 雷达同步 相机触发 同步触发 外触发 LiDAR Fast-LIVO PPS NMEA GPRMC UTC 校时 典型应用',
     check:'在线检查 脱机方案 测试记录 报告', py:'脚本 Python main.py', seq:'序列脚本', dap:'CMSIS-DAP 探针',
     sys:'固件 烧录 配置 波特率 设备信息', projects:'本地 保存 导入 导出 引脚别名', files:'文件库 板载脚本 方案库 上传 下载'
   };
   const destinations = pages.map(({dataset,textContent}) => ({
-    id:dataset.tab, name:textContent, group:document.querySelector('[data-space="'+dataset.group+'"]')?.textContent
+    id:dataset.tab, name:dataset.tab === 'timing' ? '精准时序 · 雷达与相机同步' : textContent, group:document.querySelector('[data-space="'+dataset.group+'"]')?.textContent
   }));
   destinations.push({id:'adc',name:'ADC 连续采样与阈值',group:'测量'},
     {id:'meter',name:'六通道计量 · 频率与脉宽',group:'测量'},{id:'term',name:'命令终端'});
@@ -354,7 +355,11 @@
         return pin;
       }));
     }
-    add('pwm','PWM1–4',s?.hz?.split(',').map((v,i) => (s.gen & 1<<i) ? '脉冲' : (s.pwm & 1<<i) ? frequency(+v) : '关').join(' · '),'GP7–10',s?.pwm > 0 || s?.gen > 0);
+    add('pwm','PWM1–4',s?.hz?.split(',').map((v,i) => {
+      if (s.timing & 1<<i) return '时序占用';
+      if (s.gen & 1<<i) return '脉冲';
+      return s.pwm & 1<<i ? frequency(+v) : '关';
+    }).join(' · '),'GP7–10',s?.pwm > 0 || s?.gen > 0 || s?.timing > 0);
     for (let i = 0; i < 2; i++) {
       const mode = Number(s?.nmea) === i + 1 ? '时序' : s?.stream & 1<<i ? '透传' : '';
       add('uart',`USART${i+1}`,s && `${s.uart.split(',')[i]} bps · RX ${s.rx.split(',')[i]} B ${mode}`,i ? 'GP4 / 5' : 'GP0 / 1',!!mode);

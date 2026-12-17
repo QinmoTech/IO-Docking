@@ -8,7 +8,7 @@
   <a href="https://qinmotech.github.io/IO-Docking/"><strong>打开在线控制台</strong></a> &nbsp;·&nbsp;
   <a href="https://qinmotech.github.io/IO-Docking/media/io-dock.mp4"><strong>▶ 观看 27 秒演示</strong></a> &nbsp;·&nbsp;
   <a href="#快速上手">快速上手</a> &nbsp;·&nbsp;
-  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.3.1.uf2">下载工具版 v1.3.1</a> &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.3.2.uf2">下载工具版 v1.3.2</a> &nbsp;·&nbsp;
   <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2">下载标准版 v0.2.1</a> &nbsp;·&nbsp;
   <a href="Doc/Host_Protocol.md">通信协议</a>
 </p>
@@ -32,7 +32,7 @@
 
 ### 通过 USB 网卡打开板载控制台
 
-1. 首次使用时，按本文的[烧录步骤](#烧录固件)安装工具版 **v1.3.1**。4、8、16 MiB 板卡共用一个 UF2，功能相同。
+1. 首次使用时，按本文的[烧录步骤](#烧录固件)安装工具版 **v1.3.2**。4、8、16 MiB 板卡共用一个 UF2，功能相同。
 2. 用 USB-C 数据线连接板卡，等待电脑识别 CDC-NCM 网卡并通过 DHCP 获取地址。
 3. 在浏览器输入 **`http://iodock.local/`**。页面从板卡加载并自动连接，进入「测量 → 示波器」，点击「连续采样与阈值」和「温度」即可读取片上温度。
 
@@ -42,7 +42,7 @@
 
 ### 嵌入式调试工作台
 
-工具版 v1.3.1 在「概览」显示板卡状态、三路电压和六个常用工具。点击「引脚与资源」中的串口行，可直接进入对应通道。离线时点击「分析示例」，可在示波器中练习游标测量和 FFT。
+工具版 v1.3.2 在「概览」显示板卡状态、三路电压和六个常用工具。点击「引脚与资源」中的串口行，可直接进入对应通道。离线时点击「分析示例」，可在示波器中练习游标测量和 FFT。
 
 按 **Ctrl + K**（Mac 用 **⌘ + K**）或点击放大镜，输入工具名、协议或引脚，如 `USART2`、`I2C`、`ADC`。用方向键选择，回车打开，Esc 关闭。右上角齿轮可查看固件版本、Flash 容量和板卡配置。使用 USB 串口连接时，可在这里预设波特率。底部「命令终端」可直接发送文本命令。
 
@@ -75,6 +75,16 @@
 - 在「概览 → 自定义仪表盘」添加最多 12 个控件。可选 ADC 与 PWM 数值、趋势图、IO 状态灯、电平开关和运行板上方案的按钮。电平开关需要先在「引脚」中将对应 IO 配置为输出。
 - 在「资料库 → 板载文件」保存工程、多个脚本、脱机方案和仪表盘，也可上传其它资源并下载。共 12 个独立文件位，每个最多 65,280 字节，使用双槽和 CRC32。含大波形的工程可按提示只保存参数与草稿，完整波形可随本机工程导出。
 - 从文件库打开脚本会载入编辑器。要在上电时执行该脚本，再到 MicroPython 页保存为 `main.py` 并启用开机运行。打开工程、方案或仪表盘仅载入页面，启动测试和控制输出均需手动操作。
+
+### 典型应用 · 激光雷达与相机同步
+
+一台雷达和一台外触发相机可以共用 IO Dock 的时钟。雷达每秒接收一次 PPS 和一条 GPRMC 时间报文。相机在 PPS 有效沿收到第一次触发，此后每 100 ms 触发一次。
+
+1. 确认接收端兼容 3.3 V 逻辑并连接信号地。PWM1 接雷达 PPS 输入，PWM2 接相机帧触发输入，USART1 TX 接雷达授时串口 RX。按雷达要求设置接收模式，相机选择上升沿外触发。
+2. 在「概览」点击「激光雷达与相机同步」，选择「载入单相机示例」。核对页面的接线预览、串口设置和一秒时序图。示例使用 9600 bps、8N1，在 PPS 后 100 ms 发送时间报文。
+3. 点击「校时并启动」。观察板端计数，在雷达端确认授时状态，在相机端核对帧间隔。还可勾选 PWM3、PWM4 同步触发另外两台相机。板卡持续供电时，关闭网页后输出继续，点击「停止」结束。
+
+[打开板载同步页](http://iodock.local/#timing) · [接线、报文兼容性与验收指南](Doc/fast_livo_guide.md)
 
 ### 输出并检查 1 Hz 脉冲
 
@@ -119,7 +129,7 @@
 2. 用 Chrome 或 Edge 打开本分支的 [本地控制台](web/index.html)，点击「连接板卡」，选择对应串口。
 3. 在「测量 → 示波器」点击「连续采样与阈值」，再点击「温度」。页面会显示 RP2040 的片上温度。
 
-[在线控制台](https://qinmotech.github.io/IO-Docking/) 由 `main` 分支发布。使用 v1.3.1 工作台时，请打开板载页面或下载本分支的 `web/` 目录。
+[在线控制台](https://qinmotech.github.io/IO-Docking/) 由 `main` 分支发布。使用 v1.3.2 工作台时，请打开板载页面或下载本分支的 `web/` 目录。
 
 <details>
 <summary>在本地运行控制台</summary>
@@ -140,7 +150,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory web
 | 电压与按键 | 在「测量 → 示波器」连续采样旋钮输出，或在「引脚 → 数字 IO」设置下降沿中断，按下按键时接收电平事件。 |
 | 灯光控制 | 用 PWM 渐变做呼吸灯，或在「引脚 → 数字 IO」用 IO1 给 WS2812 灯带逐颗配色。固件 0.2.1 支持最多 200 颗灯珠。 |
 | 通信调试 | 在「通信 → 双串口」收发串口数据，或在「通信 → SPI」选用 `Flash JEDEC ID` 模板读取芯片编号。 |
-| 雷达与相机 | 打开 [Fast-LIVO 时序页](https://qinmotech.github.io/IO-Docking/timing.html)，按 [接线与校时指南](Doc/fast_livo_guide.md) 输出 1 Hz 秒脉冲、多路 10 Hz 触发和 GPRMC 时间报文。 |
+| 雷达与相机 | 在「概览」打开[激光雷达与相机同步](Doc/fast_livo_guide.md)，载入示例后校时并启动。可用逻辑分析仪回接检查两路脉冲。 |
 
 ### 用串口命令做自动化测试
 
@@ -148,7 +158,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory web
 
 ```text
 > PING
-OK PING PONG 1.3.1
+OK PING PONG 1.3.2
 > ADC TEMP
 OK ADC TEMP 27.300C
 ```
@@ -180,7 +190,7 @@ OK SEQ RUN
 | 功能 | 规格与用法 |
 | --- | --- |
 | 数字 IO | 6 路输入输出，支持上拉、下拉、浮空、脉冲和边沿中断。IO1 可驱动 WS2812 灯带。 |
-| PWM | 4 路硬件 PWM 支持频率、占空比、极性、相位、同步启动与渐变。硬件 PWM2 和 PWM3 共用计数器。工具版 v1.3.1 的四路独立脉冲支持 0.01–1,000 Hz，两个电平各至少 100 µs。旧固件的 1–7 Hz 使用共享的单路 50% 方波 TICK。 |
+| PWM | 4 路硬件 PWM 支持频率、占空比、极性、相位、同步启动与渐变。硬件 PWM2 和 PWM3 共用计数器。工具版 v1.3.2 的四路独立脉冲支持 0.01–1,000 Hz，两个电平各至少 100 µs。旧固件的 1–7 Hz 使用共享的单路 50% 方波 TICK。 |
 | UART | 2 路串口，波特率、数据位、校验和停止位可配，支持接收透传。 |
 | I²C | 1 路主机，支持总线扫描和寄存器读写，速率可选 100 kHz、400 kHz 或 1 MHz。 |
 | SPI | 1 路全双工，支持配置模式、位序和位宽。 |
@@ -201,7 +211,7 @@ OK SEQ RUN
 
 | 固件 | 用途 | SHA-256 |
 | --- | --- | --- |
-| [工具版 v1.3.1](https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.3.1.uf2) | 4 / 8 / 16 MiB 通用，含 USB 网卡与离线工作台、四路独立脉冲、六路逻辑分析、模拟波形、板载文件、脱机测试、仪表盘、报告、MicroPython 和 CMSIS-DAP v2 | `c0707770431613c0f888e0cd5e3fa380d529b69c4b8d860a2b4ce41bf9020f57` |
+| [工具版 v1.3.2](https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.3.2.uf2) | 4 / 8 / 16 MiB 通用，含 USB 网卡与离线工作台、四路独立脉冲、六路逻辑分析、模拟波形、板载文件、脱机测试、仪表盘、报告、MicroPython 和 CMSIS-DAP v2 | `41359ace8d94348d4b5b60263b8de87e553805b5a339d1de9ce200c46f9555e1` |
 | [标准版 v0.2.1](https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2) | 通过 USB 串口使用标准版控制台与 SDK | `0eda504a98ef415805a5961efde6059a032c4f6bdcc83462acc9bd5aa10c0f8e` |
 
 先下载所需的 UF2，再任选一种方式进入烧写模式。
@@ -210,23 +220,29 @@ OK SEQ RUN
 - 通过串口发送 `BOOTLOADER`。
 - 按住板载 BOOT 键再上电。
 
-将 `.uf2` 复制到 `RPI-RP2` 盘，等待板卡重启。工具版可直接访问 `http://iodock.local/`，在「设置」中核对版本与 Flash 容量。也可以发送 `PING`，工具版返回 `OK PING PONG 1.3.1`。
+将 `.uf2` 复制到 `RPI-RP2` 盘，等待板卡重启。工具版可直接访问 `http://iodock.local/`，在「设置」中核对版本与 Flash 容量。也可以发送 `PING`，工具版返回 `OK PING PONG 1.3.2`。
 
 ### 4 MiB 板卡的 Flash 占用
 
-工具版启动时读取 Flash 的 JEDEC 容量，自动选择脚本和配置区。v1.3.1 在 4 MiB 板上的布局如下。
+工具版启动时读取 Flash 的 JEDEC 容量，自动选择脚本和配置区。v1.3.2 在 4 MiB 板上的布局如下。
 
 | 用途 | Flash 偏移 | 容量 |
 | --- | --- | ---: |
-| 固件、MicroPython 和板载网页 | `0x000000–0x07BFFF` | 496 KiB |
-| 未分配空间 | `0x07C000–0x251FFF` | 1,880 KiB |
+| 固件、MicroPython 和板载网页 | `0x000000–0x07CFFF` | 500 KiB |
+| 未分配空间 | `0x07D000–0x251FFF` | 1,876 KiB |
 | 板载文件库，12 个双槽 | `0x252000–0x3D1FFF` | 1,536 KiB |
 | 脱机方案双槽 | `0x3D2000–0x3D3FFF` | 8 KiB |
 | 测试记录，32 个扇区 | `0x3D4000–0x3F3FFF` | 128 KiB |
 | MicroPython 脚本双槽 | `0x3F4000–0x3FDFFF` | 40 KiB |
 | 设备配置双槽 | `0x3FE000–0x3FFFFF` | 8 KiB |
 
-UF2 为 1,011,200 字节，包含 1,975 个块的头部和填充。实际程序为 505,368 字节，按 4 KiB 扇区取整占 496 KiB。文件、方案、记录、脚本与配置共预留 1,720 KiB，剩余约 1.84 MiB。单个可执行脚本上限为 16 KiB。第三方许可可从板卡的 `/licenses.txt` 查看。
+UF2 为 1,019,904 字节，包含 1,992 个块的头部和填充。实际程序为 509,848 字节，按 4 KiB 扇区取整占 500 KiB。文件、方案、记录、脚本与配置共预留 1,720 KiB，剩余约 1.83 MiB。单个可执行脚本上限为 16 KiB。第三方许可可从板卡的 `/licenses.txt` 查看。
+
+### v1.3.2 验证记录
+
+- **雷达与相机同步**　4 MiB 实板使用单相机示例，连续 10 个完整秒内板端计数增加 10 个 PPS、100 次触发、10 条 GPRMC，报文丢弃为 0。另测了三路 20 Hz 配置、断线后持续运行、重连读回和错误参数保护。
+- **引脚读回**　1 ms 窄脉冲使用 USB 轮询时只能采到部分边沿。将相机脉宽加宽至 10 ms 做对照，GPIO7 读到 11 / 11 个 PPS，GPIO8 读到 104 / 104 次触发。雷达授时锁定、相机实际曝光时刻与两者的时间偏差待接入具体设备验证。
+- **工作台与固件**　Chrome、Edge 在本地和 USB 网卡实板页面检查了 17 个视图及 12 种窗口宽度。板载首页、时序页和构建文件一致。整片 Flash 两次读回一致，程序匹配 UF2，存储区匹配升级前备份。
 
 ### v1.3.1 验证记录
 
@@ -249,5 +265,5 @@ UF2 为 1,011,200 字节，包含 1,975 个块的头部和填充。实际程序�
 | [引脚定义](Doc/RP2040_IO.md) · [Fast-LIVO 指南](Doc/fast_livo_guide.md) | 对照引脚接线，配置校时与开机运行。 |
 | [电路板装配模型](enclosure/io-dock-pcb.step) | STEP 模型，含 USB-C 接口和 2×20 排针。PCB 板体约 54 × 35 × 1.6 mm。 |
 | [外壳底座](enclosure/io-dock-base.stl) · [亚克力上盖](enclosure/io-dock-acrylic-cover.stl) | STL 模型，底座 61 × 41 × 12 mm，上盖 62 × 41 × 3 mm。 |
-| [工具版 UF2](firmware/io_dock-tools-1.3.1.uf2) · [所有固件](firmware/) | 下载 UF2 文件。 |
+| [工具版 UF2](firmware/io_dock-tools-1.3.2.uf2) · [所有固件](firmware/) | 下载 UF2 文件。 |
 | [GitHub Pages 部署](.github/workflows/pages.yml) | 从 `web/` 发布网页控制台和演示视频。 |

@@ -242,7 +242,7 @@ select,input{max-width:100%}
       <button class="tab" data-space="projects">本机工程</button>
       <button class="tab" data-space="files">板载文件</button>
     </nav>
-    <div class="rail-foot"><strong>IO Dock 1.3.1</strong><span id="railLink">离线工作台</span></div>
+    <div class="rail-foot"><strong>IO Dock 1.3.2</strong><span id="railLink">离线工作台</span></div>
   </aside>
   <dialog id="finder" aria-label="搜索工具">
     <div class="find-bar" data-icon="search">
@@ -301,6 +301,11 @@ select,input{max-width:100%}
       <button data-local data-go="pwm">PWM 输出</button>
       <button data-local data-go="py">MicroPython</button>
     </div>
+    <button class="card timing-case" id="timingCase" data-local data-go="timing" data-icon="camera">
+      <span><small>典型应用</small><strong>激光雷达与相机同步</strong></span>
+      <span class="case-signals">1 Hz PPS · 10 Hz 相机触发 · GPRMC 授时</span>
+      <span class="case-open">查看案例</span>
+    </button>
     <section class="card" id="dashboard" hidden>
       <h2>我的仪表盘</h2>
       <div class="row" id="cardEditor" hidden><select id="cardSource" aria-label="数据源"></select><select id="cardType" aria-label="控件类型"></select><input type="text" id="cardName" maxlength="20" aria-label="控件标题" placeholder="控件名称（可选）"><button class="btn sm primary" data-local id="cardAdd">添加</button></div>
@@ -530,15 +535,80 @@ select,input{max-width:100%}
   </section>
 
   <section class="tab-pane" id="tab-timing">
-    <div class="card"><h3>PPS 与同步触发</h3><div class="row"><label>每秒脉冲 <select id="ppsPin"><option value="1">PWM1</option><option value="2">PWM2</option><option value="3">PWM3</option><option value="4">PWM4</option></select></label>触发输出 <label><input type="checkbox" name="timingPin" value="1" > PWM1</label><label><input type="checkbox" name="timingPin" value="2" checked> PWM2</label><label><input type="checkbox" name="timingPin" value="4" checked> PWM3</label><label><input type="checkbox" name="timingPin" value="8" checked> PWM4</label><label><input type="checkbox" id="ppsInvert">反相</label></div>
-      <div class="acquire"><label>PPS 宽度 (µs)<input type="number" id="ppsWidth" min="100" max="999999" value="10000"></label><label>触发频率 (Hz)<input type="number" id="timingHz" min="1" max="100" value="10"></label><label>触发宽度 (µs)<input type="number" id="timingWidth" min="100" max="999999" value="1000"></label><label>NMEA 输出<select id="nmeaPort"><option value="0">关闭</option><option value="1">USART1</option><option value="2">USART2</option></select></label><label>波特率<input type="number" id="nmeaBaud" min="1200" max="7800000" value="115200"></label><label>延迟 (µs)<input type="number" id="nmeaDelay" min="0" max="899999" value="100000"></label></div>
-      <div class="row"><button class="btn" id="timingSync">电脑 UTC 校时</button><button class="btn primary" id="timingStart">应用并启动</button><button class="btn coral" id="timingStop">停止</button><button class="btn ghost" id="timingRefresh">刷新状态</button></div>
-      <output id="timingState" class="result">连接后读取板卡状态</output><details><summary>开机运行与原始状态</summary><pre id="timingRaw"></pre><p>保存会停止时序，替换板卡的单个动作序列并保存全局配置，随后重新启动。</p><div class="row"><button class="btn" id="timingSave">保存并开机运行</button><button class="btn ghost" id="timingOff">关闭开机序列并保存</button></div></details>
-    </div>
+    <article class="card timing-example">
+      <div class="section-head">
+        <h2>激光雷达与相机同步</h2>
+        <button class="btn sm" data-local id="timingExample">载入单相机示例</button>
+      </div>
+      <div class="timing-preview">
+        <div>
+          <h3>接线预览</h3>
+          <div class="signal-route"><span>雷达 PPS</span><strong id="ppsWire"></strong></div>
+          <div class="signal-route"><span>相机触发</span><strong id="triggerWire"></strong></div>
+          <div class="signal-route"><span>雷达串口 RX</span><strong id="nmeaWire"></strong></div>
+          <p class="note">信号地相连，先确认接收端兼容 3.3 V 逻辑。相机开启外触发。</p>
+        </div>
+        <div>
+          <h3>一秒时序预览</h3>
+          <canvas id="timingPlot" aria-label="按当前参数预览 PPS、每路相机触发及 GPRMC 发送时刻"></canvas>
+          <p class="note" id="timingHint"></p>
+        </div>
+      </div>
+    </article>
+    <section class="card timing-config">
+      <div class="section-head"><h3>输出配置</h3><span id="timingDraft" role="status"></span></div>
+      <div id="timingInputs">
+        <div class="row">
+          <label>秒脉冲 <select id="ppsPin"><option value="1">PWM1</option><option value="2">PWM2</option><option value="3">PWM3</option><option value="4">PWM4</option></select></label>
+          <span>触发输出</span>
+          <label><input type="checkbox" name="timingPin" value="1"> PWM1</label>
+          <label><input type="checkbox" name="timingPin" value="2" checked> PWM2</label>
+          <label><input type="checkbox" name="timingPin" value="4" checked> PWM3</label>
+          <label><input type="checkbox" name="timingPin" value="8" checked> PWM4</label>
+          <label><input type="checkbox" id="ppsInvert"> 脉冲反相</label>
+        </div>
+        <div class="acquire">
+          <label>PPS 宽度 (µs)<input type="number" id="ppsWidth" min="100" max="999999" value="10000"></label>
+          <label>触发频率 (Hz)<input type="number" id="timingHz" min="1" max="100" value="10"></label>
+          <label>触发宽度 (µs)<input type="number" id="timingWidth" min="100" max="999999" value="1000"></label>
+          <label>GPRMC 输出<select id="nmeaPort"><option value="0">关闭</option><option value="1">USART1</option><option value="2">USART2</option></select></label>
+          <label>波特率 (8N1)<input type="number" id="nmeaBaud" min="1200" max="7800000" value="115200"></label>
+          <label>PPS 后延迟 (µs)<input type="number" id="nmeaDelay" min="0" max="899999" value="100000"></label>
+        </div>
+        <label><input id="timingUtc" type="checkbox"> 启动前用电脑 UTC 校时</label>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="timingStart">应用并启动</button>
+        <button class="btn coral" id="timingStop">停止</button>
+        <button class="btn" id="timingSync">电脑 UTC 校时</button>
+        <button class="btn ghost" id="timingRefresh">刷新状态</button>
+      </div>
+      <output id="timingState" role="status">连接后读取板卡状态</output>
+      <div id="timingReadings" hidden>
+        <div class="stat-grid">
+          <div>板卡时钟<strong id="timingSource"></strong></div>
+          <div>PPS 次数<strong id="timingSeconds"></strong></div>
+          <div>每路触发次数<strong id="timingTriggers"></strong></div>
+          <div>GPRMC 已发<strong id="timingSent"></strong></div>
+          <div>报文丢弃<strong id="timingDropped"></strong></div>
+          <div>最大调度迟到<strong id="timingLate"></strong></div>
+        </div>
+        <p class="note" id="timingAdvice"></p>
+      </div>
+      <details><summary>接线与同步验收</summary>
+        <p>单相机示例使用 PWM1 输出 1 Hz PPS，PWM2 输出 10 Hz 触发，USART1 TX 在每个 PPS 后 100 ms 发送一条 GPRMC。多相机可再勾选 PWM3、PWM4。</p>
+        <p>将雷达切至相应的授时模式，核对串口波特率及对 V / N 时间报文的支持。相机选择帧开始外触发，常规脉冲用上升沿，反相用下降沿。</p>
+        <p>板卡计数反映输出调度。请在雷达端确认授时状态，在相机端检查帧数与时间戳。示例中每个完整秒间隔应有 10 次触发，相邻帧约 100 ms。</p>
+      </details>
+      <details><summary>开机运行与原始状态</summary><pre id="timingRaw"></pre>
+        <p>保存会停止时序，替换板卡的单个动作序列并保存全局配置，随后重新启动。上电后时钟回到编译时间，采集前请重新校时并启动。</p>
+        <div class="row"><button class="btn" id="timingSave">保存并开机运行</button><button class="btn ghost" id="timingOff">关闭开机序列并保存</button></div>
+      </details>
+    </section>
     <details class="fold"><summary>主机单调时钟同步</summary>
     <div class="card" style="margin-bottom:14px">
       <h3>时间同步(主机 → 从机)</h3>
-      <div class="desc">使用浏览器单调时钟同步，传输延迟会影响偏移读数。UTC 校时请使用上方按钮。</div>
+      <div class="desc">单调时钟用于测量漂移，会覆盖 UTC。请先停止精准时序，测完后重新用电脑 UTC 校时。</div>
       <div class="ctl">
         <label>周期</label>
         <select id="syncInterval" style="max-width:120px">
@@ -1069,7 +1139,7 @@ print(spi.transfer(b'\x55\xaa'))</pre></details>
       </div>
       <div class="card">
         <h3>烧录固件</h3>
-        <div class="desc">① 联网下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.3.1.uf2" download>工具版 v1.3.1</a>（4 / 8 / 16 MiB 通用）或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
+        <div class="desc">① 联网下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-1.3.2.uf2" download>工具版 v1.3.2</a>（4 / 8 / 16 MiB 通用）或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
         <div class="desc">② 点击「进入烧写模式」，把下载的 UF2 拖入 RPI-RP2，等待板卡重启。</div>
         <button class="btn coral sm" style="width:100%;margin-top:8px" onclick="action(sysRestart(true))">进入烧写模式</button>
       </div>
@@ -3426,14 +3496,14 @@ async function seqDel(){
 /* ==================== 终端 ==================== */
 let syncTask=null;
 function syncControls(){
-  $('syncBtn').disabled=!conn||connecting||!!syncTask;
+  $('syncBtn').disabled=!conn||connecting||!!syncTask||window.dockWork?.timingInUse();
   $('syncOff').disabled=!conn||connecting||!syncTask;
 }
 function resetSyncValues(){
   $('syncCount').textContent='0';$('syncOffset').textContent='—';$('syncDrift').textContent='—';
 }
 async function syncStart(){
-  if(syncTask||!requireConn())return;
+  if(syncTask||!requireConn()||window.dockWork?.timingInUse())return;
   const task=syncTask={timer:null};
   syncControls();resetSyncValues();
   let count=0,lastTime=0,lastOffset=0;
@@ -3515,6 +3585,7 @@ window.addEventListener('resize',()=>{
 <script src="offline.js"></script>
 <script src="studio.js"></script>
 <script>
+if(location.hash==='#timing')dockBench.go('timing');
 if(window.dockUsb){
   $('serialSettings').hidden=true;
   window.addEventListener('pagehide',()=>void disconnect());

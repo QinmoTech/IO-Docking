@@ -11,7 +11,7 @@
     'serialPort','serialMode','serialLength','mbAddress','mbFunction','mbStart','mbCount',
     ...[1,2].flatMap(i => ['baud','par','db','sb','tx','crc','end'].map(field => 'u'+i+field)),
     'genHz','genWidth','genCount','genDelay','genEnd','genInvert',
-    'ppsPin','ppsWidth','ppsInvert','timingHz','timingWidth','nmeaPort','nmeaBaud','nmeaDelay','pySource'
+    'ppsPin','ppsWidth','ppsInvert','timingUtc','timingHz','timingWidth','nmeaPort','nmeaBaud','nmeaDelay','pySource'
   ];
   function alias(name) { return $('alias'+name)?.value.trim() || ''; }
   function applyAliases() {
@@ -86,6 +86,7 @@
   function apply(data) {
     if (dockScope.active() || dockTools.busy() || dockReview.busy() || i2c.running || chart.channel || dockWork.busy()) throw Error('请先停止采集、检查或轮询');
     if (data?.format!=='io-dock/1' || typeof data.name!=='string' || data.name.length>48 || !data.inputs || !data.decoder) throw Error('请选择 IO Dock 工程文件');
+    const inputs = {timingUtc:false,...data.inputs};
     const cards = dockStudio.validate(data.dashboard ?? []);
     const offline = dockOffline.validate(data.offline ?? {name:'',steps:[]});
     const digital = restoreWave('digital',data.digital), analog = restoreWave('analog',data.analog);
@@ -99,9 +100,9 @@
       return copy.validity.valid;
     };
     for (const id of ids) {
-      const v = data.inputs[id];
+      const v = inputs[id];
       if (id==='checkChannel') {
-        const io = data.inputs.checkKind==='io';
+        const io = inputs.checkKind==='io';
         if (!(io?/^[1-6]$/:/^[0-2]$/).test(v)) throw Error('无效的检查通道');
       } else if (!valid($(id),v)) throw Error('请检查工程参数 '+id);
     }
@@ -113,8 +114,8 @@
     $('projectName').value = data.name;
     for (const id of ids) {
       const el = $(id);
-      if (el.type==='checkbox') el.checked = data.inputs[id];
-      else el.value = data.inputs[id];
+      if (el.type==='checkbox') el.checked = inputs[id];
+      else el.value = inputs[id];
       if (id==='laProtocol') el.onchange();
       if (id==='checkKind') dockReview.channelOptions();
     }
@@ -123,7 +124,8 @@
       if (valid(input,v)) input.value = v;
     }
     for (const name of ['genPin','timingPin']) document.getElementsByName(name).forEach((el,i) => el.checked=data.masks[name][i]);
-    $('ppsPin').onchange(); $('serialMode').onchange();
+    $('timingInputs').dispatchEvent(new Event('input'));
+    $('serialMode').onchange();
     Object.assign(dockReview.references,refs);
     dockReview.calibration();
     dockTools.controls();
