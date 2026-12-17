@@ -8,7 +8,7 @@
   <a href="https://qinmotech.github.io/IO-Docking/"><strong>打开在线控制台</strong></a> &nbsp;·&nbsp;
   <a href="https://qinmotech.github.io/IO-Docking/media/io-dock.mp4"><strong>▶ 观看 27 秒演示</strong></a> &nbsp;·&nbsp;
   <a href="#快速上手">快速上手</a> &nbsp;·&nbsp;
-  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-16m-0.3.0-beta.2.uf2">下载工具版 v0.3.0-beta.2</a> &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-0.3.0-beta.3.uf2">下载工具版 v0.3.0-beta.3</a> &nbsp;·&nbsp;
   <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2">下载标准版 v0.2.1</a> &nbsp;·&nbsp;
   <a href="Doc/Host_Protocol.md">通信协议</a>
 </p>
@@ -32,7 +32,7 @@
 
 ### 通过 USB 网卡打开板载控制台
 
-1. 首次使用时，按本文的[烧录步骤](#烧录固件)安装工具版 **v0.3.0-beta.2**。
+1. 首次使用时，按本文的[烧录步骤](#烧录固件)安装工具版 **v0.3.0-beta.3**。4、8、16 MiB 板卡共用一个 UF2，功能相同。
 2. 用 USB-C 数据线连接板卡，等待电脑识别 CDC-NCM 网卡并通过 DHCP 获取地址。
 3. 在浏览器输入 **`http://iodock.local/`**。页面从板卡加载并自动连接，打开「ADC」后点击「温度」即可读取片上温度。
 
@@ -155,7 +155,7 @@ OK SEQ RUN
 
 | 固件 | 用途 | SHA-256 |
 | --- | --- | --- |
-| [工具版 v0.3.0-beta.2](https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-16m-0.3.0-beta.2.uf2) | USB 网卡与板载网页、CMSIS-DAP v2、六通道采集与协议解码、MicroPython 和原有串口功能 | `9f4668f191d78cb9dc8957ad465da1a3fd27aadc4fbcdb0b3419c71725603b97` |
+| [工具版 v0.3.0-beta.3](https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-0.3.0-beta.3.uf2) | 4 / 8 / 16 MiB 通用，含 USB 网卡与板载网页、CMSIS-DAP v2、六通道采集与协议解码、MicroPython 和原有串口功能 | `af40d795d40ca56276523ad6e70dc229fe91054d86749b0255515b95a753ee26` |
 | [标准版 v0.2.1](https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2) | 通过 USB 串口使用标准版控制台与 SDK | `0eda504a98ef415805a5961efde6059a032c4f6bdcc83462acc9bd5aa10c0f8e` |
 
 先下载所需的 UF2，再任选一种方式进入烧写模式。
@@ -164,11 +164,24 @@ OK SEQ RUN
 - 通过串口发送 `BOOTLOADER`。
 - 按住板载 BOOT 键再上电。
 
-将 `.uf2` 复制到 `RPI-RP2` 盘，等待板卡重启。工具版可直接访问 `http://iodock.local/`，在「系统」页核对版本与 Flash 容量。也可以发送 `PING`，工具版返回 `OK PING PONG 0.3.0-beta.2`。
+将 `.uf2` 复制到 `RPI-RP2` 盘，等待板卡重启。工具版可直接访问 `http://iodock.local/`，在「系统」页核对版本与 Flash 容量。也可以发送 `PING`，工具版返回 `OK PING PONG 0.3.0-beta.3`。
 
-工具版按 RP2040、264 KiB SRAM、16 MiB 外部 Flash 设计。固件读取 JEDEC 容量，兼容 4、8、16 MiB 的脚本和参数存储布局。请以 `INFO` 中的 `flash_mib` 和 `py_store` 为准。第三方许可可从板卡的 `/licenses.txt` 查看。
+### 4 MiB 板卡的 Flash 占用
 
-**Beta 验证范围**　4 MiB RP2040 通过分组加载的 SRAM 测试程序验证了六路 IO、四路 1 Hz PWM、两路 UART 和 SPI 内部回环、I²C 空总线与无应答、ADC、序列和时序、USB 网卡、WinUSB SWD 会话以及 MicroPython 运行和停止。Chrome 和 Edge 均通过板载网页完成 65,536 点采集与重连。八种分析模式用已知波形验证，UART 另用片内信号走通采样、传输和解码。4、8、16 MiB 的脚本存储和掉电恢复使用模拟 Flash 验证。完整 UF2 的实板冷启动、外接 SWD 目标读写、外部信号源和采样时钟精度仍待实测。
+工具版启动时读取 Flash 的 JEDEC 容量，自动选择脚本和配置区。v0.3.0-beta.3 在 4 MiB 板上的布局如下。
+
+| 用途 | Flash 偏移 | 容量 |
+| --- | --- | ---: |
+| 固件、MicroPython 和板载网页 | `0x000000–0x059FFF` | 360 KiB |
+| 未分配空间 | `0x05A000–0x3F3FFF` | 3,688 KiB |
+| MicroPython 脚本双槽 | `0x3F4000–0x3FDFFF` | 40 KiB |
+| 设备配置双槽 | `0x3FE000–0x3FFFFF` | 8 KiB |
+
+UF2 文件包含块头和填充。实际程序为 367,552 字节，按 4 KiB 扇区计算占用 360 KiB。加上脚本和配置预留的 48 KiB，合计占 9.96%，剩余约 3.60 MiB。单个脚本上限为 16 KiB。系统页显示当前板卡容量和分区占用，第三方许可可从板卡的 `/licenses.txt` 查看。
+
+**实板验证**　4 MiB RP2040 已从完整 UF2 启动。16 KiB 脚本保存后可在复位时自动运行，读回内容与原文件一致。已验证设备配置恢复、USB 网卡自动获取地址和 DNS、WinUSB 的 SWD 连接与断开、六路 IO、四路 PWM 逐路 1 Hz、两路 UART、I²C 空总线、SPI、ADC、序列和时序。Chrome 和 Edge 均通过板载网页完成 65,536 点采集与重连。八种分析模式用已知波形验证，UART 另用片内信号走通采样、传输和解码。
+
+**测试边界**　二进制串口实测 ADC 在 100 kSPS 下连续 5 秒收齐 500,000 点，板载网页在 500 kSPS 下采集 10 ms 收齐 5,000 点。250–500 kSPS 延长采集时间后可能丢样，控制台会显示缺失点数。4、8、16 MiB 双槽的模拟掉电测试覆盖了 210 个中断位置。8 和 16 MiB 板卡、物理断电重上电、外接 SWD 目标读写、外部信号源和采样时钟精度仍待实测。
 
 ## 目录结构
 
@@ -180,5 +193,5 @@ OK SEQ RUN
 | [MPU-6050](demo/demo_mpu6050_iic.html) · [多路 PWM 同步](demo/demo_lvi_handle.html) | 查看六轴数据采集、曲线绘制与多路触发示例。 |
 | [引脚定义](Doc/RP2040_IO.md) · [Fast-LIVO 指南](Doc/fast_livo_guide.md) | 对照引脚接线，配置校时与开机运行。 |
 | [外壳底座](enclosure/io-dock-base.stl) · [亚克力上盖](enclosure/io-dock-acrylic-cover.stl) | STL 模型，底座 61 × 41 × 12 mm，上盖 62 × 41 × 3 mm。 |
-| [工具版 UF2](firmware/io_dock-16m-0.3.0-beta.2.uf2) · [所有固件](firmware/) | 下载 UF2 文件。 |
+| [工具版 UF2](firmware/io_dock-tools-0.3.0-beta.3.uf2) · [所有固件](firmware/) | 下载 UF2 文件。 |
 | [GitHub Pages 部署](.github/workflows/pages.yml) | 从 `web/` 发布网页控制台和演示视频。 |

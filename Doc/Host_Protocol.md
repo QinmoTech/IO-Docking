@@ -709,14 +709,19 @@ IO1（GPIO20）可驱动 1～200 颗 24 位 WS2812 RGB 灯。灯带单独供电�
 
 ### 12.1 连接与能力发现
 
-工具版 v0.3.0-beta.2 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
+工具版 v0.3.0-beta.3 提供三个 USB 功能。CDC-ACM 串口支持原文本与二进制协议，CDC-NCM 网卡提供板载网页，CMSIS-DAP v2 使用独立的 USB Bulk 接口。控制器应先发送文本 `INFO`，按空白拆分多行 `key=value`，读到 `END` 后再发送下一条命令。
 
 ```text
- flash_mib=16 dap=2 la=6 la_max=65536 py=16384 py_store=1
+ flash_mib=4 dap=2 la=6 la_max=65536 py=16384 py_store=1
+ fw_kib=360 reserved_kib=48
  net=NCM ip=192.168.77.1 dns=iodock.usb mdns=iodock.local
 ```
 
 `flash_mib` 为实测外部 Flash 容量。`py` 表示脚本最大字节数，`py_store=1` 表示可持久化。识别到 4、8、16 MiB 时，配置与脚本各使用独立双槽。存储布局无法确认时，脚本可在 RAM 中执行，写入 Flash 返回 `E_DENIED`。连接旧固件时，请按 `INFO` 实际报告的能力启用功能。
+
+工具版 v0.3.0-beta.3 在识别到支持的存储布局时增加两个可选字段。`fw_kib` 是包含网页并按擦除扇区向上取整的固件占用，`reserved_kib` 是脚本与配置共用的预留总量。剩余未分配容量为 `flash_mib × 1024 − fw_kib − reserved_kib` KiB。示例中的 4 MiB 板卡剩余 3,688 KiB。
+
+工具版使用 DMA 将 ADC 连续采样结果写入 8,192 点环形缓冲。达到传输上限时，`EVT ADC_OVERRUN`（二进制 `0x66`）报告至少丢失的点数。主机应同时核对实际接收点数与溢出事件。
 
 - 板卡地址为 `192.168.77.1/30`。DHCP 向电脑分配 `192.168.77.2`、掩码 `255.255.255.252`、DNS `192.168.77.1` 和后缀 `usb`，省略默认网关。
 - DNS 解析 `iodock.usb`，mDNS 解析 `iodock.local`。HTTP 端口为 80，可访问 `/`、`/index.html`、`/timing.html` 和 `/licenses.txt`。

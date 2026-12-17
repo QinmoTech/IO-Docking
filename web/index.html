@@ -816,6 +816,7 @@ print(ADC(0).voltage(), temperature())</pre></details>
         </div>
         <div class="result" id="sysResult">—</div>
         <div class="note" id="deviceInfo"></div>
+        <div class="note" id="flashInfo"></div>
       </div>
       <div class="card">
         <h3>系统控制</h3>
@@ -824,7 +825,7 @@ print(ADC(0).voltage(), temperature())</pre></details>
       </div>
       <div class="card">
         <h3>烧录固件</h3>
-        <div class="desc">① 先在有网络时下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-16m-0.3.0-beta.2.uf2" download>16 MiB 工具版</a> 或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
+        <div class="desc">① 联网下载 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/feature/iodock-16m-tools/firmware/io_dock-tools-0.3.0-beta.3.uf2" download>工具版 v0.3.0-beta.3</a>（4 / 8 / 16 MiB 通用）或 <a href="https://raw.githubusercontent.com/QinmoTech/IO-Docking/main/firmware/io_dock-12-8.uf2" download>标准版 v0.2.1</a>。</div>
         <div class="desc">② 点击「进入烧写模式」，把下载的 UF2 拖入 RPI-RP2，等待板卡重启。</div>
         <button class="btn coral sm" style="width:100%;margin-top:8px" onclick="action(sysRestart(true))">进入烧写模式</button>
       </div>
@@ -909,7 +910,7 @@ function clearReadings(){
   pwmTick=null;pwmReadings.fill(null);
   device=null;wledAvailable=false;wledCount=0;
   $('deviceSummary').textContent=window.dockUsb?'通过 USB 网卡连接板卡':'使用 Chrome 或 Edge 连接 USB 串口';
-  for(const id of ['deviceInfo','wledResult','u1stat','u2stat'])$(id).textContent='';
+  for(const id of ['deviceInfo','flashInfo','wledResult','u1stat','u2stat'])$(id).textContent='';
   for(const id of ['sysResult','seqStatResult','seqListResult','adcAllResult','spiRx','u1rx','u2rx','i2cManualResult'])showResult(id,'—','');
   for(let i=0;i<6;i++){
     clearTimeout(pulseTimers[i]);
@@ -980,7 +981,12 @@ async function connect(){
     conn=true;
     $('deviceSummary').textContent=`${device.board} · ${device.mcu} · 固件 ${device.fw}${window.dockUsb?' · USB 网卡':''}`;
     $('deviceInfo').textContent=`${device.mcu} · ${Number(device.clk)/1e6} MHz · 固件 ${device.fw} · ${device.io} IO / ${device.pwm} PWM / ${device.uart} UART / ${device.i2c} I²C / ${device.spi} SPI / ${device.adc} ADC`;
-    if(device.flash_mib)$('deviceInfo').textContent+=` · Flash ${device.flash_mib} MiB`;
+    const capacity=Number(device.flash_mib),firmware=Number(device.fw_kib),reserved=Number(device.reserved_kib);
+    const free=capacity*1024-firmware-reserved;
+    $('flashInfo').textContent=capacity>0?`Flash ${capacity} MiB`:'';
+    if(firmware>0&&reserved>0&&free>=0){
+      $('flashInfo').textContent+=` · 固件含网页 ${firmware} KiB · 脚本与配置预留 ${reserved} KiB · 剩余 ${(free/1024).toFixed(2)} MiB`;
+    }
     if(device.net==='NCM')$('deviceInfo').textContent+=' · USB CDC-NCM · http://iodock.local/ · 192.168.77.1';
     showResult('sysResult',ping,'ok');
     i2cPrepareHistory();i2cDraw();

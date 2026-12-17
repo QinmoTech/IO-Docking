@@ -15,7 +15,7 @@ window.dockUsb = (() => {
             socket.close();
             reject(new Error('USB 网卡连接失败，请关闭占用板卡的串口或其他控制页后重试'));
           };
-          const timer = setTimeout(fail, 5000);
+          const timer = setTimeout(fail, 15000);
           socket.onerror = fail;
           socket.onopen = () => {
             clearTimeout(timer);
